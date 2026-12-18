@@ -236,6 +236,32 @@ namespace FAForever.MapEditor.App.Tests
         }
 
         [TestMethod]
+        public async Task TheDialogClearsItsErrorWithTheFolderTurnsTheSkyOffWithATransparentBackgroundAndFlagsASnapshotWithoutGround()
+        {
+            MainViewModel model = await OpenWithSnapshotsAsync(new ViewRenderer());
+            await model.Commands.RunAsync("snapshot.add", new JsonObject { ["name"] = "Far away" }, false);
+            int far = model.ShownDocument!.Snapshots.Single(snapshot => snapshot.Name == "Far away").Id;
+            await model.Commands.RunAsync("snapshot.set", new JsonObject { ["id"] = far, ["x"] = -3000, ["z"] = 6000, ["distance"] = 40, ["pitch"] = 10 }, false);
+            PreviewPageDialogViewModel dialog = model.PreviewDialog;
+            dialog.Open();
+
+            Assert.IsNull(await dialog.GenerateAsync());
+            Assert.IsNotNull(dialog.Error);
+            dialog.Folder = Path.Combine(Root, "typed");
+            Assert.IsNull(dialog.Error, "the error is about the folder: it goes when the folder changes");
+
+            Assert.IsTrue(dialog.ShowsSky);
+            dialog.TransparentBackground = true;
+            Assert.IsFalse(dialog.ShowsSky, "no sky is drawn behind a transparent map");
+            Assert.IsFalse(dialog.SkyBackground);
+            dialog.TransparentBackground = false;
+            Assert.IsTrue(dialog.ShowsSky, "the choice comes back with the map's sky");
+
+            Assert.IsTrue(dialog.Snapshots.Single(snapshot => snapshot.Id == far).SeesNoGround);
+            Assert.IsFalse(dialog.Snapshots.Where(snapshot => snapshot.Id != far).Any(snapshot => snapshot.SeesNoGround));
+        }
+
+        [TestMethod]
         public void TheEstimateCountsFilesBytesAndTiles()
         {
             PreviewPageEstimate sixteenK = PreviewPageEstimate.Of([1.5], 16384);

@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FAForever.MapEditor.App.Rendering.Snapshots;
+using FAForever.MapEditor.Project.Editing;
 using FAForever.MapEditor.Project.Files.InMemory;
 
 namespace FAForever.MapEditor.App.ViewModels;
@@ -10,8 +11,19 @@ namespace FAForever.MapEditor.App.ViewModels;
 /// <summary>
 /// A snapshot in the preview page's dialog: a check box, its name and what its frame and tilt are.
 /// </summary>
-public sealed partial class PreviewSnapshotChoice(Snapshot snapshot, bool chosen, Action changed) : ObservableObject
+public sealed partial class PreviewSnapshotChoice(Snapshot snapshot, bool chosen, bool seesNoGround, Action changed) : ObservableObject
 {
+    /// <summary>
+    /// Whether the snapshot's picture holds none of the map's ground (an eye far outside the map looking away): its
+    /// picture is sky alone.
+    /// </summary>
+    public bool SeesNoGround { get; } = seesNoGround;
+
+    /// <summary>
+    /// The warning beside a snapshot that sees no ground; empty otherwise.
+    /// </summary>
+    public string Warning => SeesNoGround ? "sees no ground" : "";
+
     public int Id { get; } = snapshot.Id;
 
     public string Name { get; } = snapshot.Name;
@@ -163,7 +175,31 @@ public sealed partial class PreviewPageDialogViewModel(MainViewModel editor) : O
     /// </summary>
     public int ChosenCount => Snapshots.Count(snapshot => snapshot.IsChosen);
 
-    partial void OnTransparentBackgroundChanged(bool value) => OnPropertyChanged(nameof(SkyBackground));
+    /// <summary>
+    /// Whether the sky is drawn: it is not while the background is transparent, so the box shows unchecked
+    /// then (and disabled); the choice itself is kept for when the map's sky comes back.
+    /// </summary>
+    public bool ShowsSky
+    {
+        get => Sky && !TransparentBackground;
+        set => Sky = value;
+    }
+
+    partial void OnSkyChanged(bool value) => OnPropertyChanged(nameof(ShowsSky));
+
+    partial void OnFolderChanged(string value)
+    {
+        if (!_loading)
+        {
+            Error = null;
+        }
+    }
+
+    partial void OnTransparentBackgroundChanged(bool value)
+    {
+        OnPropertyChanged(nameof(SkyBackground));
+        OnPropertyChanged(nameof(ShowsSky));
+    }
 
     partial void OnMaxSizeChanged(int value)
     {
@@ -196,7 +232,9 @@ public sealed partial class PreviewPageDialogViewModel(MainViewModel editor) : O
         Snapshots.Clear();
         foreach (Snapshot snapshot in document.Snapshots)
         {
-            Snapshots.Add(new PreviewSnapshotChoice(snapshot, choices.Snapshots is not { } ids || ids.Contains(snapshot.Id), Recount));
+            float ground = document.Terrain.Heightmap.HeightAt((float)snapshot.X, (float)snapshot.Z);
+            bool seesNoGround = SnapshotGeometry.ClipToMap(SnapshotGeometry.Footprint(snapshot, ground), document.Width, document.Height).Length < 3;
+            Snapshots.Add(new PreviewSnapshotChoice(snapshot, choices.Snapshots is not { } ids || ids.Contains(snapshot.Id), seesNoGround, Recount));
         }
         Water = choices.Include.HasFlag(PreviewLayers.Water);
         Decals = choices.Include.HasFlag(PreviewLayers.Decals);
