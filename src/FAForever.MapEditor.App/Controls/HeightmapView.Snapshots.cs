@@ -37,7 +37,7 @@ public sealed partial class HeightmapView
         Rect view = new Rect(Bounds.Size);
         Rect map = new Rect(MapToControl(0, 0), MapToControl(document.Width, document.Height)).Intersect(view);
         IBrush quiet = InkOf(ToolInk.SnapshotQuiet);
-        IBrush footprintFill = InkOf(ToolInk.SnapshotFootprint);
+        IBrush footprintInk = InkOf(ToolInk.SnapshotFootprint);
         foreach (Snapshot snapshot in document.Snapshots)
         {
             ObjectRef thing = ObjectRef.Snapshot(snapshot.Id);
@@ -69,7 +69,7 @@ public sealed partial class HeightmapView
                 }
                 using (context.PushClip(map))
                 {
-                    context.DrawGeometry(selected ? overlay.SelectionFill : footprintFill, new Pen(ink, selected ? 1.5 : 1, selected ? null : DashStyle.Dash), footprint);
+                    context.DrawGeometry(selected ? overlay.SelectionFill : null, new Pen(selected ? ink : footprintInk, selected ? 1.5 : 1.25, selected ? null : DashStyle.Dash), footprint);
                 }
             }
             using (context.PushClip(view))

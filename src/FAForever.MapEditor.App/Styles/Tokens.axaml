@@ -106,7 +106,7 @@
       <!-- the bars that show a snapshot's frame over the 3D view (V-6): a photographer's mask, dark in both themes -->
       <SolidColorBrush x:Key="MapSnapshotBarsBrush" Color="#E6101418" />
       <SolidColorBrush x:Key="MapSnapshotQuietBrush" Color="#99C04DFF" />
-      <SolidColorBrush x:Key="MapSnapshotFootprintBrush" Color="#59C04DFF" />
+      <SolidColorBrush x:Key="MapSnapshotFootprintBrush" Color="#8CC04DFF" />
       <SolidColorBrush x:Key="MapAreaBrush" Color="#E6FFFFFF" />
       <SolidColorBrush x:Key="MapSelectionBrush" Color="#FFFFD23F" />
       <SolidColorBrush x:Key="MapSelectionFillBrush" Color="#30FFD23F" />
@@ -200,7 +200,7 @@
       <!-- the bars that show a snapshot's frame over the 3D view (V-6): a photographer's mask, dark in both themes -->
       <SolidColorBrush x:Key="MapSnapshotBarsBrush" Color="#E6101418" />
       <SolidColorBrush x:Key="MapSnapshotQuietBrush" Color="#99C04DFF" />
-      <SolidColorBrush x:Key="MapSnapshotFootprintBrush" Color="#59C04DFF" />
+      <SolidColorBrush x:Key="MapSnapshotFootprintBrush" Color="#8CC04DFF" />
       <SolidColorBrush x:Key="MapAreaBrush" Color="#E6FFFFFF" />
       <SolidColorBrush x:Key="MapSelectionBrush" Color="#FFFFD23F" />
       <SolidColorBrush x:Key="MapSelectionFillBrush" Color="#30FFD23F" />
