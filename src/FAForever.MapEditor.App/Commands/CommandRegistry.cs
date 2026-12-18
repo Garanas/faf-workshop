@@ -48,15 +48,9 @@ public sealed class EditorCommand
 
     /// <summary>
     /// The menu it is in (<see cref="Menus.Bar"/>), empty for none: such a command is for
-    /// automation and plugins, and the palette leaves it out.
+    /// automation, and the palette leaves it out.
     /// </summary>
     public string Menu { get; internal set; } = "";
-
-    /// <summary>
-    /// The plugin that registered it at run time (user story F-15), or null for the editor's own;
-    /// such a command may be taken away while it is in a menu.
-    /// </summary>
-    public string? Owner { get; init; }
 
     public bool IsIncomplete => Incomplete is not null;
 
@@ -144,12 +138,6 @@ public sealed class CommandRegistry(ISender sender, DialogGuard dialogs, Func<Ne
     public event EventHandler? CanRunChanged;
 
     /// <summary>
-    /// Raised when a command was added or taken away after the start (a plugin's): the menus and
-    /// shortcuts are made again.
-    /// </summary>
-    public event EventHandler? CommandsChanged;
-
-    /// <summary>
     /// Says that <see cref="CanRun"/> may answer otherwise now; the editor calls it wherever what
     /// <see cref="Needs"/> asks for changes.
     /// </summary>
@@ -196,7 +184,6 @@ public sealed class CommandRegistry(ISender sender, DialogGuard dialogs, Func<Ne
             throw new InvalidOperationException($"There are two commands {command.Id}");
         }
         _commands.Add(command);
-        CommandsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -223,28 +210,6 @@ public sealed class CommandRegistry(ISender sender, DialogGuard dialogs, Func<Ne
         }
     }
 
-    /// <summary>
-    /// Takes a command made at run time away again, as a plugin that is turned off does with its own.
-    /// </summary>
-    /// <returns>Whether there was such a command.</returns>
-    /// <exception cref="InvalidOperationException">The command is in the menu bar's layout
-    /// (<see cref="Menus.Bar"/>): the menu bar would name a command that is gone.</exception>
-    public bool Unregister(string id)
-    {
-        if (Find(id) is not EditorCommand command)
-        {
-            return false;
-        }
-        if (command.Menu.Length > 0 && command.Owner is null)
-        {
-            throw new InvalidOperationException($"The command {id} is in the menu {command.Menu}");
-        }
-        _byId.Remove(id);
-        _commands.Remove(command);
-        CommandsChanged?.Invoke(this, EventArgs.Empty);
-        return true;
-    }
-
     public EditorCommand? Find(string id) => _byId.GetValueOrDefault(id);
 
     /// <summary>
@@ -263,7 +228,7 @@ public sealed class CommandRegistry(ISender sender, DialogGuard dialogs, Func<Ne
     /// (<see cref="IncompleteRun"/>). Every run is counted by its result (<see cref="EditorMetrics.Commands"/>).
     /// </summary>
     /// <param name="arguments">The request's properties by name; left out, the command asks for what it needs.</param>
-    /// <param name="interactive">False for automation and plugins: a command that would ask a
+    /// <param name="interactive">False for automation: a command that would ask a
     /// question fails instead, saying which argument to give.</param>
     /// <exception cref="ArgumentException">There is no such command, or the arguments do not fit it.</exception>
     public async Task<CommandRun> RunAsync(string id, JsonObject? arguments, bool interactive)

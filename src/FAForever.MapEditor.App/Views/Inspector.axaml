@@ -437,10 +437,6 @@
                   </StackPanel>
                 </Border>
               </DataTemplate>
-              <!-- the chosen entry of the Plugins mode's list: a plugin, or all of them (wave 14C) -->
-              <DataTemplate DataType="vm:PluginDetailsSection">
-                <panels:PanelPartView DataContext="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Plugins.Parts}" />
-              </DataTemplate>
               <!-- the entry chosen in the Markers panel's list (wave 14B): a kind, a layer of path nodes, a chain, the adaptive map -->
               <DataTemplate DataType="vm:MarkerDetailsSection">
                 <panels:PanelPartView DataContext="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Markers.Parts}" />

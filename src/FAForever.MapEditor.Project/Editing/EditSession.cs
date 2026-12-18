@@ -34,13 +34,13 @@ namespace FAForever.MapEditor.Project.Editing
 
     /// <summary>
     /// The one way a document changes while it is edited: every change, from the user interface or
-    /// a plugin, is an edit that can be undone and redone.
+    /// automation, is an edit that can be undone and redone.
     /// </summary>
     /// <remarks>
     /// <para>
     /// The session keeps the versions of the document. An edit is a function from one version to
     /// the next (<see cref="Edit"/>), or a transaction that collects many changes into one step
-    /// (<see cref="Begin"/>), such as a brush stroke or a plugin run. Undo and redo move between the
+    /// (<see cref="Begin"/>), such as a brush stroke. Undo and redo move between the
     /// versions; since versions share what they do not change, each costs only what it changed.
     /// </para>
     /// <para>
@@ -224,8 +224,8 @@ namespace FAForever.MapEditor.Project.Editing
 
         /// <summary>
         /// Starts a group: the steps made until it ends (edits, transactions, in any number) become
-        /// one step when it is committed, and are all undone when it is thrown away, as a plugin
-        /// run that runs other commands. Undo and redo wait until it ends; the history keeps every
+        /// one step when it is committed, and are all undone when it is thrown away, as a command
+        /// that runs other commands. Undo and redo wait until it ends; the history keeps every
         /// step of the group meanwhile, whatever <see cref="HistoryLimit"/>.
         /// </summary>
         /// <exception cref="InvalidOperationException">A transaction or another group is open.</exception>

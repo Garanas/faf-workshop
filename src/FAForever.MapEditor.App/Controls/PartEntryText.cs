@@ -7,7 +7,7 @@ namespace FAForever.MapEditor.App.Controls;
 
 /// <summary>
 /// The text of an entry of a mode panel's list, one look in every mode (Map, Markers, Units,
-/// Water, Lighting, Procedural, Plugins, the map-wide decals): its title, and its detail (a count,
+/// Water, Lighting, Procedural, the map-wide decals): its title, and its detail (a count,
 /// a state, a size) at the right of the title when both fit on one line, else under it, wrapping.
 /// The title is never cut short by its detail. The entries of one list (the nearest
 /// <see cref="ItemsControl"/> around them: a heading's entries, a level of a tree) go alike: when one

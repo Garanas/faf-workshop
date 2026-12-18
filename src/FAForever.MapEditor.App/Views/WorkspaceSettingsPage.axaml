@@ -1,5 +1,5 @@
 <!-- Workspace settings (F-5): where the workspace finds the game, FAF's data and the vault maps are exported to
-     (workspace.json), the converted assets with Convert again, and the plugins and diagnostics pages. -->
+     (workspace.json), the converted assets with Convert again, and the diagnostics page. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FAForever.MapEditor.App.ViewModels"
@@ -58,7 +58,6 @@
 
               <TextBlock Classes="heading section" Text="More about the workspace" />
               <StackPanel Classes="inline">
-                <Button Content="Plugins..." Command="{Binding WorkspaceSettings.OpenPluginsCommand}" AutomationProperties.Name="Open the plugins page" />
                 <Button Content="Diagnostics..." Command="{Binding WorkspaceSettings.OpenDiagnosticsCommand}" AutomationProperties.Name="Open the diagnostics page" />
               </StackPanel>
             </StackPanel>

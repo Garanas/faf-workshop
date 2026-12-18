@@ -5,22 +5,21 @@ checked box is done; a story may be partly done, which its line says. The ids st
 when stories move or change, so commits, issues and the UI design can refer to them.
 
 The stories follow the editor's foundation (F): every operation is a command of the controller,
-reachable from the window, automation and later Lua; every asset is a file on disk that the editor
+reachable from the window and automation; every asset is a file on disk that the editor
 reads again when it changes; and nothing that generates runs by itself.
 
 ## F: Foundation
 
 - [x] **F-1 One controller.** Every operation is a command with a name, arguments and a
       description, in one registry (the controller of model, view, controller). Menus, toolbars,
-      shortcuts, the command palette, automation, the CLI and Lua plugins all run the same commands.
+      shortcuts, the command palette, automation and the CLI all run the same commands.
       Today: every command is a request with its arguments and a handler, sent through MediatR
       by the registry; the menus, shortcuts and palette come from it, and automation and the CLI
       run it (`faf-map editor run id=...`); a toolbar in the menu bar is made from the registry
       too (undo, redo, save, the palette, symmetry by default; its commands kept in the user's
-      settings, `view.setToolbar`); Lua plugins run any command (`editor.run`) and add their own
-      (F-15).
+      settings, `view.setToolbar`).
 - [x] **F-2 Command palette.** Find and run any command by typing (`Ctrl+K`), with its shortcut shown.
-- [x] **F-3 Undo and redo.** Every change is a step; a brush stroke or a plugin run is one step.
+- [x] **F-3 Undo and redo.** Every change is a step; a brush stroke is one step.
       Undo and redo (`Ctrl+Z`; `Ctrl+Y` or `Ctrl+Shift+Z`) bring back the selection the step had
       (undoing a delete selects what came back) and say in the status line what they undid.
 - [x] **F-4 History.** The steps in a panel; choosing one goes back or forward to it.
@@ -127,33 +126,18 @@ reads again when it changes; and nothing that generates runs by itself.
       turned, scaled or deleted; mirrored units go to the partner spawn's army; curves drawn with
       the symmetry shape their images; each map keeps its symmetry in its project, and a new map
       comes exactly symmetric with rotational for its players.
-- [x] **F-13 Events.** C# and Lua react to what happens (workspace opened, map opened or saved,
+- [x] **F-13 Events.** The editor's code reacts to what happens (workspace opened, map opened or saved,
       document changed) and may check things before a save or export. Today: C# handlers of
       workspace opened, map opened, saved or exported, document changed, and checks that stop a
-      save or export with a reason; Lua plugins' handlers (`editor.on`) of map opened, saved or
-      exported and document changed, and before a save or export, which may stop it (F-15).
+      save or export with a reason.
 - [x] **F-14 Problems.** One list of what is wrong or doubtful (a missing texture, a spawn without
-      mass, a new passage through a cliff, a check of a plugin), each leading to the place. Today:
+      mass, a new passage through a cliff, uneven reclaim), each leading to the place. Today:
       the Problems tab, checked a moment after each step and before a save or export (never
       stopping it), with checks for armies without a spawn, spawns without mass nearby, textures
       and blueprints or models the map and workspace lack, and passages opened or closed since
-      walkability was generated last; a click selects a problem's things, a double click or Enter
-      goes to it too (the top view and 3D camera look at it); Lua plugins add checks of their own (F-15).
-- [x] **F-15 Lua plugins.** Plugins with commands, tools and panels, through the controller and
-      the events; a run is one step of undo. Today: the workspace's `plugins/` (a folder each with
-      its `plugin.lua` and `plugin.json`), loaded when the workspace is ready and read again when a
-      file changes; the Plugins mode (at the rail's bottom, F12) lists them by category (`plugin.json`'s
-      `category`, else the mode of their tools, else Other) with their kind as a tag (`kind`: brush,
-      check, command, generator, export, other), and its inspector shows the chosen one on or off
-      (remembered), its errors, its commands, its fields and what it registered; plugins register commands (the Plugins menu,
-      the palette, automation; a run is one step of undo, a failing run changes nothing), tools of
-      a mode (the left mouse in the views calls their press, drag and release with the place; a
-      stroke is one step of undo shown while the mouse is down, a failing one changes nothing; their
-      options row shows the plugin's fields), problem checks, a panel of fields and handlers of
-      events; Lua reads the map as plain tables, edits it (props, moving, turning, removing,
-      heights, masks), runs any command and logs, without files or the system beyond its own folder
-      and with a time limit per call; three examples (reclaim per army, scatter rocks on steep
-      slopes, a plateau brush) written into every workspace.
+      walkability was generated last, and uneven reclaim between the armies (a warning for an army whose
+      nearest reclaim is far from the average; `props.reclaimPerArmy` gives the totals); a click selects a problem's things, a double click or Enter
+      goes to it too (the top view and 3D camera look at it); `problems.check` (View menu) checks now.
 - [x] **F-16 Driven by agents and tests.** Automation over HTTP for every operation, labels for
       screen readers, headless tests of the window, performance spans (see the App's guide). The
       editor's questions (unsaved changes, confirmations) show in its window, so automation reads
@@ -752,5 +736,5 @@ own sit beside the editor's.
       and the labels of the controls clicked). Missing: all of it.
 - [ ] **H-4 Tours of one's own.** A map maker writes tours for their team or community. Today: the
       editor reads every `*.tour.json` of the workspace's `tours` folder, with the same format as its
-      own, and lists a tour that cannot be read with why. Missing: tours that come with a plugin, a
+      own, and lists a tour that cannot be read with why. Missing: a
       page that checks a tour against the window.

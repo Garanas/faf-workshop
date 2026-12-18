@@ -9,7 +9,7 @@ namespace FAForever.MapEditor.App.Tests
 {
     /// <summary>
     /// The panel says what there is and the inspector edits what you chose (Water, Lighting), the
-    /// rail's Masks, Procedural and Plugins, the keyboard shortcuts and folders of Help, the workspace
+    /// rail's Masks and Procedural, the keyboard shortcuts and folders of Help, the workspace
     /// settings, the presets in one folder, clearing the palette and the assets' mass and energy.
     /// </summary>
     [TestClass]
@@ -159,7 +159,7 @@ namespace FAForever.MapEditor.App.Tests
         }
 
         [TestMethod]
-        public void TheRailHasTheMasksModeAndTheProceduralAndPluginsModesAtItsBottom()
+        public void TheRailHasTheMasksModeAndTheProceduralModeAtItsBottom()
         {
             MainViewModel model = new MainViewModel(new NoDialogs());
             ModeDefinition masks = EditorModes.All.Single(mode => mode.Id == "masks");
@@ -168,7 +168,8 @@ namespace FAForever.MapEditor.App.Tests
             Assert.AreEqual("Shift+F3", masks.Gesture, "beside the Paint mode (F3) the masks came from");
             Assert.IsInstanceOfType<MasksSection>(masks.Sections[0], "the masks, filled in by wave 9B");
             Assert.AreEqual(EditorModes.BottomGroup, procedural.Group);
-            CollectionAssert.AreEqual(new[] { "procedural", "plugins" }, model.BottomRailModes.Select(mode => mode.Definition.Id).ToArray(), "the Plugins mode next to Procedural");
+            CollectionAssert.AreEqual(new[] { "procedural" }, model.BottomRailModes.Select(mode => mode.Definition.Id).ToArray());
+            CollectionAssert.DoesNotContain(EditorModes.All.Select(mode => mode.Gesture).ToArray(), "F12", "F12 belongs to no mode");
             Assert.AreEqual("paint", model.RailModes[model.RailModes.ToList().FindIndex(mode => mode.Definition.Id == "masks") - 1].Definition.Id);
             Assert.IsFalse(model.RailModes.Any(mode => mode.Definition.Id == "procedural"));
             StringAssert.Contains(model.Modes.Single(mode => mode.Definition.Id == "masks").Tip, "Shift+F3");
@@ -177,9 +178,6 @@ namespace FAForever.MapEditor.App.Tests
             Assert.AreEqual("masks.paint", model.ActiveTool!.Definition.Id, "the mask brush moved here from the Paint mode");
             model.SelectMode("procedural");
             Assert.AreEqual("procedural.regions", model.ActiveTool!.Definition.Id);
-            model.SelectMode("plugins");
-            Assert.AreEqual("plugins.select", model.ActiveTool!.Definition.Id, "the things a plugin's command acts on");
-            StringAssert.Contains(model.Modes.Single(mode => mode.Definition.Id == "plugins").Tip, "F12");
         }
 
         [TestMethod]
@@ -239,7 +237,7 @@ namespace FAForever.MapEditor.App.Tests
             MenuLayout help = Menus.Bar.Single(menu => menu.Title == "Help");
             MenuLayout folders = help.Items.OfType<MenuLayout>().Single(menu => menu.Title == "Folders");
             CollectionAssert.IsSubsetOf(new[] { "help.workspaceFolder", "help.projectsFolder", "help.projectFolder", "help.presetsFolder", "assets.brushesFolder",
-                "plugins.showFolder", "help.assetsFolder", "help.gameFolder", "help.fafDataFolder", "help.exportFolder", "help.diagnosticsFolder" }, folders.Items.ToArray());
+                "help.assetsFolder", "help.gameFolder", "help.fafDataFolder", "help.exportFolder", "help.diagnosticsFolder" }, folders.Items.ToArray());
         }
 
         [TestMethod]

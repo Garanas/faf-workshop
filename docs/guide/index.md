@@ -11,4 +11,4 @@ A guide to the FAF map editor's window, made from the editor's own tours. Help, 
 - [A tour of the Units mode](units.md): Armies, groups and units: the palette, placing one unit, placing many, and presets.
 - [A tour of the Procedural mode and the export](procedural.md): Results the editor works out from the map, the steps of the export, and where to find Export and Upload to the vault.
 
-Made with the map editor 1.0.0+0b2734474d350fcba68c3bdae8a6574fef65815c on 2026-10-13, window 1280 by 800, dark theme.
+Made with the map editor 1.0.0-beta+0d5b38e3ccea9a0ec13f98eaf102e8fa387a863d on 2026-12-18, window 1280 by 800, dark theme.

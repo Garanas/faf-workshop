@@ -12,7 +12,6 @@ namespace FAForever.MapEditor.Project.Workspaces
     ///   brushes/ stamps/ lighting/ water/ sky/ props/ units/ markers/ selections/   (PresetKinds)
     ///   maps/                map templates a new map starts from: JSON files of its settings, map
     ///                        projects in folders (MapTemplates)
-    /// plugins/               the Lua plugins: a folder each with its plugin.lua (and plugin.json)
     /// tours/                 the guided tours: a *.tour.json each (the editor's own written here, a map maker's beside them),
     ///                        and .progress.json (what was offered and which tours were finished)
     /// assets/               converted from the game's archives; made again whenever they change
@@ -30,7 +29,6 @@ namespace FAForever.MapEditor.Project.Workspaces
         public const string Projects = "projects";
         public const string Brushes = "brushes";
         public const string Presets = "presets";
-        public const string Plugins = "plugins";
         public const string Tours = "tours";
         public const string Assets = "assets";
         public const string AssetsInProgress = "assets.new";
@@ -45,7 +43,7 @@ namespace FAForever.MapEditor.Project.Workspaces
         /// <summary>
         /// The folders a new workspace starts with.
         /// </summary>
-        public static readonly IReadOnlyList<string> Folders = [Projects, Brushes, Presets, Plugins, Tours];
+        public static readonly IReadOnlyList<string> Folders = [Projects, Brushes, Presets, Tours];
 
         /// <summary>
         /// Where the conversion puts the file of a game path, relative to <see cref="Assets"/>:

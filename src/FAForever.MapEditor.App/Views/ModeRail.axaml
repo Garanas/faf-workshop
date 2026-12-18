@@ -1,5 +1,5 @@
 <!-- The rail of modes: one button per mode, the map's and its things' at the top; at the bottom, below a divider, the
-     Procedural and Plugins modes. -->
+     Procedural mode. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FAForever.MapEditor.App.ViewModels"

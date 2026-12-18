@@ -57,14 +57,14 @@ prop are mapped in `Files/MapProjectMapping.cs`; the scenario, armies and marker
   (`Scmap.NextDecalId`, `NextDecalGroupId`; the FAF map editor's `Unknown7`, `Unknown8`): one more
   than the highest decal and group id.
 
-## Versions, undo and plugins
+## Versions and undo
 
 - A change makes a new `MapDocument` that shares everything it does not change: `with` on records,
   `SetItem` on arrays, and `TiledBuffer<T>` tiles of 64 by 64 that a `Builder` copies only on the
   first write. A brush stroke on a 2049 by 2049 heightmap copies the few tiles it touches.
 - `EditSession` keeps the versions: `Edit(description, document => ...)` makes one undoable step,
   `Begin(description)` opens an `EditTransaction` that collects many changes (a brush stroke, a
-  plugin run) into one, and is thrown away unless committed. `Changed` reports the document before
+  command that makes several changes) into one, and is thrown away unless committed. `Changed` reports the document before
   and after; parts that did not change are the same objects, and `TiledBuffer.ChangedTiles` names
   the tiles to redraw. An edit that changes nothing (`Equals`) is not kept.
 - Edits name what they change, never a position in a list: props by `Prop.Id` (in memory only; a
@@ -212,12 +212,10 @@ prop are mapped in `Files/MapProjectMapping.cs`; the scenario, armies and marker
     `PropScatter` paints a palette by weight with a density and spacing (`PropGrid` finds the
     props near a place) where `IPlacementCondition`s allow (`MaskCondition`), and
     `Workspaces/PropReclaim` adds up the blueprints' reclaim (`AssetEntry.ReclaimMass`, `ReclaimEnergy`).
-- Lua plugins (user story F-15, the App's guide "Lua plugins") get a facade over the session, never
-  the document: reads give values, writes happen inside a transaction, so each plugin run is one
-  undo step and a failing plugin changes nothing. A run that also runs commands (each its own
-  step) holds a group (`EditSession.BeginGroup`, `EditGroup`): the steps made while it is open
-  become one step when it is committed, and are undone and forgotten when it is disposed; undo
-  waits until it ends, and the history keeps all of the group's steps whatever its limit.
+- A caller that edits the map and runs commands that are each a step holds a group
+  (`EditSession.BeginGroup`, `EditGroup`): the steps made while it is open become one step when it
+  is committed, and are undone and forgotten when it is disposed; undo waits until it ends, and the
+  history keeps all of the group's steps whatever its limit.
 - **Derived changes** (`EditSession.Derive(description, edit)`, the owner's decision Q4): what is derived
   from the document (a generated result that is part of the map: the normal map, the preview, masks or
   props from rules, the sky cube map) replaces the current version's document in place, through the same
@@ -706,16 +704,15 @@ from the game's archives (`WorkspaceLayout` lists its files). `workspace.json` (
 where the game, FAF's data and the vault are (maps are exported to the vault's `maps` folder), and
 the Procedural defaults of new and imported maps (`procedural`, section "Generated results").
 `UserSettings` remembers where the workspace is, outside it (`%APPDATA%\FAF Map Editor\settings.json`;
-also the layout, the plugins turned off and whether results regenerate on their own, `generation`;
+also the layout and whether results regenerate on their own, `generation`;
 the environment variable `FAF_MAP_EDITOR_SETTINGS` names another file, which tests and automation
 use so that the user's own stays alone). `StoredSelections(projectFolder)` and `SetStoredSelections`
 keep the selections stored under the digits 1 to 9 per project (the folder's full path), as the text of
 the things (`unit:UNIT_5`; the editor keeps units and areas), never in the map's files.
 `FafInstallation` reads FAF's `fa_path.lua` for the defaults.
 The workspace's folders besides `projects` and `assets` are the map maker's own and hold files the editor
-writes once and then leaves to them: `brushes/` (greyscale PNGs), `presets/` (saved settings), `plugins/` (Lua
-plugins) and `tours/` (the guided tours of user story H-1: a `*.tour.json` each, the editor's own written when
-the workspace opens, as the example plugins are, with `.examples` naming those written so a deleted one stays
+writes once and then leaves to them: `brushes/` (greyscale PNGs), `presets/` (saved settings) and `tours/` (the guided tours of user story H-1: a `*.tour.json` each, the editor's own written when
+the workspace opens, with `.examples` naming those written so a deleted one stays
 deleted, and `.progress.json` with the offer's answer and the tours finished). `Workspace.ToursFolder`; the App's
 guide, "Tours and the guide", describes the files.
 
@@ -760,7 +757,7 @@ guide, "Tours and the guide", describes the files.
   the assets are found in any case with `FilePaths.Existing`/`FindFile`/`InFolder` (only off
   Windows does it look further than the path as written): the game's `gamedata/*.scd` and FAF's
   `.nx2`, a map's `.scmap`, scenario and save (`FilePaths.IgnoringCase` for patterns), presets by
-  name (another case is the same preset, as on Windows), a plugin's `plugin.lua`/`plugin.json`, and
+  name (another case is the same preset, as on Windows), and
   the images a project names relative to its folder (either separator). File names made from what a
   person types keep to what Windows allows on every system (`FileNames.Clean`). The user's folders
   (`UserFolders`: Documents, else home; `~/.config`, `~/.local/share`) never give a relative path,
@@ -824,7 +821,7 @@ guide, "Tours and the guide", describes the files.
   it (`ScratchWorkspace.Create(folder, source, assetsInto)`), never the source's own. `init
   --settings <file>` remembers the workspace in that file rather than the user's.
 - **The user's settings** (`UserSettings`) are read part by part (workspace, telemetry, layout,
-  plugins, units, stored selections): a part with a value of the wrong type is left out and named in `Problem` (the editor
+  units, stored selections): a part with a value of the wrong type is left out and named in `Problem` (the editor
   logs it and says so in the status line), the rest is read; a file that is not JSON at all reads
   as empty and is never written over (`MapProjectException`), so a typo does not lose the user's
   workspace.
@@ -1733,6 +1730,11 @@ map's things.
   workspace lacks, or has without a converted model (drawn as a box). Needs the catalogue.
 - `walkability-changes` (warning): new passages and closed paths of the land since walkability was
   generated the time before.
+- `uneven-reclaim` (warning, P-5; `Checks/ReclaimChecks`): an army whose mass of reclaim is more than
+  `Tolerance` (25%) from the average of the armies and at least `LeastDifference` (50 mass) away. Every prop counts
+  for the spawn nearest to it (`PerArmy`, by the catalogue's `ReclaimMass`; kept per props array, spawns and
+  catalogue); finds nothing without a catalogue, with fewer than two spawns or an average of 0. The limits
+  are constants, no setting. The App's `props.reclaimPerArmy` reports the totals.
 - `steep-deposit` (warning): a mass or hydrocarbon deposit whose ground rises more than
   `MarkerEdits.MaxGroundVariation` over the square it needs (`MarkerEdits.Steepness`).
 - `preset-changed` (a note): a group placed from a unit preset (U-9) whose preset's file changed

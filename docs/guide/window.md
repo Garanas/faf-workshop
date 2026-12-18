@@ -14,7 +14,7 @@ Twelve steps, about two minutes. Back and Next go through them; Escape ends the 
 
 ![The modes](images/window/02-modes.webp)
 
-Each mode is one kind of work: the map's settings, sketches to draft it, the shape of the terrain, its paint and masks, water, lighting, markers, props, decals and units. F1 to F12 choose them; Procedural and Plugins sit at the bottom.
+Each mode is one kind of work: the map's settings, sketches to draft it, the shape of the terrain, its paint and masks, water, lighting, markers, props, decals and units. F1 to F11 choose them; Procedural sits at the bottom.
 
 ## 3. The mode's panel
 
@@ -80,4 +80,4 @@ Ctrl+K finds any of them by name, with its shortcut. The menus hold the same com
 
 Next: the tours of the modes, one for sketching a draft and one for each of Terrain, Masks, Paint, Markers, Units and Procedural. Help, Tours lists them and starts this one again.
 
-Made with the map editor 1.0.0+0b2734474d350fcba68c3bdae8a6574fef65815c on 2026-10-13, window 1280 by 800, dark theme.
+Made with the map editor 1.0.0-beta+0d5b38e3ccea9a0ec13f98eaf102e8fa387a863d on 2026-12-18, window 1280 by 800, dark theme.

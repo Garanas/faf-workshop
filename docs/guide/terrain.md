@@ -84,4 +84,4 @@ History lists every step. Ctrl+Z undoes the last one, Ctrl+Y does it again, and 
 
 Next: the Masks mode, which marks where things may happen, and the Paint mode. Help, Tours lists them.
 
-Made with the map editor 1.0.0+0b2734474d350fcba68c3bdae8a6574fef65815c on 2026-10-13, window 1280 by 800, dark theme.
+Made with the map editor 1.0.0-beta+0d5b38e3ccea9a0ec13f98eaf102e8fa387a863d on 2026-12-18, window 1280 by 800, dark theme.

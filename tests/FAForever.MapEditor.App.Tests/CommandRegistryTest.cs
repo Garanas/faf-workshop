@@ -125,8 +125,7 @@ namespace FAForever.MapEditor.App.Tests
                     "file.restoreCommit", "file.showCommit", "file.showMapFiles", "generate.addPathNode", "generate.auto", "generate.clearPathEdits", "generate.linkPathNodes", "generate.movePathNode", "generate.onExport", "generate.removePathNode", "generate.setNavigation", "generate.setPathNodes", "generate.setSkyCube", "generate.useSkyCube", "help.tour", "help.tourBack", "help.tourDo", "help.tourEnd", "help.tourNext", "help.tourOffer", "images.choose", "images.set", "layers.choose", "layers.move", "layers.remove", "layers.set", "layers.setDecalMasks", "lighting.set", "lighting.setCirrusLayer", "lighting.setSky", "lighting.setSkybox", "map.removeArea", "map.removeArmy", "map.renameArmy", "map.setAlliance",
                     "map.setArea", "map.setArmy", "map.setPlayableArea", "map.setScmapVersion", "markers.addOptionalGroup", "markers.clear", "markers.deleteChain", "markers.link", "markers.place",
                     "markers.renameChain", "markers.select", "markers.set", "markers.setChain", "markers.setWeather", "markers.showKind", "paint.addMaskRule", "paint.chooseMask",
-                    "paint.moveMaskRule", "paint.moveStratum", "paint.removeMaskRule", "paint.removeStratum", "paint.setLayer", "paint.setMaskRule", "plugins.enable",
-                    "plugins.setField", "presets.apply",
+                    "paint.moveMaskRule", "paint.moveStratum", "paint.removeMaskRule", "paint.removeStratum", "paint.setLayer", "paint.setMaskRule", "presets.apply",
                     "presets.delete", "presets.filter", "presets.showFolder", "presets.star", "problems.show", "props.addRuleCondition", "props.chooseRule", "props.place", "props.removeFromPalette", "props.removeRule",
                     "props.removeRuleCondition", "props.scale", "props.set", "props.setRule", "props.setRuleCondition", "props.setRulePalette", "props.tilt",
                     "select.hideKind", "select.lockKind", "select.recall", "select.set", "select.store", "select.where",
@@ -136,7 +135,7 @@ namespace FAForever.MapEditor.App.Tests
                     "view.zoomTo", "water.removeWaveGenerator",
                     "water.set", "water.setWaveGenerator", "water.setWaveTexture", "workspace.convert", "workspace.setProcedural", "workspace.setUp",
                 }, outside,
-                "the commands outside the menus are for automation and plugins: their buttons are on a page or panel");
+                "the commands outside the menus are for automation: their buttons are on a page or panel");
             Assert.AreEqual("Terrain", model.Commands.Find("tool.terrain.curve")!.Menu, "a tool is in its mode's menu");
         }
 
@@ -163,7 +162,7 @@ namespace FAForever.MapEditor.App.Tests
             bool ran = await model.Commands.RunAsync(TestCommands.NotBuiltId);
 
             Assert.IsFalse(ran);
-            StringAssert.Contains(model.Status, "Not built yet: Plugins: Something not built yet");
+            StringAssert.Contains(model.Status, "Not built yet: Help: Something not built yet");
             StringAssert.Contains(model.Status, "user story F-1");
             StringAssert.Contains(model.Diagnostics.Console.Last().Message, $"{TestCommands.NotBuiltId}: not built yet, user story F-1");
         }
@@ -300,19 +299,6 @@ namespace FAForever.MapEditor.App.Tests
             Assert.AreEqual(before, model.Map.Document.Water.HasWater);
             Assert.IsTrue(await model.Commands.RunAsync("edit.undo"));
             Assert.AreEqual(!before, model.Map.Document.Water.HasWater, "each run is one step");
-        }
-
-        [TestMethod]
-        public void ACommandMadeAtRunTimeCanBeTakenAway()
-        {
-            MainViewModel model = NewModel();
-            model.Commands.Register(new EditorCommand { Id = "plugin.example.hello", Title = "Hello", MakeRequest = _ => new ShowTopView() });
-
-            Assert.IsTrue(model.Commands.Unregister("plugin.example.hello"));
-
-            Assert.IsNull(model.Commands.Find("plugin.example.hello"));
-            Assert.IsFalse(model.Commands.Unregister("plugin.example.hello"), "it is gone");
-            Assert.ThrowsException<InvalidOperationException>(() => model.Commands.Unregister("file.save"), "a command of the menus stays");
         }
 
         [TestMethod]

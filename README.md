@@ -46,7 +46,7 @@ and git can work on it too, and writes the game's files when you export or uploa
   units placed in lines, rectangles and rings.
 - **Generate** what the map needs: walkability, path networks, the preview, normal and shadow decals.
 - **Share** it: export to the game, upload to the vault, or commit to git from the editor.
-- **Extend** it with Lua plugins, and drive it from scripts and agents through its automation server.
+- **Drive** it from scripts and agents through its automation server.
 - Guided tours explain the window; the same tours make [the guide](docs/guide/index.md).
 
 Download it from the [releases](https://github.com/Garanas/faf-workshop/releases): one executable per

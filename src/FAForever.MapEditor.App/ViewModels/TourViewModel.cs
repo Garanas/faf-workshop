@@ -607,13 +607,12 @@ public sealed partial class TourViewModel : ObservableObject
     }
 
     /// <summary>
-    /// A command of the tour that the editor does not have; null when every one exists (a plugin's is not
-    /// known before its plugin loads).
+    /// A command of the tour that the editor does not have; null when every one exists.
     /// </summary>
     private string? Unknown(Tour tour)
     {
         string[] unknown = [.. tour.Start.Concat(tour.Steps.SelectMany(step => step.Before)).Concat(tour.Steps.Select(step => step.DoItForMe).OfType<TourAction>())
-            .Select(action => action.Run).Where(id => !id.StartsWith("plugin.", StringComparison.Ordinal) && _model.Commands.Find(id) is null).Distinct()];
+            .Select(action => action.Run).Where(id => _model.Commands.Find(id) is null).Distinct()];
         return unknown.Length == 0 ? null : $"the editor has no command {string.Join(", ", unknown)}";
     }
 

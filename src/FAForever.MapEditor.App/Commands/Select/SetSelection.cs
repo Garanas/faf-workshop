@@ -6,7 +6,7 @@ using MediatR;
 namespace FAForever.MapEditor.App.Commands;
 
 /// <summary>
-/// Selects things by reference (user story F-11), for automation and plugins: what a click selects
+/// Selects things by reference (user story F-11), for automation: what a click selects
 /// in the views, of any kind, whether shown or not.
 /// </summary>
 /// <param name="Refs">What to select: <c>marker:12</c>, <c>prop:5</c>, <c>decal:3</c>, <c>unit:UNIT_5</c>, <c>area:AREA_1</c>.</param>

@@ -43,7 +43,6 @@ public static class CommandServices
         services.AddSingleton(_ => model.Layout);
         services.AddSingleton(_ => model.Report);
         services.AddSingleton(_ => model.Upload);
-        services.AddSingleton(_ => model.Plugins);
         services.AddSingleton(_ => model.Procedural);
         services.AddSingleton(_ => model.Navigation);
         services.AddSingleton(_ => model.Export);

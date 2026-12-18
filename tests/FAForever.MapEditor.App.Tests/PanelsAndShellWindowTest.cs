@@ -107,20 +107,16 @@ namespace FAForever.MapEditor.App.Tests
         });
 
         [TestMethod]
-        public Task ThePluginsModeIsAtTheRailsBottomUnderProcedural() => HeadlessApp.Run(async () =>
+        public Task TheProceduralModeIsAtTheRailsBottom() => HeadlessApp.Run(async () =>
         {
             (MainWindow window, MainViewModel model) = await Open();
-            Button plugins = Labelled<Button>(window, "Plugins");
             Button procedural = Labelled<Button>(window, "Procedural");
-            Assert.IsTrue(plugins.TranslatePoint(default, window)!.Value.Y > procedural.TranslatePoint(default, window)!.Value.Y, "the plugins under the Procedural mode");
             Assert.IsTrue(procedural.TranslatePoint(default, window)!.Value.Y > Labelled<Button>(window, "Units").TranslatePoint(default, window)!.Value.Y + 100,
                 "at the rail's bottom");
 
-            Click(window, plugins);
-            Assert.AreEqual("plugins", model.SelectedMode!.Definition.Id, "a mode, no page over the window");
-            Assert.IsFalse(model.IsPageOpen);
             Click(window, procedural);
-            Assert.AreEqual("procedural", model.SelectedMode!.Definition.Id);
+            Assert.AreEqual("procedural", model.SelectedMode!.Definition.Id, "a mode, no page over the window");
+            Assert.IsFalse(model.IsPageOpen);
             window.Close();
         });
     }
