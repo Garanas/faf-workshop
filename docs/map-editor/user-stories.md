@@ -137,7 +137,7 @@ reads again when it changes; and nothing that generates runs by itself.
       the Problems tab, checked a moment after each step and before a save or export (never
       stopping it), with checks for armies without a spawn, spawns without mass nearby, textures
       and blueprints or models the map and workspace lack, and passages opened or closed since
-      walkability was generated last; a click selects a problem's things, a double click or Enter
+      walkability was generated last, and uneven reclaim between the armies; a click selects a problem's things, a double click or Enter
       goes to it too (the top view and 3D camera look at it); Lua plugins add checks of their own (F-15).
 - [x] **F-15 Lua plugins.** Plugins with commands, tools and panels, through the controller and
       the events; a run is one step of undo. Today: the workspace's `plugins/` (a folder each with

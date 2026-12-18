@@ -1733,6 +1733,11 @@ map's things.
   workspace lacks, or has without a converted model (drawn as a box). Needs the catalogue.
 - `walkability-changes` (warning): new passages and closed paths of the land since walkability was
   generated the time before.
+- `uneven-reclaim` (warning, P-5; `Checks/ReclaimChecks`): an army whose mass of reclaim is more than
+  `Tolerance` (25%) from the average of the armies and at least `LeastDifference` (50 mass) away. Every prop counts
+  for the spawn nearest to it (`PerArmy`, by the catalogue's `ReclaimMass`; kept per props array, spawns and
+  catalogue); finds nothing without a catalogue, with fewer than two spawns or an average of 0. The limits
+  are constants, no setting. The App's `props.reclaimPerArmy` reports the totals.
 - `steep-deposit` (warning): a mass or hydrocarbon deposit whose ground rises more than
   `MarkerEdits.MaxGroundVariation` over the square it needs (`MarkerEdits.Steepness`).
 - `preset-changed` (a note): a group placed from a unit preset (U-9) whose preset's file changed
