@@ -65,8 +65,11 @@ namespace FAForever.MapEditor.Project.Generation
         /// <param name="catalog">The workspace's assets, for the reclaim of props and wrecks and the units'
         /// names and icons; null (or empty) for none, and the page leaves those out.</param>
         /// <param name="stamp">The editor and moment the page names; null for neither.</param>
+        /// <param name="views">The snapshots' pictures, already rendered into the folder the page goes to
+        /// (<see cref="PreviewView"/>); the page shows them in a section of their own and lists them with
+        /// the pictures. Rendering them is the editor's; null or empty for none.</param>
         public static IReadOnlyDictionary<string, byte[]> Render(MapDocument document, Workspace? workspace, AssetCatalog? catalog = null, EditorStamp? stamp = null,
-            CancellationToken cancel = default)
+            CancellationToken cancel = default, IReadOnlyList<PreviewView>? views = null)
         {
             catalog = catalog is { Entries.Count: > 0 } ? catalog : null;
             Dictionary<string, byte[]> files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
@@ -119,7 +122,7 @@ namespace FAForever.MapEditor.Project.Generation
                 }
             }
 
-            files[Page] = new UTF8Encoding(false).GetBytes(PreviewPage.Write(document, mesh, catalog, icons, stamp));
+            files[Page] = new UTF8Encoding(false).GetBytes(PreviewPage.Write(document, mesh, catalog, icons, stamp, views ?? []));
             return files;
         }
 
@@ -131,9 +134,9 @@ namespace FAForever.MapEditor.Project.Generation
         /// <returns>The page's file.</returns>
         /// <inheritdoc cref="Render" path="/param"/>
         public static string Write(MapDocument document, string folder, Workspace? workspace, AssetCatalog? catalog = null, EditorStamp? stamp = null,
-            CancellationToken cancel = default)
+            CancellationToken cancel = default, IReadOnlyList<PreviewView>? views = null)
         {
-            IReadOnlyDictionary<string, byte[]> files = Render(document, workspace, catalog, stamp, cancel);
+            IReadOnlyDictionary<string, byte[]> files = Render(document, workspace, catalog, stamp, cancel, views);
             foreach ((string path, byte[] bytes) in files)
             {
                 string destination = Path.Combine(folder, path);

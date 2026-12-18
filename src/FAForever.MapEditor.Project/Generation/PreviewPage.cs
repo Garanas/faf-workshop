@@ -65,9 +65,11 @@ namespace FAForever.MapEditor.Project.Generation
         /// <param name="catalog">The workspace's assets, for reclaim and the units' names; null for none.</param>
         /// <param name="icons">The units (<see cref="ReclaimValues.UnitId"/>) whose icon is in <c>assets/icons</c>.</param>
         /// <param name="stamp">The editor and the moment of the export; null names neither.</param>
-        public static string Write(MapDocument document, NavigationMesh mesh, AssetCatalog? catalog, IReadOnlySet<string> icons, EditorStamp? stamp)
+        /// <param name="views">The snapshots' pictures; none leaves the section out.</param>
+        public static string Write(MapDocument document, NavigationMesh mesh, AssetCatalog? catalog, IReadOnlySet<string> icons, EditorStamp? stamp,
+            IReadOnlyList<PreviewView> views)
         {
-            Page page = new Page(document, mesh, catalog, icons, stamp);
+            Page page = new Page(document, mesh, catalog, icons, stamp, views);
             return page.Write();
         }
 
@@ -98,7 +100,8 @@ namespace FAForever.MapEditor.Project.Generation
         private static string Linked(string text) =>
             Regex.Replace(H(text), @"https?://[^\s<]+", match => $"<a href=\"{match.Value}\">{match.Value.Replace("https://", "", StringComparison.Ordinal)}</a>");
 
-        private sealed class Page(MapDocument document, NavigationMesh mesh, AssetCatalog? catalog, IReadOnlySet<string> icons, EditorStamp? stamp)
+        private sealed class Page(MapDocument document, NavigationMesh mesh, AssetCatalog? catalog, IReadOnlySet<string> icons, EditorStamp? stamp,
+            IReadOnlyList<PreviewView> views)
         {
             private readonly StringBuilder _html = new StringBuilder();
 
@@ -160,6 +163,7 @@ namespace FAForever.MapEditor.Project.Generation
                 Briefing();
                 W("</div>\n");
 
+                Views();
                 Starts(aroundOf, twins);
                 Wrecks();
                 Pathing();
@@ -538,6 +542,56 @@ namespace FAForever.MapEditor.Project.Generation
                 W("</div>\n</section>\n");
             }
 
+            /// <summary>
+            /// The snapshots' pictures right under the hero: the first at the page's width, the others in two
+            /// columns below. Each is a link to its largest WebP around an image with a srcset over every WebP,
+            /// so the browser fetches the size that fits the screen; under it a plain link to the print file.
+            /// </summary>
+            private void Views()
+            {
+                IReadOnlyList<PreviewView> shown = [.. views.Where(view => view.Files.Count > 0)];
+                if (shown.Count == 0)
+                {
+                    return;
+                }
+                W("<section class=\"views\">\n<div><h2>Views</h2><p class=\"lead\">Pictures of the map from the camera positions its maker saved. "
+                    + "The browser loads the size that fits your screen; each has a file in full size for printing.</p></div>\n<div class=\"viewgrid\">\n");
+                for (int index = 0; index < shown.Count; index++)
+                {
+                    PreviewView view = shown[index];
+                    IReadOnlyList<PreviewViewFile> web = view.Web;
+                    PreviewViewFile? print = view.Print;
+                    PreviewViewFile? largest = web.Count > 0 ? web[^1] : print;
+                    PreviewViewFile first = largest!;
+                    string sizes = index == 0 ? "(min-width: 1240px) 1200px, 96vw" : "(min-width: 1240px) 590px, (min-width: 800px) 48vw, 96vw";
+                    W($"<figure class=\"view{(index == 0 ? " view-first" : "")}\"><a href=\"{H(first.Path)}\">");
+                    if (web.Count > 0)
+                    {
+                        string srcset = string.Join(", ", web.Select(file => $"{H(file.Path)} {file.Width}w"));
+                        W($"<img src=\"{H(web[0].Path)}\" srcset=\"{srcset}\" sizes=\"{sizes}\" width=\"{first.Width}\" height=\"{first.Height}\" alt=\"{H(view.Name)}\"{(index == 0 ? "" : " loading=\"lazy\"")}>");
+                    }
+                    else
+                    {
+                        W($"<img src=\"{H(first.Path)}\" width=\"{first.Width}\" height=\"{first.Height}\" alt=\"{H(view.Name)}\">");
+                    }
+                    W($"</a><figcaption><b>{H(view.Name)}</b>");
+                    if (print is not null)
+                    {
+                        W($"<a class=\"print\" href=\"{H(print.Path)}\">Full size for print · {print.Width} × {print.Height} · {Megabytes(print.Bytes)}</a>"
+                            + $"<span class=\"dim\">{PrintSize(print, 300)} at 300 dpi, {PrintSize(print, 150)} at 150 dpi</span>");
+                    }
+                    W("</figcaption></figure>\n");
+                }
+                W("</div>\n</section>\n");
+            }
+
+            private static string Megabytes(long bytes) => bytes >= 1_000_000 ? $"{F(bytes / 1_000_000.0, "0")} MB" : $"{F(Math.Max(1, bytes / 1000.0), "0")} kB";
+
+            /// <summary>
+            /// The picture's size in centimetres when printed at a resolution (2.54 cm to the inch).
+            /// </summary>
+            private static string PrintSize(PreviewViewFile file, int dpi) => $"{F(file.Width * 2.54 / dpi, "0")} × {F(file.Height * 2.54 / dpi, "0")} cm";
+
             private void Pictures()
             {
                 W($"<section>\n<div><h2>Pictures in this folder</h2><p class=\"lead\">Every picture at {string.Join(", ", PreviewPageFiles.Sizes.Reverse().SkipLast(1))} and {PreviewPageFiles.Sizes[0]} pixels, in assets/ beside this page. "
@@ -550,6 +604,16 @@ namespace FAForever.MapEditor.Project.Generation
                     foreach (int size in PreviewPageFiles.Sizes.Reverse())
                     {
                         W($"<a href=\"{Asset(kind, size)}\">{size}</a>");
+                    }
+                    W("</span></div>\n");
+                }
+                foreach (PreviewView view in views.Where(view => view.Files.Count > 0))
+                {
+                    PreviewViewFile thumb = view.Web.Count > 0 ? view.Web[0] : view.Files[0];
+                    W($"<div class=\"file\"><div class=\"thumb\"><img src=\"{H(thumb.Path)}\" alt=\"\" loading=\"lazy\"></div><span class=\"name\">{H(view.Name)}</span><span class=\"sizes\">");
+                    foreach (PreviewViewFile file in view.Files.OrderBy(file => file.Width))
+                    {
+                        W($"<a href=\"{H(file.Path)}\">{Math.Max(file.Width, file.Height)}</a>");
                     }
                     W("</span></div>\n");
                 }
