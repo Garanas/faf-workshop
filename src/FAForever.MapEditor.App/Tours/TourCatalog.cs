@@ -72,6 +72,7 @@ public static class EditorTours
     {
         "window.tour.json:834b4aab24305268f4acb76f132f9faa3cfe008be214198c273e23956d803ee1",
         "window.tour.json:589810bf33a41f0b9075f98be056355db553186d66ab640fdc689e510472215b",
+        "window.tour.json:5042fa6eef45ad1a43e5c6583d817ecf86b74906fc19c89d3d96405d8115e9e5",
         "terrain.tour.json:4594fa12d6c8b7fb42872ccda984f41b9f6820c6c98b8ec8b2208c7f5b0f5143",
         "masks.tour.json:11e507e8c87ca82aab583c705f3f33ed23313a8ac2786a34cde6d5ec28eaaaa3",
         "paint.tour.json:b8238a30c83261b58092bd2b558bbd01e657bd0b461e054db6b676b3a4027bc9",
