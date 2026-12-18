@@ -234,7 +234,13 @@ reads again when it changes; and nothing that generates runs by itself.
       the map with switchable layers (water, cliffs, pathing regions, starts, deposits, wrecks), its
       facts and terrain, what lies around each start (deposits, reclaim), its wrecks and pathing
       layers, and the pictures at three sizes. One HTML file without scripts and its pictures. Today:
-      Generate, Preview page (`generate.previewPage {folder}`) and `faf-map preview`.
+      Generate, Preview page opens a dialog (folder, which snapshots, what is drawn, the map's sky or
+      transparent, the largest size 2K to 16K, with an estimate; the choices are kept in the map) and
+      renders each chosen snapshot through the 3D view with a progress and Cancel; the page has a
+      Views section under the hero (an `img` with a srcset over the WebPs, a link to the print PNG with
+      its size in cm at 300 and 150 dpi) and lists the views with the pictures.
+      `generate.previewPage {folder?, snapshots?, include?, background?, maxSize?}` does the same without
+      the dialog; `faf-map preview` writes the page without the views and says that they need the editor.
 - [x] **M-12 Render for print.** A picture of the map as the 3D view draws it, from any camera
       (the pivot, distance, yaw, pitch and a field of view of its own) and any frame, up to 16384
       pixels on the long side, to print on canvas: water, decals, map-wide decals, props, units and
