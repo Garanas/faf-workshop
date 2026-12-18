@@ -22,7 +22,7 @@
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="MediatR" Version="14.2.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
-    <PackageVersion Include="Silk.NET.OpenGL" Version="2.22.0" />
+    <PackageVersion Include="Silk.NET.OpenGL" Version="2.23.0" />
     <!-- Lua plugins of the map editor: a Lua 5.2 interpreter in C# (MIT) -->
     <PackageVersion Include="LuaCSharp" Version="0.5.8" />
     <!-- Images -->
