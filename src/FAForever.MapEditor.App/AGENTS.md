@@ -1110,7 +1110,7 @@ maths the library's (`Generation/Walkability`, `TerrainImages`, `Checks/`; its g
   undo (the editor's other settings that are not the map's content work that way), but the map counts as
   modified and a save writes them. The pictures (`RenderViewsAsync`, `PreviewViewNames`): per snapshot a
   `RenderRequest` from its camera, frame, field of view and the choices, into `<folder>/assets/views/<slug of
-  the name>-<size>.png|webp` (a slug is unique, an earlier generation's files of it are removed first), the 3D
+  the name>-<size>.png|webp` (a slug is unique; an earlier generation's files of it are removed first, and once the page is written every other `name-number.png|webp` of `assets/views` it does not list), the 3D
   tab up throughout, `RenderJob` ("Snapshot 2 of 3: Harbour"). Cancel (the progress's button, Escape, or
   `view.cancelRender`) ends the whole generation: the files made so far are removed, no page is written.
 - **The render's progress** (`Views/RenderProgressOverlay`, in the 3D view's overlay grid;

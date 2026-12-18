@@ -137,6 +137,32 @@ namespace FAForever.MapEditor.App.Tests
         }
 
         [TestMethod]
+        public async Task RegeneratingRemovesThePicturesOfEarlierGenerationsTheNewPageDoesNotUse()
+        {
+            ViewRenderer renderer = new ViewRenderer();
+            MainViewModel model = await OpenWithSnapshotsAsync(renderer);
+            string folder = Path.Combine(Root, Guid.NewGuid().ToString("N"));
+            string views = Path.Combine(folder, "assets", "views");
+
+            await model.Commands.TryRunAsync("generate.previewPage", new JsonObject { ["folder"] = folder, ["maxSize"] = 4096 }, false);
+            string[] first = Directory.GetFiles(views).Select(Path.GetFileName).Order().ToArray()!;
+            File.WriteAllText(Path.Combine(views, "notes.txt"), "mine");
+            File.WriteAllText(Path.Combine(views, "logo.png"), "mine");
+            await model.Commands.TryRunAsync("generate.previewPage", new JsonObject { ["folder"] = folder, ["snapshots"] = "2", ["maxSize"] = 2048 }, false);
+
+            string[] left = Directory.GetFiles(views).Select(Path.GetFileName).Order().ToArray()!;
+            Assert.IsTrue(first.Length > left.Length - 2);
+            CollectionAssert.IsSubsetOf(left.Where(name => name is not ("notes.txt" or "logo.png")).ToArray(), first.Concat(Directory.GetFiles(views).Select(Path.GetFileName)).ToArray());
+            Assert.IsFalse(left.Any(name => name.Contains("4096", StringComparison.Ordinal)), "the earlier largest size is gone");
+            Assert.IsTrue(left.Contains("notes.txt") && left.Contains("logo.png"), "files not named as pictures of a view stay");
+            string page = File.ReadAllText(Path.Combine(folder, "index.html"));
+            foreach (string name in left.Where(name => name.Contains("-2048", StringComparison.Ordinal) || name.Contains("-1024", StringComparison.Ordinal)))
+            {
+                StringAssert.Contains(page, name);
+            }
+        }
+
+        [TestMethod]
         public async Task CancellingEndsTheWholeGenerationAndLeavesNoViewFileAndNoNewPage()
         {
             ViewRenderer renderer = new ViewRenderer { CancelAfter = count => count == 2 };
