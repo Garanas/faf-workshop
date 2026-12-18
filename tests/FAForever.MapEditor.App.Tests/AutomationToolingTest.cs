@@ -159,5 +159,81 @@ namespace FAForever.MapEditor.App.Tests
             Assert.AreEqual(0, await editor.Grid("stratum:1", 220, 128));
             window.Close();
         });
+
+        [TestMethod]
+        public Task AScreenshotOfTheTopViewShowsEverySpawnAndWhatIsDrawnAfterThem() => HeadlessApp.Run(async () =>
+        {
+            (MainWindow window, MainViewModel model, AutomationServer automation) = await Open();
+            await Send(automation, "run", new JsonObject { ["id"] = "markers.mode" });
+            model.View = MapViewTab.Top;
+            Dispatcher.UIThread.RunJobs();
+            string folder = Path.Combine(Path.GetTempPath(), "faf-map-editor-tests", Guid.NewGuid().ToString("N"));
+            try
+            {
+                int outlinesBefore = FAForever.MapEditor.App.Controls.LabelDrawing.OutlinesDrawn;
+                string without = Path.Combine(folder, "without.png");
+                await Send(automation, "screenshot", new JsonObject { ["path"] = without, ["map"] = true });
+
+                // the snapshot is drawn after the spawns and their numbers; not selected, so it does not cover them
+                await Send(automation, "run", new JsonObject { ["id"] = "snapshot.add" });
+                await Send(automation, "run", new JsonObject { ["id"] = "select.none" });
+                string with = Path.Combine(folder, "with.png");
+                await Send(automation, "screenshot", new JsonObject { ["path"] = with, ["map"] = true });
+
+                // the window's own drawing goes on with glyph runs; only the screenshot draws outlines
+                Assert.IsTrue(FAForever.MapEditor.App.Controls.LabelDrawing.OutlinesDrawn > outlinesBefore, "the screenshot drew the army numbers as outlines");
+                Assert.IsFalse(FAForever.MapEditor.App.Controls.LabelDrawing.AsOutlines, "and went back to glyph runs");
+                using Avalonia.Media.Imaging.Bitmap before = new Avalonia.Media.Imaging.Bitmap(without);
+                using Avalonia.Media.Imaging.Bitmap after = new Avalonia.Media.Imaging.Bitmap(with);
+                IReadOnlyList<Spawn> spawns = model.ShownDocument!.Markers.Spawns;
+                Assert.IsTrue(spawns.Count > 0, "a map with a spawn");
+                foreach (Spawn spawn in spawns)
+                {
+                    Point at = window.MapView.MapToControl(spawn.Position.X, spawn.Position.Z);
+                    // somewhere in the circle (radius 10) lies its fill, the spawn's purple
+                    bool purple = false;
+                    for (int dy = -8; dy <= 8 && !purple; dy += 2)
+                    {
+                        for (int dx = -8; dx <= 8 && !purple; dx += 2)
+                        {
+                            Color32 seen = PixelAt(after, (int)at.X + dx, (int)at.Y + dy);
+                            purple = seen.Red > seen.Green + 60 && seen.Blue > seen.Green + 60;
+                        }
+                    }
+                    Assert.IsTrue(purple, $"{spawn.Army} is drawn as a purple circle");
+                }
+
+                int changed = 0;
+                for (int y = 0; y < before.PixelSize.Height; y += 2)
+                {
+                    for (int x = 0; x < before.PixelSize.Width; x += 2)
+                    {
+                        changed += PixelAt(before, x, y) != PixelAt(after, x, y) ? 1 : 0;
+                    }
+                }
+                Assert.IsTrue(changed > 40, $"the snapshot's dashed outline and pivot are drawn after the spawns ({changed} pixels differ)");
+            }
+            finally
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            window.Close();
+        });
+
+        private static Color32 PixelAt(Avalonia.Media.Imaging.Bitmap picture, int x, int y)
+        {
+            // a bitmap reads back as BGRA whatever it was saved as
+            byte[] pixel = new byte[4];
+            System.Runtime.InteropServices.GCHandle pinned = System.Runtime.InteropServices.GCHandle.Alloc(pixel, System.Runtime.InteropServices.GCHandleType.Pinned);
+            try
+            {
+                picture.CopyPixels(new PixelRect(x, y, 1, 1), pinned.AddrOfPinnedObject(), pixel.Length, 4);
+            }
+            finally
+            {
+                pinned.Free();
+            }
+            return new Color32(pixel[3], pixel[2], pixel[1], pixel[0]);
+        }
     }
 }
