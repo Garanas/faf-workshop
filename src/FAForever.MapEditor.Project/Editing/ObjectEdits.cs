@@ -291,7 +291,10 @@ namespace FAForever.MapEditor.Project.Editing
                         break;
                     case Snapshot snapshot:
                         // a pasted camera is a new one, moved like the rest: the preview page does not render it twice by accident
-                        document = document.AddSnapshot(snapshot with { X = snapshot.X + dx, Z = snapshot.Z + dz, Name = "" }, out Snapshot addedSnapshot);
+                        // pasted where it was (no place given), a camera would lie exactly on its original: it
+                        // moves a tenth of its distance so that the copy can be seen and picked
+                        float apart = dx == 0 && dz == 0 ? (float)(snapshot.Distance * 0.1) : 0;
+                        document = document.AddSnapshot(snapshot with { X = snapshot.X + dx + apart, Z = snapshot.Z + dz + apart, Name = "" }, out Snapshot addedSnapshot);
                         refs.Add(ObjectRef.Snapshot(addedSnapshot.Id));
                         break;
                     case Area area:
