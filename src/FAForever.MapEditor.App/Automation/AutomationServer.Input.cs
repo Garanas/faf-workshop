@@ -616,7 +616,8 @@ public sealed partial class AutomationServer
             "units" or "unit" => ObjectKinds.Units,
             "decals" or "decal" => ObjectKinds.Decals,
             "areas" or "area" => ObjectKinds.Areas,
-            _ => throw new ArgumentException($"There is no kind '{kind}': markers, pathNodes, props, units, decals, areas or all"),
+            "snapshots" or "snapshot" => ObjectKinds.Snapshots,
+            _ => throw new ArgumentException($"There is no kind '{kind}': markers, pathNodes, props, units, decals, areas, snapshots or all"),
         };
         int count = Math.Clamp((int)(Number(arguments, "count") ?? 20), 1, 1000);
         List<ObjectRef> all = [.. document.All(kinds)];

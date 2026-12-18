@@ -351,6 +351,26 @@
                   </StackPanel>
                 </Border>
               </DataTemplate>
+              <DataTemplate DataType="vm:SnapshotSelection">
+                <Border Classes="group">
+                  <StackPanel Classes="stack">
+                    <TextBlock Classes="heading" Text="{Binding Title}" />
+                    <ItemsControl ItemsSource="{Binding Lines}" AutomationProperties.Name="Selected snapshots" />
+                    <!-- one snapshot alone: its fields to type; the pivot and the heading are the shared fields above (V-6) -->
+                    <Panel IsVisible="{Binding IsSingle}">
+                      <controls:SettingList DataContext="{Binding Fields}" ShowsTitle="False" />
+                    </Panel>
+                    <StackPanel Classes="inline" IsVisible="{Binding IsSingle}">
+                      <Button Content="Look through" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RunCommand}" CommandParameter="snapshot.look"
+                              AutomationProperties.Name="Look through the snapshot"
+                              AutomationProperties.HelpText="Put the 3D camera where the snapshot is and show its frame as dark bars until the camera moves" />
+                      <Button Content="Update from the 3D view" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RunCommand}" CommandParameter="snapshot.fromView"
+                              AutomationProperties.Name="Update the snapshot from the 3D view"
+                              AutomationProperties.HelpText="Write the 3D camera's pivot, distance, yaw and pitch into the snapshot; its frame and field of view stay" />
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
               <DataTemplate DataType="vm:AreaSelection">
                 <Border Classes="group">
                   <StackPanel Classes="stack">

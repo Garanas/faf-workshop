@@ -329,6 +329,7 @@ public sealed partial class MainViewModel
             "navigation" => new OverlayItem(overlay, () => ShowNavigation, value => ShowNavigation = value),
             "generatedPathNodes" => new OverlayItem(overlay, () => ShowGeneratedPathNodes, value => ShowGeneratedPathNodes = value),
             "images" => new OverlayItem(overlay, () => ShowImages, value => ShowImages = value),
+            "snapshots" => new OverlayItem(overlay, () => ShowSnapshots, value => ShowSnapshots = value),
             _ => new OverlayItem(overlay, () => false, null),
         })];
         foreach (OverlayDefinition overlay in EditorOverlays.All)
