@@ -10,4 +10,5 @@ namespace FAForever.MapEditor.App.Rendering;
 /// <param name="Blueprint">The unit's blueprint, whose model is drawn.</param>
 /// <param name="Placement">Where it stands, as a unit's placement (<see cref="ObjectPlacement.Unit"/>).</param>
 /// <param name="Blocked">Whether placing it there breaks a rule (it overlaps a structure, or the ground is ruled out): drawn in the danger colour.</param>
-public readonly record struct UnitGhost(string Blueprint, Matrix4x4 Placement, bool Blocked);
+/// <param name="Army">The name of the army it would be placed in, whose colour its team colour takes; null for none.</param>
+public readonly record struct UnitGhost(string Blueprint, Matrix4x4 Placement, bool Blocked, string? Army = null);

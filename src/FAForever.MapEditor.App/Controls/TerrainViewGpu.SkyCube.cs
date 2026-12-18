@@ -102,7 +102,8 @@ public sealed partial class TerrainViewGpu : ISkyCubeFaces
             Workspace? workspace = _model.Setup.Workspace;
             MapDocument drawn = _model.WideDecals.Shown(job.Document);
             ObjectFrame frame = new ObjectFrame(_model.Assets.Catalog, _model.ShowProps, _model.ShowUnits, false, false, null, job.Eye,
-                ThemeColor("SelectedStrokeBrush"), ThemeColor("WarningBrush"), EffectColor: ThemeColor("MapEffectPropBrush"));
+                ThemeColor("SelectedStrokeBrush"), ThemeColor("WarningBrush"), EffectColor: ThemeColor("MapEffectPropBrush"),
+                FindCube: path => FindCube(path, job.Document, workspace));
             float far = 4 * Math.Max(job.Document.Width, job.Document.Height) + 2000;
             byte[] rgba = new byte[6 * size * size * 4];
             byte[] face = new byte[size * size * 4];

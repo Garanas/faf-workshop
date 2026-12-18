@@ -638,6 +638,17 @@ reads again when it changes; and nothing that generates runs by itself.
       writes the camera into it. Kept in the project (`snapshots/snapshots.json`), never exported.
       Commands: `snapshot.add`, `snapshot.set`, `snapshot.look`, `snapshot.fromView`, `snapshot.remove`.
 
+- [x] **V-7 Models as the game draws them.** Units and props in the 3D view are shaded as the game's
+      `effects/mesh.fx` shades them (`MeshPreview`'s formulas on the graphics card): the four factions'
+      units with their own metal, glass and glow, props with normal map and specular highlight, lit by the
+      map's sun, ambience and shadow fill (editing the lighting changes them live) and reflecting the
+      environment cube the map chooses for units (a gradient when it has none). A unit takes its army's
+      colour, the editor's palette as in the top view; civilians are grey; wrecks have no team colour and
+      stay grey and dark. A card that cannot build the shading falls back to the sun-only look
+      (`state.gpu.objects.shading`). `3d.probe` and `faf-map dev compare-probe` draw one model with the 3D
+      view's program beside `MeshPreview`'s picture of it (within 6/255 on the game's models; the Linux
+      smoke test fails above 8).
+
 ## N: Notes and sketches
 
 Drafts of the map maker's own, kept in the project and never exported: pencil strokes to work out a

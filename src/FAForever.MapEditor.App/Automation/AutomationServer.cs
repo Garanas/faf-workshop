@@ -431,6 +431,9 @@ public sealed partial class AutomationServer(MainWindow window, MainViewModel mo
                 }
                 break;
             }
+            case "3d.probe":
+                await ProbeModelAsync(arguments, result);
+                break;
             case "show":
                 // the overlays' commands, each with whether to show it
                 foreach ((string key, JsonNode? on) in arguments)
@@ -824,6 +827,7 @@ public sealed partial class AutomationServer(MainWindow window, MainViewModel mo
     private JsonObject ObjectState()
     {
         var state = window.View3D.ObjectState;
+        var shading = window.View3D.ShadingState;
         return new JsonObject
         {
             ["props"] = state.Props,
@@ -838,6 +842,16 @@ public sealed partial class AutomationServer(MainWindow window, MainViewModel mo
             ["modelsLoading"] = state.ModelsLoading,
             ["missingMeshes"] = state.Missing,
             ["triangles"] = state.Triangles,
+            // what the models' shading needs: the textures on the card (albedo, normal and specular maps, the
+            // environment cube), whether the cube they reflect is the map's own or the gradient standing in
+            // for it, and the models' vertex buffers in bytes
+            ["modelTextures"] = shading.Textures,
+            ["environment"] = shading.MapEnvironment ? "map" : "gradient",
+            ["vertexBytes"] = shading.VertexBytes,
+            // `game`: the models are shaded as mesh.fx shades them; `fallback`: that program did not build on this
+            // card (`shadingLog` says why) and they are lit by the sun alone
+            ["shading"] = window.View3D.ShadingProgramState.Program,
+            ["shadingLog"] = window.View3D.ShadingProgramState.Log,
         };
     }
 

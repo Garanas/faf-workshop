@@ -1500,6 +1500,11 @@ internal sealed unsafe class TerrainRenderer : IDisposable
 
         public void Set(string name, float x, float y, float z, float w) => _gl.Uniform4(Location(name), x, y, z, w);
 
+        /// <summary>
+        /// Sets an array of vec3 uniforms (three floats each); a program without the uniform ignores it.
+        /// </summary>
+        public void SetArray3(string name, ReadOnlySpan<float> values) => _gl.Uniform3(Location(name), values);
+
         public void Set(string name, Matrix4x4 matrix) => _gl.UniformMatrix4(Location(name), 1, false, &matrix.M11);
 
         public void Dispose() => _gl.DeleteProgram(_id);

@@ -232,7 +232,7 @@ public sealed partial class TerrainViewGpu : IMapRenderer
         job.Backdrop = ThemeColor("CanvasBrush");
         job.Frame = _objects is null ? null : new ObjectFrame(_model.Assets.Catalog,
             request.Include.HasFlag(RenderLayers.Props), request.Include.HasFlag(RenderLayers.UnitsAndWrecks), false, false,
-            null, job.Eye, ThemeColor("SelectedStrokeBrush"), ThemeColor("WarningBrush"), EffectColor: ThemeColor("MapEffectPropBrush"), HighestDetail: true);
+            null, job.Eye, ThemeColor("SelectedStrokeBrush"), ThemeColor("WarningBrush"), EffectColor: ThemeColor("MapEffectPropBrush"), HighestDetail: true, FindCube: job.FindCubeMap);
 
         _gl!.GetInteger(GetPName.MaxRenderbufferSize, out int maxRenderbuffer);
         _gl.GetInteger(GetPName.MaxTextureSize, out int maxTexture);

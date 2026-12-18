@@ -544,13 +544,57 @@ workspace, point `FAF_MAP_EDITOR_SETTINGS` at another settings file.
     (`3d.arrange-objects` 0.5 ms on average when the camera moves).
   - Placement and shading: a prop's model is turned by its three axes (`RotationX/Y/Z` as the rows
     of its rotation, so it can lean) and scaled by `Scale` (zero counts as 1); a unit's by its
-    `Orientation` (yaw, pitch, roll in radians). Both are lit by the map's sun as the terrain is,
-    from both sides; the albedo's alpha is cut out at the shader's reference (`MeshPreview.ShaderOf`:
-    0x80 for the `...Alpha` shaders; a blueprint without a shader is `Unit`, and the legacy names
-    are renamed as the engine does, `TMeshAlpha` to `NormalMappedAlpha`, `Simple` and `Team` to
-    `Unit`); UEF, Aeon and Cybran units are brightened (the game lights
-    their metal with its environment), Seraphim units take their silver from the albedo's blue.
-    There is no team colour, normal map or specular yet. A blueprint the workspace has no model
+    `Orientation` (yaw, pitch, roll in radians). Both are lit from both sides (a triangle seen from
+    behind is lit as its front); the albedo's alpha is cut out at the shader's reference
+    (`MeshPreview.ShaderOf`: 0x80 for the `...Alpha` shaders; a blueprint without a shader is `Unit`,
+    and the legacy names are renamed as the engine does, `TMeshAlpha` to `NormalMappedAlpha`, `Simple`
+    and `Team` to `Unit`). A model with leaves (`ObjectModels.Model.IsFoliage`: a level that is
+    normal-mapped with an alpha reference, or clutter) has its normals leaned half way up (`uFoliage`),
+    which keeps a crown from showing black on the side away from the sun; a rock whose far shader has an
+    alpha reference is not foliage. The model program receives what the game's shading reads, and `ObjectShaders.ModelFragment` shades with it as
+    `effects/mesh.fx` does (a port of `MeshPreview`'s formulas: `NormalMapped` with its Phong highlight, the PBR of the
+    four factions' units, team colour from the army's colour, wrecks without one; the Phong coefficient is a constant of
+    `mesh.fx`, the map's specular colour is not read; the sun, ambience, shadow fill and light multiplier are the
+    map's, the reflected light the environment cube's, read blurred by mip level for rough surfaces). A card that
+    cannot build that program draws the models with `ModelFragmentFallback` (sun-only), which
+    `state.gpu.objects.shading` (`game` or `fallback`, with `shadingLog`) and a warning in the log report. A vertex is 16 floats
+    (`ObjectModels.VertexFloats`: position, normal, tangent, binormal, `Uv0`, `Uv1`, at attribute
+    locations 0, 1, 7, 8, 2, 9), a level has its `Normals` and `Specular` textures (units 2 and 3,
+    a flat normal and black specular where it has none), unit 4 is the environment cube the map
+    names for units (`Sky.EnvironmentCubemaps`, `SkyFields.EnvironmentOf`; a gradient made from
+    `MeshPreview.DefaultEnvironment` while it loads or when there is none), `row2.w` of an
+    instance is its army's index (`ObjectRenderer.ArmyIndexOf`: 0 props, 1 to 16 the armies in
+    order, 17 the civilians) into `uArmyColours` (`ArmyColours`, as the 2D views; a ghost takes its
+    tool's army), plus `uSpecularColor`, `uEye` and `uShader` (the level's `PreviewShader`).
+    `state` has `gpu.objects.modelTextures`, `environment` (`map` or `gradient`) and `vertexBytes`.
+    **The model probe** (`3d.probe {blueprint, army?, yaw?, pitch?, size?, lod?, path}`, 3D tab showing;
+    `ObjectRenderer.Probe.cs`, `TerrainViewGpu.Probe.cs`, `AutomationServer.Probe.cs`, span `3d.probe`): draws one
+    level of one model alone with the model program into a framebuffer of its own, in `MeshPreview`'s camera
+    (`MeshPreview.ViewOf`: its framing, yaw -35 and pitch 30 by default, orthographic; `ModelProbeCamera`), its
+    light (`MeshPreview.DefaultLight`), the gradient environment cube and `MeshPreview`'s team colour (the army's
+    colour with `army`), on a transparent background with no overlay, twice the size averaged down, and writes the
+    PNG. It waits (at most 60 s) until the model and the textures of the level are on the card, one frame at a
+    time, so it answers after a cold start too. The answer names what was drawn (`lod`, `lods`, `shader`,
+    `alphaTest`, the level's `mesh`, `albedo`, `normals`, `specular` files and `shaderName`, `vertices`,
+    `triangles`), so another renderer can draw the same level. The `uSpecularColor` it sets is `MeshPreview`'s
+    Phong coefficient, which a prop's real shading takes from the map's lighting. It differs from the 3D view in two choices only: it reads the
+    environment cube sharp (`uEnvironmentBlur` 0; the view blurs it by mip level as the game does) and it
+    does not lean foliage up (`uFoliage` 0), so the numbers compare the formulas. Texture filtering (the
+    card mipmaps, `MeshPreview` samples bilinear) leaves up to 6/255 on the game's own models (units of
+    the four factions, a normal-mapped rock, trees, a rock lit by its vertices) and 4/255 on the
+    fixture's. `faf-map dev compare-probe
+    <blueprints...> --port N --out <folder> [--threshold 6 --size 256]` (a blueprint is a unit id or a prop's
+    blueprint path, `:1` for the level) asks the editor for the probe and draws `MeshPreview.Render` from the same
+    files (`AssetPreview.Render(meshFile, ...)`), writes `<name>-probe.png`, `-preview.png` and `-diff.png` (the
+    difference times four), and prints the mean absolute difference per colour channel, 0 to 255, over the pixels
+    both pictures cover and that lie 2 pixels or more from an edge; it exits 1 when a blueprint's worst channel is
+    above the threshold (6 by default) or one cannot be drawn. `faf-map dev probe-fixture <assets> --out <Mesh tests' meshes>`
+    writes seven models of the Mesh tests' meshes with synthetic textures (one per shader family: the four
+    factions' units, a normal-mapped rock, an alpha-tested tree, a vertex-normal rock) into a workspace's assets,
+    since CI has no game files: `tools/editor-smoke-3d.sh` runs both when `FAF_MAP_CLI` names a `faf-map`
+    (the map-editor workflow builds it), and a difference above `FAF_PROBE_THRESHOLD` (8 by default, which leaves room for Mesa's
+    driver) fails the step with `FAF_PROBE_BLOCKING=1`, which the workflow sets. Tests: `ModelProbeTest` (the camera), `ProbeCompareTest` (the measure, the fixture).
+    A blueprint the workspace has no model
     of (or whose model cannot be read, logged once) is a box of one ogrid in the theme's
     `WarningBrush`. A prop the game shows as an effect (its blueprint names the marker mesh
     `marker01_lod0`: steam over lava, blowing sand, mist; `Rendering/EffectProps`) is a small
@@ -3672,7 +3716,10 @@ last frame drawn.
 
 - `mouse {view?, x, y, button?: left|right|middle, action?: move|down|up|click|doubleClick|drag|wheel, clicks?, to?: [x, y], path?: [[x, y], ...], steps?, notches?, modifiers?}`:
   `click` is the default; `clicks` (1 to 3) presses that many times in a row (`clicks=2` is `doubleClick`: the views count it, `ToolInput.Clicks`); `drag` presses at `x, y` and lets go at `to` after `steps` moves; `drag` with `path` needs no `x, y`: it presses at the first place, moves through the others in turn (`steps` moves between two, 4 by default) and lets go at the last (`WindowInput.DragThrough`), so a line, a box with a corner or a stroke is one call; `wheel`
-  turns `notches` (positive zooms in). The answer's `mouse` has where it is and what it hit.
+  turns `notches` (positive zooms in). The answer's `mouse` has where it is and what it hit. `x` and `y` count from the named view's corner, in
+  device-independent pixels, and must lie inside its size (`state.views.top.bounds` and `3d.bounds`: x, y, width, height in the window; the
+  window is 1280 wide at scaling 3): past it the point reaches another control, which is how the place tool's ghost in the 3D view
+  (`state.gpu.objects.ghosts`) stays absent after a `move` that missed the view.
 - `key {key, action?, modifiers?, repeat?}`: a name (`E`, `Delete`, `Escape`, `Enter`, `F5`, `Up`, `5`,
   `Shift`, `Ctrl`, `Alt`) or a gesture (`Ctrl+K`, `Ctrl+Shift+Z`); modifiers as a list or
   `Shift+Control`. Down, the text a printable key types, up, to the focused control (a view has the

@@ -72,10 +72,16 @@ namespace FAForever.MapEditor.App.Tests
                 Write("units/uec1901/uec1901_unit.json", """
                     { "id": "uec1901", "name": "Test Crate", "faction": "Uef", "techLevel": 1, "categories": ["UEF", "STRUCTURE", "CIVILIAN"],
                       "size": { "x": 1, "y": 0.5, "z": 1.5 }, "uniformScale": 0.5,
-                      "lods": [ { "cutoff": 200, "mesh": "/units/uec1901/uec1901_lod0.glb", "albedo": "/units/uec1901/uec1901_albedo.png" } ] }
+                      "lods": [
+                        { "cutoff": 200, "mesh": "/units/uec1901/uec1901_lod0.glb", "shader": "Unit", "albedo": "/units/uec1901/uec1901_albedo.png",
+                          "normals": "/units/uec1901/uec1901_normalsts.png", "specular": "/units/uec1901/uec1901_specteam.png" },
+                        { "cutoff": 400, "mesh": "/units/uec1901/uec1901_lod1.glb", "shader": "VertexNormal", "albedo": "/units/uec1901/uec1901_albedo.png" } ] }
                     """);
                 Write("units/uec1901/uec1901_albedo.png");
+                Write("units/uec1901/uec1901_normalsts.png");
+                Write("units/uec1901/uec1901_specteam.png");
                 File.WriteAllBytes(Path.Combine(assets, "units/uec1901/uec1901_lod0.glb"), GlbWriter.Write(Box(2, 1, 3)));
+                File.WriteAllBytes(Path.Combine(assets, "units/uec1901/uec1901_lod1.glb"), GlbWriter.Write(Box(2, 1, 3)));
             }
             Write($"../{Path.GetFileName(assets)}-brushes/craters/crater01.png");
             Write($"../{Path.GetFileName(assets)}-brushes/ridge.png");

@@ -33,6 +33,13 @@ internal sealed class ObjectModels(Action loaded)
         /// </summary>
         public bool IsEffect { get; init; }
 
+        /// <summary>
+        /// Whether the model is foliage: a level of it cuts leaves out (a normal-mapped level with an alpha
+        /// reference, or the game's clutter). Its levels, the far ones lit by their vertices' normals too, are
+        /// lit as a crown (<c>uFoliage</c>); a rock whose shader has an alpha reference is not.
+        /// </summary>
+        public bool IsFoliage { get; } = Lods.Any(lod => lod.AlphaTest is float cut && (lod.Shader == PreviewShader.NormalMapped || cut < 0.05f));
+
         private readonly float[] _cutoffs = [.. Lods.Select(lod => lod.Cutoff)];
 
         /// <summary>
@@ -46,12 +53,42 @@ internal sealed class ObjectModels(Action loaded)
     /// A level of detail of a model.
     /// </summary>
     /// <param name="Cutoff">Up to what depth in the view it shows, in ogrids; 0 or less: at every depth.</param>
-    /// <param name="Vertices">Eight floats a vertex: position (in ogrids), normal, texture coordinates.</param>
+    /// <param name="Vertices"><see cref="VertexFloats"/> a vertex: position (in ogrids), normal, tangent, binormal,
+    /// the first and the second texture coordinates.</param>
     /// <param name="Indices">Three a triangle.</param>
     /// <param name="Albedo">Its albedo texture; null for none.</param>
+    /// <param name="Normals">Its normal map (the game's x in green, y in alpha); null for none.</param>
+    /// <param name="Specular">Its specular map (the game's <c>_specteam</c>: specular in red, green and blue, the
+    /// team colour's mask in alpha); null for none.</param>
     /// <param name="AlphaTest">The albedo's alpha below which a pixel is cut out; null for none.</param>
     /// <param name="Shader">How the game shades it, which says how its albedo reads.</param>
-    public sealed record Lod(float Cutoff, float[] Vertices, ushort[] Indices, TextureSource? Albedo, float? AlphaTest, PreviewShader Shader);
+    public sealed record Lod(
+        float Cutoff,
+        float[] Vertices,
+        ushort[] Indices,
+        TextureSource? Albedo,
+        TextureSource? Normals,
+        TextureSource? Specular,
+        float? AlphaTest,
+        PreviewShader Shader)
+    {
+        /// <summary>
+        /// The files the level was read from, for checks that draw it another way (<see cref="ModelProbeRequest"/>).
+        /// </summary>
+        public LodFiles? Files { get; init; }
+    }
+
+    /// <summary>
+    /// The files of a level of detail, as on disk (their case kept; a texture the workspace lacks is null).
+    /// </summary>
+    /// <param name="ShaderName">The blueprint's shader name for the level, as the converted blueprint holds it.</param>
+    public sealed record LodFiles(string Mesh, string? Albedo, string? Normals, string? Specular, string? ShaderName);
+
+    /// <summary>
+    /// The floats of a vertex of <see cref="Lod.Vertices"/>: position (3), normal (3), tangent (3),
+    /// binormal (3), <c>Uv0</c> (2), <c>Uv1</c> (2).
+    /// </summary>
+    public const int VertexFloats = 16;
 
     private sealed class Entry
     {
@@ -155,7 +192,7 @@ internal sealed class ObjectModels(Action loaded)
             : 1;
 
         // the levels' paths are in the assets folder, where the catalog found the first one
-        List<(float Cutoff, string Mesh, string? Albedo, string? Shader)> levels = [];
+        List<(float Cutoff, string Mesh, string? Albedo, string? Normals, string? Specular, string? Shader)> levels = [];
         if (blueprint.TryGetProperty("lods", out JsonElement lods) && lods.ValueKind == JsonValueKind.Array)
         {
             string? root = null;
@@ -171,18 +208,22 @@ internal sealed class ObjectModels(Action loaded)
                 {
                     break;
                 }
-                levels.Add((ObjectLods.CutoffOf(lod), InAssets(root, mesh), Text(lod, "albedo") is string albedo ? InAssets(root, albedo) : null, Text(lod, "shader")));
+                levels.Add((ObjectLods.CutoffOf(lod), InAssets(root, mesh),
+                    Text(lod, "albedo") is string albedo ? InAssets(root, albedo) : null,
+                    Text(lod, "normals") is string normals ? InAssets(root, normals) : null,
+                    Text(lod, "specular") is string specular ? InAssets(root, specular) : null,
+                    Text(lod, "shader")));
             }
         }
         if (levels.Count == 0)
         {
-            levels.Add((ObjectLods.DefaultCutoff, first.Mesh, first.Albedo, first.Shader));
+            levels.Add((ObjectLods.DefaultCutoff, first.Mesh, first.Albedo, first.Normals, first.Specular, first.Shader));
         }
 
         List<Lod> read = [];
         ObjectBounds bounds = default;
         bool effect = levels.All(level => EffectProps.IsEffectMesh(level.Mesh));
-        foreach ((float cutoff, string meshFile, string? albedoFile, string? shaderName) in levels)
+        foreach ((float cutoff, string meshFile, string? albedoFile, string? normalsFile, string? specularFile, string? shaderName) in levels)
         {
             if (!File.Exists(meshFile))
             {
@@ -199,11 +240,15 @@ internal sealed class ObjectModels(Action loaded)
             {
                 bounds = box;
             }
-            TextureSource? albedo = albedoFile is not null && File.Exists(albedoFile)
-                ? new TextureSource(albedoFile.ToLowerInvariant(), File.GetLastWriteTimeUtc(albedoFile), () => GameTextures.Decode(File.ReadAllBytes(albedoFile)))
-                : null;
+            TextureSource? albedo = TextureOf(albedoFile);
+            TextureSource? normals = TextureOf(normalsFile);
+            TextureSource? specular = TextureOf(specularFile);
             (PreviewShader shader, float? alphaTest) = MeshPreview.ShaderOf(shaderName);
-            read.Add(new Lod(cutoff, vertices, mesh.Indices, albedo, alphaTest, shader));
+            read.Add(new Lod(cutoff, vertices, mesh.Indices, albedo, normals, specular, alphaTest, shader)
+            {
+                Files = new LodFiles(meshFile, albedo is null ? null : albedoFile, normals is null ? null : normalsFile,
+                    specular is null ? null : specularFile, shaderName),
+            });
         }
         if (read.Count == 0)
         {
@@ -213,12 +258,19 @@ internal sealed class ObjectModels(Action loaded)
         return new Model(key, [.. read], effect ? EffectProps.Bounds : bounds) { IsEffect = effect };
     }
 
+    private static TextureSource? TextureOf(string? file) =>
+        file is not null && File.Exists(file)
+            ? new TextureSource(file.ToLowerInvariant(), File.GetLastWriteTimeUtc(file), () => GameTextures.Decode(File.ReadAllBytes(file)))
+            : null;
+
     /// <summary>
-    /// Eight floats a vertex (position scaled to ogrids, normal, texture coordinates), and the box around them.
+    /// <see cref="VertexFloats"/> a vertex (position scaled to ogrids, normal, tangent, binormal, both texture
+    /// coordinates), and the box around them. The tangent and binormal are the mesh's own, which the game does
+    /// not keep orthogonal; a vertex without them leaves zero, which the shader reads as the vertex normal.
     /// </summary>
-    private static (float[] Vertices, ObjectBounds Bounds) VerticesOf(Scm mesh, float scale)
+    internal static (float[] Vertices, ObjectBounds Bounds) VerticesOf(Scm mesh, float scale)
     {
-        float[] vertices = new float[mesh.Vertices.Count * 8];
+        float[] vertices = new float[mesh.Vertices.Count * VertexFloats];
         Vector3 min = new Vector3(float.PositiveInfinity);
         Vector3 max = new Vector3(float.NegativeInfinity);
         for (int i = 0; i < mesh.Vertices.Count; i++)
@@ -228,15 +280,23 @@ internal sealed class ObjectModels(Action loaded)
             Vector3 normal = vertex.Normal.LengthSquared() > 0 ? Vector3.Normalize(vertex.Normal) : Vector3.UnitY;
             min = Vector3.Min(min, position);
             max = Vector3.Max(max, position);
-            int at = i * 8;
+            int at = i * VertexFloats;
             vertices[at] = position.X;
             vertices[at + 1] = position.Y;
             vertices[at + 2] = position.Z;
             vertices[at + 3] = normal.X;
             vertices[at + 4] = normal.Y;
             vertices[at + 5] = normal.Z;
-            vertices[at + 6] = vertex.Uv0.X;
-            vertices[at + 7] = vertex.Uv0.Y;
+            vertices[at + 6] = vertex.Tangent.X;
+            vertices[at + 7] = vertex.Tangent.Y;
+            vertices[at + 8] = vertex.Tangent.Z;
+            vertices[at + 9] = vertex.Binormal.X;
+            vertices[at + 10] = vertex.Binormal.Y;
+            vertices[at + 11] = vertex.Binormal.Z;
+            vertices[at + 12] = vertex.Uv0.X;
+            vertices[at + 13] = vertex.Uv0.Y;
+            vertices[at + 14] = vertex.Uv1.X;
+            vertices[at + 15] = vertex.Uv1.Y;
         }
         return (vertices, new ObjectBounds(min, max));
     }
