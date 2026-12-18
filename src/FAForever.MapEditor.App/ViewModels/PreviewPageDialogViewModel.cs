@@ -56,16 +56,6 @@ public sealed partial class PreviewSnapshotChoice(Snapshot snapshot, bool chosen
 public sealed record PreviewPageEstimate(int Files, long Bytes, int Tiles, double Seconds)
 {
     /// <summary>
-    /// The long side of the largest WebP of a view, in pixels: larger sizes are a PNG only.
-    /// </summary>
-    private const int WebPLargest = 8192;
-
-    /// <summary>
-    /// The long side of the smallest WebP of a view, in pixels.
-    /// </summary>
-    private const int WebPSmallest = 1024;
-
-    /// <summary>
     /// The files, size and time of rendering pictures of the shapes <paramref name="aspects"/> (width over
     /// height) with the long side <paramref name="maxSize"/>.
     /// </summary>
@@ -78,16 +68,13 @@ public sealed record PreviewPageEstimate(int Files, long Bytes, int Tiles, doubl
         {
             int width = aspect >= 1 ? maxSize : Math.Max(1, (int)Math.Round(maxSize * aspect));
             int height = aspect >= 1 ? Math.Max(1, (int)Math.Round(maxSize / aspect)) : maxSize;
-            // the PNG at the largest size, and a WebP at every halving from 1024 up to the largest or 8192,
-            // whichever is smaller (so the largest size has both when it is 8192 or less)
+            // the PNG at the largest size, and the WebPs the render writes beside it
             files++;
             bytes += (long)(width * (double)height);
-            for (int shift = 0; (Math.Min(maxSize, WebPLargest) >> shift) >= WebPSmallest; shift++)
+            foreach ((int webWidth, int webHeight) in RenderSizes.WebOf(width, height))
             {
-                int longSide = Math.Min(maxSize, WebPLargest) >> shift;
-                double scale = (double)longSide / maxSize;
                 files++;
-                bytes += (long)(width * scale * height * scale * 0.055);
+                bytes += (long)(webWidth * (double)webHeight * 0.055);
             }
             int tile = RenderRequest.DefaultTileSize;
             tiles += (width + tile - 1) / tile * ((height + tile - 1) / tile);
