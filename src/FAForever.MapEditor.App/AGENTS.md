@@ -550,8 +550,13 @@ workspace, point `FAF_MAP_EDITOR_SETTINGS` at another settings file.
     are renamed as the engine does, `TMeshAlpha` to `NormalMappedAlpha`, `Simple` and `Team` to
     `Unit`); UEF, Aeon and Cybran units are brightened (the game lights
     their metal with its environment), Seraphim units take their silver from the albedo's blue.
-    The model program already receives what the game's shading reads, which its pixel shader does
-    not use yet (the shading follows in `ObjectShaders.ModelFragment`): a vertex is 16 floats
+    The model program receives what the game's shading reads, and `ObjectShaders.ModelFragment` shades with it as
+    `effects/mesh.fx` does (a port of `MeshPreview`'s formulas: `NormalMapped` with its Phong highlight, the PBR of the
+    four factions' units, team colour from the army's colour, wrecks without one; the Phong coefficient is a constant of
+    `mesh.fx`, the map's specular colour is not read; the sun, ambience, shadow fill and light multiplier are the
+    map's, the reflected light the environment cube's, read blurred by mip level for rough surfaces). A card that
+    cannot build that program draws the models with `ModelFragmentFallback` (sun-only), which
+    `state.gpu.objects.shading` (`game` or `fallback`, with `shadingLog`) and a warning in the log report. A vertex is 16 floats
     (`ObjectModels.VertexFloats`: position, normal, tangent, binormal, `Uv0`, `Uv1`, at attribute
     locations 0, 1, 7, 8, 2, 9), a level has its `Normals` and `Specular` textures (units 2 and 3,
     a flat normal and black specular where it has none), unit 4 is the environment cube the map

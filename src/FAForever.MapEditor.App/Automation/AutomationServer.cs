@@ -845,6 +845,10 @@ public sealed partial class AutomationServer(MainWindow window, MainViewModel mo
             ["modelTextures"] = shading.Textures,
             ["environment"] = shading.MapEnvironment ? "map" : "gradient",
             ["vertexBytes"] = shading.VertexBytes,
+            // `game`: the models are shaded as mesh.fx shades them; `fallback`: that program did not build on this
+            // card (`shadingLog` says why) and they are lit by the sun alone
+            ["shading"] = window.View3D.ShadingProgramState.Program,
+            ["shadingLog"] = window.View3D.ShadingProgramState.Log,
         };
     }
 
