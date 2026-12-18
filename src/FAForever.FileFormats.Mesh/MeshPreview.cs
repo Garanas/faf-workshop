@@ -188,6 +188,8 @@ namespace FAForever.FileFormats.Mesh
         /// draw the same picture.
         /// </summary>
         /// <param name="positions">The positions in the mesh's space that must fit (those the triangles use).</param>
+        /// <param name="yaw">The turn about the vertical axis, in degrees.</param>
+        /// <param name="pitch">The tilt down from the horizon, in degrees.</param>
         /// <returns>The view; null when there are no positions or one is not finite.</returns>
         public static PreviewView? ViewOf(IEnumerable<Vector3> positions, float yaw, float pitch)
         {

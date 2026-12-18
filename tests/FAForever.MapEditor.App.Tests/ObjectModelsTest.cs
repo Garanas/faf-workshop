@@ -61,6 +61,19 @@ namespace FAForever.MapEditor.App.Tests
         }
 
         [TestMethod]
+        [DataRow(PreviewShader.NormalMapped, 0.5f, 0.1f, true)]
+        [DataRow(PreviewShader.VertexNormal, 0.0118f, 0.0118f, true)]
+        [DataRow(PreviewShader.VertexNormal, 0.137f, 0.137f, false)]
+        [DataRow(PreviewShader.NormalMapped, null, null, false)]
+        public void OnlyAModelWithLeavesIsFoliage(PreviewShader shader, float? firstCut, float? secondCut, bool foliage)
+        {
+            ObjectModels.Lod Level(float? cut) => new ObjectModels.Lod(0, [], [], null, null, null, cut, shader);
+            ObjectModels.Model model = new ObjectModels.Model("m", [Level(firstCut), Level(secondCut)], default);
+
+            Assert.AreEqual(foliage, model.IsFoliage);
+        }
+
+        [TestMethod]
         public void AVertexHasSixteenFloatsInTheOrderTheShaderReadsThem()
         {
             Scm mesh = new Scm

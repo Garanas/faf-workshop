@@ -361,6 +361,8 @@ internal sealed unsafe partial class ObjectRenderer : IDisposable
             uint normals = _flatNormal;
             uint specular = _blackSpecular;
             float alphaTest = -1;
+            _model.Set("uFoliage", model is { IsFoliage: true } ? 1f : 0f);
+            _model.Set("uEnvironmentBlur", 1f);
             if (model is { IsEffect: true })
             {
                 // the game shows an effect (steam, sand, mist) where the blueprint stands, not its marker mesh

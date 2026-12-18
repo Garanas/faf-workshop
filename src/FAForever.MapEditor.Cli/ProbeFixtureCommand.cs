@@ -125,11 +125,12 @@ namespace FAForever.MapEditor.Cli
             File.WriteAllBytes(file, image.ToByteArray(MagickFormat.Png));
         }
 
-        // a warm checker over a gradient, so that a wrong coordinate shows
+        // a warm, soft checker over a gradient, so that a wrong coordinate shows; the edges are smooth because the
+        // preview samples without mipmaps and the card with them, which a hard edge seen small turns into a difference
         private static (byte, byte, byte, byte) Albedo(int x, int y)
         {
-            bool dark = ((x / 32) + (y / 32)) % 2 == 0;
-            return ((byte)(dark ? 90 : 190), (byte)(60 + y / 2), (byte)(dark ? 70 : 150), 255);
+            double dark = 0.5 + 0.5 * Math.Sin(x * Math.PI / 32) * Math.Sin(y * Math.PI / 32);
+            return ((byte)(190 - dark * 100), (byte)(60 + y / 2), (byte)(150 - dark * 80), 255);
         }
 
         // as Albedo, with holes the alpha test cuts out

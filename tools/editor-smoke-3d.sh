@@ -11,9 +11,10 @@
 # With FAF_MAP_CLI set to a faf-map executable the workspace also gets a few models (the Mesh tests'
 # meshes with synthetic textures: no game files in CI), and the 3D view's picture of each is compared
 # with MeshPreview's (faf-map dev compare-probe; the pictures go to <output folder>/probe). A model
-# differing by more than FAF_PROBE_THRESHOLD (mean per colour channel, 0 to 255, default 6) is a
-# warning, and fails the script only with FAF_PROBE_BLOCKING=1: the 3D view's model shading is meant
-# to equal the preview's, and the switch is turned on once it does.
+# differing by more than FAF_PROBE_THRESHOLD (mean per colour channel, 0 to 255, default 8) is a
+# warning, and fails the script only with FAF_PROBE_BLOCKING=1 (the map-editor workflow sets it). The
+# fixture's models differ by 4 at most and the game's own models by 6 at most (texture filtering, as the
+# card mipmaps and MeshPreview does not), so 8 leaves room for another driver, such as Mesa's.
 #
 # Start a display first (Xvfb :99 &; export DISPLAY=:99); xvfb-run hangs in some containers.
 set -euo pipefail
@@ -111,12 +112,12 @@ if [ -n "$cli" ]; then
   blueprints=(uel0401 ual0101 url0302 xsl0001
     env/fixture/props/rocks/fieldstone_prop.bp env/fixture/props/trees/tree_prop.bp env/fixture/props/rocks/farrock_prop.bp)
   if ! "$cli" dev compare-probe "${blueprints[@]}" --port "$port" --out "$out/probe" \
-    --threshold "${FAF_PROBE_THRESHOLD:-6}" | tee "$out/probe.txt"; then
+    --threshold "${FAF_PROBE_THRESHOLD:-8}" | tee "$out/probe.txt"; then
     if [ "${FAF_PROBE_BLOCKING:-0}" = "1" ]; then
-      echo "The 3D view's models differ from MeshPreview's by more than ${FAF_PROBE_THRESHOLD:-6}/255" >&2
+      echo "The 3D view's models differ from MeshPreview's by more than ${FAF_PROBE_THRESHOLD:-8}/255" >&2
       status=1
     else
-      echo "::warning::The 3D view's models differ from MeshPreview's by more than ${FAF_PROBE_THRESHOLD:-6}/255 (see probe.txt; FAF_PROBE_BLOCKING=1 makes it an error)"
+      echo "::warning::The 3D view's models differ from MeshPreview's by more than ${FAF_PROBE_THRESHOLD:-8}/255 (see probe.txt; FAF_PROBE_BLOCKING=1 makes it an error)"
     fi
   fi
 fi

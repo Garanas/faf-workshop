@@ -33,6 +33,13 @@ internal sealed class ObjectModels(Action loaded)
         /// </summary>
         public bool IsEffect { get; init; }
 
+        /// <summary>
+        /// Whether the model is foliage: a level of it cuts leaves out (a normal-mapped level with an alpha
+        /// reference, or the game's clutter). Its levels, the far ones lit by their vertices' normals too, are
+        /// lit as a crown (<c>uFoliage</c>); a rock whose shader has an alpha reference is not.
+        /// </summary>
+        public bool IsFoliage { get; } = Lods.Any(lod => lod.AlphaTest is float cut && (lod.Shader == PreviewShader.NormalMapped || cut < 0.05f));
+
         private readonly float[] _cutoffs = [.. Lods.Select(lod => lod.Cutoff)];
 
         /// <summary>
