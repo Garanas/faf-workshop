@@ -14,7 +14,7 @@ namespace FAForever.MapEditor.App.ViewModels;
 /// are kept in memory only, per API, and gone when the editor closes: nothing secret is written.
 /// </summary>
 /// <remarks>
-/// Without a person (automation, plugins) it uploads only to another server than FAForever's,
+/// Without a person (automation) it uploads only to another server than FAForever's,
 /// named as the argument <c>server</c>, and only with <c>confirm: true</c>, so a script can never
 /// upload to the real vault, by accident or otherwise.
 /// </remarks>

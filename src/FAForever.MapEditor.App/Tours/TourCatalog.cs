@@ -54,7 +54,7 @@ public static class TourCatalog
 
 /// <summary>
 /// The tours that ship with the editor (<c>Tours/*.tour.json</c>, embedded): written into a workspace's
-/// <c>tours</c> folder the way the example plugins are into <c>plugins</c>. A tour the person deletes is not
+/// <c>tours</c> folder. A tour the person deletes is not
 /// written again: the hidden file <c>.examples</c> names the ones written. A copy that is an earlier version
 /// of the tour (<see cref="Earlier"/>), untouched, is brought up to date; a copy the person changed is theirs.
 /// </summary>

@@ -28,7 +28,7 @@ public sealed record ProblemItem(int Index, Problem Problem)
 /// <summary>
 /// The Problems tab (user story F-14): what the checks (<see cref="ProblemChecks"/>) find wrong or
 /// doubtful about the open map, worst first. The checks run a moment after each step of undo (not
-/// each dab), before a save or export, and when asked (<c>plugins.check</c>); they are cheap and run
+/// each dab), before a save or export, and when asked (<c>problems.check</c>); they are cheap and run
 /// on the window's thread.
 /// </summary>
 public sealed partial class ProblemsViewModel : ObservableObject
@@ -53,7 +53,7 @@ public sealed partial class ProblemsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The checks; a feature or plugin registers its own.
+    /// The checks; a feature registers its own.
     /// </summary>
     public ProblemChecks Checks { get; } = new ProblemChecks();
 

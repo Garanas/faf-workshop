@@ -10,7 +10,7 @@ namespace FAForever.MapEditor.App.Commands;
 /// run by themselves a moment after each step, and before a save or export.
 /// </summary>
 /// <returns>What they found: the counts, and per problem its severity, check, message, thing and place.</returns>
-[EditorCommand("plugins.check", "Check the map", Story = "F-14", Needs = Needs.Map)]
+[EditorCommand("problems.check", "Check the map", Story = "F-14", Needs = Needs.Map)]
 public sealed record CheckMap : IRequest<JsonObject>;
 
 public sealed class CheckMapHandler(MainViewModel model, ProblemsViewModel problems) : IRequestHandler<CheckMap, JsonObject>

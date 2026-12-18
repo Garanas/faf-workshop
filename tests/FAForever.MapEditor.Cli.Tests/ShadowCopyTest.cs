@@ -28,14 +28,14 @@ namespace FAForever.MapEditor.Cli.Tests
                 string arch = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
                 Write(Path.Combine(bin, "faf-map-editor.exe"), "exe");
                 Write(Path.Combine(bin, "editor.dll"), "one");
-                Write(Path.Combine(bin, "Plugins", "a.lua"), "lua");
+                Write(Path.Combine(bin, "Data", "a.txt"), "text");
                 Write(Path.Combine(bin, "runtimes", $"{family}-{arch}", "native", "skia.dll"), "native");
                 Write(Path.Combine(bin, "runtimes", other, "native", "skia.so"), "elsewhere");
 
                 (string exe, int copied) = ShadowCopy.Prepare(Path.Combine(bin, "faf-map-editor.exe"), shadow);
                 Assert.AreEqual(Path.Combine(shadow, "faf-map-editor.exe"), exe);
                 Assert.AreEqual(4, copied, "the files, the folder's and this system's native library");
-                Assert.IsTrue(File.Exists(Path.Combine(shadow, "Plugins", "a.lua")));
+                Assert.IsTrue(File.Exists(Path.Combine(shadow, "Data", "a.txt")));
                 Assert.IsTrue(File.Exists(Path.Combine(shadow, "runtimes", $"{family}-{arch}", "native", "skia.dll")));
                 Assert.IsFalse(Directory.Exists(Path.Combine(shadow, "runtimes", other)), "another system's libraries stay out");
                 Assert.AreEqual(File.GetLastWriteTimeUtc(Path.Combine(bin, "editor.dll")), File.GetLastWriteTimeUtc(Path.Combine(shadow, "editor.dll")),
@@ -44,10 +44,10 @@ namespace FAForever.MapEditor.Cli.Tests
                 // a build changed one file and removed another: only that is copied, the other goes
                 Assert.AreEqual(0, ShadowCopy.Prepare(Path.Combine(bin, "faf-map-editor.exe"), shadow).Copied, "nothing changed");
                 Write(Path.Combine(bin, "editor.dll"), "two, longer");
-                File.Delete(Path.Combine(bin, "Plugins", "a.lua"));
+                File.Delete(Path.Combine(bin, "Data", "a.txt"));
                 Assert.AreEqual(1, ShadowCopy.Prepare(Path.Combine(bin, "faf-map-editor.exe"), shadow).Copied);
                 Assert.AreEqual("two, longer", File.ReadAllText(Path.Combine(shadow, "editor.dll")));
-                Assert.IsFalse(File.Exists(Path.Combine(shadow, "Plugins", "a.lua")), "what the build no longer has is gone");
+                Assert.IsFalse(File.Exists(Path.Combine(shadow, "Data", "a.txt")), "what the build no longer has is gone");
 
                 Assert.ThrowsException<ArgumentException>(() => ShadowCopy.Prepare(Path.Combine(bin, "faf-map-editor.exe"), bin), "never into the build itself");
             }

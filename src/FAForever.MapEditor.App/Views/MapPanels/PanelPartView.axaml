@@ -7,7 +7,6 @@
              xmlns:decalpanels="using:FAForever.MapEditor.App.Views.DecalPanels"
              xmlns:procedural="using:FAForever.MapEditor.App.Views.ProceduralPanels"
              xmlns:panels="using:FAForever.MapEditor.App.Views.MapPanels"
-             xmlns:pluginpanels="using:FAForever.MapEditor.App.Views.PluginPanels"
              xmlns:local="using:FAForever.MapEditor.App.Views.MapPanels"
              x:Class="FAForever.MapEditor.App.Views.MapPanels.PanelPartView"
              x:DataType="vm:PanelParts">
@@ -125,13 +124,6 @@
         </DataTemplate>
         <DataTemplate DataType="vm:MapAreaPart">
           <panels:MapAreaPanel />
-        </DataTemplate>
-        <!-- a plugin of the Plugins mode, and the overview of all of them (F-15, wave 14C) -->
-        <DataTemplate DataType="vm:PluginPart">
-          <pluginpanels:PluginPartView />
-        </DataTemplate>
-        <DataTemplate DataType="vm:PluginsOverviewPart">
-          <pluginpanels:PluginsOverviewView />
         </DataTemplate>
         <!-- the Markers mode's entries (wave 14B): a kind or layer of path nodes, a chain, the adaptive map -->
         <DataTemplate DataType="vm:MarkerKindItem">

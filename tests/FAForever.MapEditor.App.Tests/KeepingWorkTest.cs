@@ -5,7 +5,7 @@ using FAForever.MapEditor.App.ViewModels;
 namespace FAForever.MapEditor.App.Tests
 {
     /// <summary>
-    /// Commands run without a person (automation, Lua plugins) never lose the open map's unsaved
+    /// Commands run without a person (automation) never lose the open map's unsaved
     /// changes without being told to, and generated results the project kept come back when it opens.
     /// </summary>
     [TestClass]

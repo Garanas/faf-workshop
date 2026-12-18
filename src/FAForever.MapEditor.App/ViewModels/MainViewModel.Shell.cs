@@ -54,15 +54,6 @@ public sealed partial class ModeItem(ModeDefinition definition) : ObservableObje
     /// </summary>
     public string? LastTool { get; set; }
 
-    /// <summary>
-    /// The tools plugins added to the mode (user story F-15), after its own.
-    /// </summary>
-    public List<ToolDefinition> PluginTools { get; } = [];
-
-    /// <summary>
-    /// Its own tools, then the plugins'.
-    /// </summary>
-    public IEnumerable<ToolDefinition> AllTools => definition.Tools.Concat(PluginTools);
 }
 
 /// <summary>
@@ -144,7 +135,7 @@ public sealed partial class MainViewModel
     public IReadOnlyList<ModeItem> RailModes => [.. Modes.Where(mode => mode.Definition.Group < EditorModes.BottomGroup)];
 
     /// <summary>
-    /// The modes at the rail's bottom, below a divider: the Procedural and Plugins modes.
+    /// The modes at the rail's bottom, below a divider: the Procedural mode.
     /// </summary>
     public IReadOnlyList<ModeItem> BottomRailModes => [.. Modes.Where(mode => mode.Definition.Group >= EditorModes.BottomGroup)];
 
@@ -361,9 +352,9 @@ public sealed partial class MainViewModel
         SelectedMode = mode;
         Assets.FollowMode(id);
         Presets.FollowMode(mode.Definition);
-        Tools = [.. mode.AllTools.Select(tool => new ToolItem(tool, _tools.GetValueOrDefault(tool.Id)))];
+        Tools = [.. mode.Definition.Tools.Select(tool => new ToolItem(tool, _tools.GetValueOrDefault(tool.Id)))];
         OnPropertyChanged(nameof(Tools));
-        SelectTool(mode.LastTool is string last && mode.AllTools.Any(tool => tool.Id == last) ? last : mode.Definition.Tools[0].Id);
+        SelectTool(mode.LastTool is string last && mode.Definition.Tools.Any(tool => tool.Id == last) ? last : mode.Definition.Tools[0].Id);
     }
 
     /// <summary>
@@ -372,7 +363,7 @@ public sealed partial class MainViewModel
     /// <exception cref="ArgumentException">There is no such tool.</exception>
     public void SelectTool(string id)
     {
-        ModeItem mode = Modes.FirstOrDefault(m => m.AllTools.Any(t => t.Id == id))
+        ModeItem mode = Modes.FirstOrDefault(m => m.Definition.Tools.Any(t => t.Id == id))
             ?? throw new ArgumentException($"There is no tool '{id}'");
         if (SelectedMode != mode)
         {

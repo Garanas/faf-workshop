@@ -845,10 +845,6 @@
   <Style Selector="Border.badge.uses TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource OnSelectedBrush}" />
   </Style>
-  <!-- a plugin's kind as a tag (F-15): in its entry of the Plugins mode's list and in the inspector -->
-  <Style Selector="Border.badge.pluginkind">
-    <Setter Property="VerticalAlignment" Value="Center" />
-  </Style>
   <!-- a group placed from a unit preset (U-9): the preset's name on the group in the Units tree and the preset's count of
        instances in the list (instance); that the preset changed since (stale) or is gone (missing) -->
   <Style Selector="Border.badge.instance, Border.badge.stale, Border.badge.missing">
@@ -869,12 +865,6 @@
   </Style>
   <Style Selector="Button.highlighted TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource OnSelectedBrush}" />
-  </Style>
-  <!-- a plugin's errors in the inspector (F-15): selectable, to copy them -->
-  <Style Selector="SelectableTextBlock.pluginerrors">
-    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
-    <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
-    <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
   <!-- a unit's icon as the game's build menu shows it, in the corner of its tile (U-1) -->
   <Style Selector="Border.uniticon">
@@ -1133,17 +1123,17 @@
   </Style>
   <!-- the Tours page: a tour's line, its title and summary and its steps beside the button -->
   <Style Selector="Border.dialog.tours">
-    <Setter Property="Width" Value="{StaticResource PluginsDialogWidth}" />
+    <Setter Property="Width" Value="{StaticResource WideDialogWidth}" />
   </Style>
   <Style Selector="ScrollViewer.tourslist">
-    <Setter Property="MaxHeight" Value="{StaticResource PluginsListHeight}" />
+    <Setter Property="MaxHeight" Value="{StaticResource WideListHeight}" />
   </Style>
   <!-- the keyboard shortcuts page (F-1) and the workspace settings page (F-5): wider pages, their lists scroll -->
   <Style Selector="Border.dialog.shortcuts, Border.dialog.workspacesettings">
-    <Setter Property="Width" Value="{StaticResource PluginsDialogWidth}" />
+    <Setter Property="Width" Value="{StaticResource WideDialogWidth}" />
   </Style>
   <Style Selector="ScrollViewer.shortcutslist">
-    <Setter Property="MaxHeight" Value="{StaticResource PluginsListHeight}" />
+    <Setter Property="MaxHeight" Value="{StaticResource WideListHeight}" />
   </Style>
   <Style Selector="ScrollViewer.workspacesettingslist">
     <Setter Property="MaxHeight" Value="{StaticResource WorkspaceSettingsListHeight}" />

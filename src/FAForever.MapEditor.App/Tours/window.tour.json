@@ -15,7 +15,7 @@
       "id": "modes",
       "target": { "part": "rail" },
       "title": "The modes",
-      "text": "Each mode is one kind of work: the map's settings, sketches to draft it, the shape of the terrain, its paint and masks, water, lighting, markers, props, decals and units. F1 to F12 choose them; Procedural and Plugins sit at the bottom."
+      "text": "Each mode is one kind of work: the map's settings, sketches to draft it, the shape of the terrain, its paint and masks, water, lighting, markers, props, decals and units. F1 to F11 choose them; Procedural sits at the bottom."
     },
     {
       "id": "panel",

@@ -123,17 +123,6 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
-    /// Adds a mode's list of entries made after the others (the Plugins mode's, whose view model
-    /// comes last): <c>view.inspectPart</c> and <c>state.panelParts</c> know it.
-    /// </summary>
-    private void AddPanelPartList(string mode, PanelParts list)
-    {
-        PanelPartLists = new Dictionary<string, PanelParts>(PanelPartLists, StringComparer.Ordinal) { [mode] = list };
-        WatchPanelParts(list);
-        RefreshPanelSections();
-    }
-
-    /// <summary>
     /// Works out <see cref="PanelSections"/> again, and the kind of presets the panel lists; the panel
     /// makes its parts again only when they changed.
     /// </summary>

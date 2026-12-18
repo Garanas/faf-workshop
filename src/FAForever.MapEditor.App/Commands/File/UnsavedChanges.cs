@@ -3,8 +3,7 @@ using FAForever.MapEditor.App.ViewModels;
 namespace FAForever.MapEditor.App.Commands;
 
 /// <summary>
-/// The open map's unsaved changes before a command run without a person (automation, a Lua
-/// plugin's <c>editor.run</c>) replaces the map: nobody can be asked whether to save them, so the
+/// The open map's unsaved changes before a command run without a person (automation) replaces the map: nobody can be asked whether to save them, so the
 /// command refuses unless told to throw them away.
 /// </summary>
 internal static class UnsavedChanges
