@@ -287,6 +287,30 @@ namespace FAForever.MapEditor.Project.Tests
         }
 
         [TestMethod]
+        public void TheEyeSitsBehindThePivotAndTheFootprintLiesAheadOfIt()
+        {
+            // looking north (yaw 0) down at 45 degrees from 100 ogrids: the eye is south and above the pivot
+            Snapshot north = Camera() with { X = 50, Z = 50, Yaw = 0, Pitch = 45, Distance = 100, FieldOfView = 60, Frame = SnapshotFrame.Square };
+
+            System.Numerics.Vector3 eye = SnapshotGeometry.Eye(north, 10);
+            Assert.AreEqual(50, eye.X, 1e-3);
+            Assert.AreEqual(50 + 100 * Math.Cos(Math.PI / 4), eye.Z, 1e-3);
+            Assert.AreEqual(10 + 100 * Math.Sin(Math.PI / 4), eye.Y, 1e-3);
+
+            System.Numerics.Vector2[] footprint = SnapshotGeometry.Footprint(north, 10);
+            Assert.IsTrue(footprint[0].Y < footprint[3].Y, "the top of the picture lies farther north than its bottom");
+            Assert.IsTrue(footprint[0].X < 50 && footprint[1].X > 50 && footprint[2].X > 50 && footprint[3].X < 50);
+            Assert.AreEqual(footprint[0].X, -footprint[1].X + 100, 1e-3, "symmetric about the pivot's line");
+
+            // straight down the picture lies under the camera and its up is the direction the yaw faces
+            Snapshot down = north with { Pitch = 90, Yaw = 90 };
+            System.Numerics.Vector2[] below = SnapshotGeometry.Footprint(down, 10);
+            Assert.IsTrue(below.All(corner => Math.Abs(corner.X - 50) <= 100 && Math.Abs(corner.Y - 50) <= 100));
+            Assert.IsTrue(below[0].Y > below[1].Y, "facing west, the right of the picture is north");
+            Assert.IsTrue(below[0].X < 50 && below[1].X < 50, "yaw 90 faces west: the top edge is west of the pivot");
+        }
+
+        [TestMethod]
         public void ResizingTheMapMovesThePivots()
         {
             MapDocument document = With(Map(), Camera());

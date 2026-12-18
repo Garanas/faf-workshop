@@ -624,6 +624,19 @@ reads again when it changes; and nothing that generates runs by itself.
 - [x] **V-5 Ruler.** Measure distances and heights: the ruler tool (Terrain mode), the distance in
       ogrids and km, the rise and slope, drawn in the top view and in the status line.
 
+- [ ] **V-6 Snapshots.** A camera on the map for the pictures of the preview page (M-11, M-12). The map
+      maker makes one from the 3D view as it is (Ctrl+Shift+N) and it is a thing like a prop: selected
+      (click, box, the select toolbars' kinds), moved (the pivot, the ground it looks at, shifts over the
+      ground), turned (the yaw changes about the pivot), copied and deleted, one step of undo each, never
+      mirrored by the symmetry. It holds a name, the pivot, the distance, yaw, pitch (10 to 90 degrees),
+      field of view (60 degrees at first) and a frame: 3:2, 4:3, 16:9, 2:1, 1:1 or A (the square root of 2),
+      landscape or portrait; the inspector edits them. The Snapshots overlay (on by default, every mode)
+      draws a camera at the pivot with the footprint of its view in the top view, and a camera with the
+      edges of its view down to the ground in 3D. Looking through one (double-click, Enter) puts the 3D
+      camera there and shows the frame as dark bars until the camera moves; "Update from the 3D view"
+      writes the camera into it. Kept in the project (`snapshots/snapshots.json`), never exported.
+      Commands: `snapshot.add`, `snapshot.set`, `snapshot.look`, `snapshot.fromView`, `snapshot.remove`.
+
 ## N: Notes and sketches
 
 Drafts of the map maker's own, kept in the project and never exported: pencil strokes to work out a
