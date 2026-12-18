@@ -186,6 +186,57 @@ namespace FAForever.MapEditor.Project.Tests
         }
 
         [TestMethod]
+        public void ThePreviewPageChoicesRoundTripAndDefaultWhenAbsent()
+        {
+            PreviewPageChoices choices = new PreviewPageChoices
+            {
+                Folder = @"D:\previews\one",
+                Snapshots = [2, 5],
+                Include = PreviewLayers.Props | PreviewLayers.Water,
+                Background = PreviewBackground.Transparent,
+                MaxSize = 4096,
+            };
+            MapDocument document = With(Map(), Camera()) with { PreviewPage = choices };
+            string project = ProjectFolders.New("snapshots-choices-round");
+
+            MapProjectStore.Save(document, project);
+            PreviewPageChoices read = MapProjectStore.Load(project).PreviewPage!;
+
+            Assert.AreEqual(choices.Folder, read.Folder);
+            CollectionAssert.AreEqual(new[] { 2, 5 }, read.Snapshots!.Value.ToArray());
+            Assert.AreEqual(PreviewLayers.Props | PreviewLayers.Water, read.Include);
+            Assert.AreEqual(PreviewBackground.Transparent, read.Background);
+            Assert.AreEqual(4096, read.MaxSize);
+
+            // only the folder: everything else is the default and not written
+            MapProjectStore.Save(document with { PreviewPage = new PreviewPageChoices { Folder = "x" } }, project);
+            string text = File.ReadAllText(Path.Combine(project, "snapshots", "snapshots.json"));
+            Assert.IsFalse(text.Contains("maxSize", StringComparison.Ordinal) || text.Contains("include", StringComparison.Ordinal), text);
+            PreviewPageChoices defaults = MapProjectStore.Load(project).PreviewPage!;
+            Assert.IsNull(defaults.Snapshots);
+            Assert.AreEqual(PreviewLayers.All, defaults.Include);
+            Assert.AreEqual(PreviewBackground.Sky, defaults.Background);
+            Assert.AreEqual(16384, defaults.MaxSize);
+            Assert.AreEqual(1, defaults.ChosenOf(document).Count, "every snapshot when none is chosen");
+        }
+
+        [TestMethod]
+        public void ChoicesAloneKeepTheFileAndAnUnknownSizeFallsBack()
+        {
+            MapDocument document = Map() with { PreviewPage = new PreviewPageChoices { Folder = "f", MaxSize = 4096 } };
+            string project = ProjectFolders.New("snapshots-choices-alone");
+            MapProjectStore.Save(document, project);
+            string file = Path.Combine(project, "snapshots", "snapshots.json");
+            Assert.IsTrue(File.Exists(file), "a map without snapshots keeps its choices");
+
+            File.WriteAllText(file, File.ReadAllText(file).Replace("4096", "3000"));
+            Assert.AreEqual(16384, MapProjectStore.Load(project).PreviewPage!.MaxSize);
+
+            MapProjectStore.Save(Map(), project);
+            Assert.IsFalse(File.Exists(file), "no snapshots and no choices: no file");
+        }
+
+        [TestMethod]
         public void TheExportNeverHoldsTheSnapshots()
         {
             MapDocument plain = Map();
