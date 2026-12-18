@@ -149,8 +149,9 @@ namespace FAForever.MapEditor.Project.Generation
                     + "<input class=\"sr\" type=\"checkbox\" id=\"m-mass\" checked><input class=\"sr\" type=\"checkbox\" id=\"m-hydro\" checked>"
                     + (_wrecks.Count > 0 ? "<input class=\"sr\" type=\"checkbox\" id=\"m-wrecks\" checked>" : "") + "\n");
 
+                string builtVersion = stamp?.Version ?? EditorBuild.Version;
                 string editor = stamp is null ? EditorBuild.WindowName : $"{EditorBuild.WindowName} · {stamp.Version}";
-                W($"<header class=\"strip\"><span class=\"folder\">{H(document.Folder.ToString())} · preview page</span><span class=\"badge\">{H(editor)}</span></header>\n");
+                W($"<header class=\"strip\"><span class=\"folder\">{H(document.Folder.ToString())} · preview page</span><a class=\"badge\" href=\"{H(EditorBuild.ReleaseUrl(builtVersion))}\">{H(editor)}</a></header>\n");
 
                 W("<div class=\"hero\">\n<div>\n");
                 Plate();
@@ -559,13 +560,21 @@ namespace FAForever.MapEditor.Project.Generation
             {
                 if (stamp is null)
                 {
-                    W($"<footer><span>Made with {H(EditorBuild.WindowName)}. This page runs no scripts.</span></footer>\n");
+                    W($"<footer><span>Made with <a href=\"{H(EditorBuild.ReleaseUrl(EditorBuild.Version))}\">{H(EditorBuild.WindowName)}</a>. This page runs no scripts.</span>"
+                        + (EditorBuild.ShortCommit is string built ? BuiltFrom(built) : "") + "</footer>\n");
                     return;
                 }
                 DateTimeOffset at = stamp.Exported.ToLocalTime();
-                W($"<footer><span>Exported on {at.ToString("d MMMM yyyy", Invariant)} at {at.ToString("HH:mm", Invariant)} with {H(EditorBuild.WindowName)}. This page runs no scripts.</span>\n"
-                    + $"<span class=\"mono\">{H(stamp.Version)} · {H(stamp.Commit ?? "commit unknown")} · project format {stamp.ProjectFormat}</span></footer>\n");
+                W($"<footer><span>Exported on {at.ToString("d MMMM yyyy", Invariant)} at {at.ToString("HH:mm", Invariant)} with <a href=\"{H(EditorBuild.ReleaseUrl(stamp.Version))}\">{H(EditorBuild.WindowName)}</a>. This page runs no scripts.</span>\n"
+                    + $"<span class=\"mono\">{H(stamp.Version)} · {(stamp.Commit is null ? "commit unknown" : "built from " + CommitLink(stamp.Commit))} · project format {stamp.ProjectFormat}</span></footer>\n");
             }
+
+            /// <summary>
+            /// The commit as a link to its page in the editor's repository; only an address, nothing is fetched.
+            /// </summary>
+            private static string CommitLink(string commit) => $"<a href=\"{H(EditorBuild.CommitUrl(commit))}\">{H(commit)}</a>";
+
+            private static string BuiltFrom(string commit) => $"\n<span class=\"mono\">built from {CommitLink(commit)}</span>";
         }
     }
 }

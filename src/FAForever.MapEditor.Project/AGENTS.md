@@ -408,7 +408,12 @@ files never hold it, and the map does not change.
   (under water, too steep, an SVG of the heights with the water line). Below: the starts (mass within
   30 / 60 ogrids, hydrocarbons within 60, reclaim within 30 / 60 and all reclaim closest to it, land
   region, the twin by a symmetry of two parts), the wrecks by unit (value, count, closest starts), the
-  pathing layers with their regions, the pictures, and a footer with the `EditorStamp`. The system's
+  pathing layers with their regions, the pictures, and a footer with the `EditorStamp`. The header's
+  badge and the footer link to the build that made the page, as an address only (nothing is fetched,
+  the page stays offline): `EditorBuild.ReleaseUrl` is `<repo>/releases/latest` for a version with a
+  stage (`1.0.0-beta`, made on every push) and `<repo>/releases/tag/<version>` for a release;
+  "built from <sha>" in the footer links `EditorBuild.CommitUrl` when the stamp knows its commit.
+  `EditorBuild.Repository` holds the repository's address. The system's
   fonts (Bahnschrift on Windows), so the page works from its folder without a network. Map sizes are
   named as the game names them (51.2 ogrids a km: 1024 is 20 km); region areas are the AI's
   (`NavRegion.Area`, 20 m an ogrid).
