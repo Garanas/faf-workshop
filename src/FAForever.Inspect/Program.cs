@@ -63,6 +63,95 @@ namespace FAForever.Inspect
         public FileFormat? Format { get; set; }
     }
 
+    [Verb("hex", HelpText = "Dump the bytes of a part of a file, each field on its own line with its name: "
+        + "'hex theta.scmap lighting', 'hex theta.scmap 0x60552:32', 'hex 25717491.fafreplay header.seed'.")]
+    internal sealed class HexOptions
+    {
+        [Value(0, MetaName = "file", Required = true, HelpText = "The file; a file in an archive as archive.zip!/folder/file.scmap.")]
+        public string File { get; set; } = "";
+
+        [Value(1, MetaName = "target", Required = true, HelpText = "A part, by the names layout gives ('skybox', "
+            + "'decals[3]', 'props[0..2]'), or an offset and a length in bytes ('0x60552:32', '394578:32'; an offset "
+            + "alone shows --bytes bytes).")]
+        public string Target { get; set; } = "";
+
+        [Option("space", HelpText = "For a replay: 'file' or 'stream' (the decompressed replay, the default).")]
+        public string? Space { get; set; }
+
+        [Option('b', "bytes", Default = 256, HelpText = "How many bytes to write at most.")]
+        public long Bytes { get; set; }
+
+        [Option("all", HelpText = "Write every byte of the target.")]
+        public bool All { get; set; }
+
+        [Option("json", HelpText = "Write JSON: per field its path, offset, length and bytes in hexadecimal.")]
+        public bool Json { get; set; }
+
+        [Option("format", HelpText = "Read the file as scmap, scm, replay, lua or zip, whatever its name.")]
+        public FileFormat? Format { get; set; }
+    }
+
+    [Verb("find", HelpText = "Find where text, bytes or a number occur in a file, and in which field: "
+        + "'find theta.scmap cirrus', 'find theta.scmap --float 17.5', 'find 25717491.fafreplay --int 60 --in header'.")]
+    internal sealed class FindOptions
+    {
+        [Value(0, MetaName = "file", Required = true, HelpText = "The file; a file in an archive as archive.zip!/folder/file.scmap.")]
+        public string File { get; set; } = "";
+
+        [Value(1, MetaName = "text", HelpText = "Text to find, in UTF-8 and in UTF-16.")]
+        public string? Text { get; set; }
+
+        [Option("bytes", HelpText = "Bytes to find, in hexadecimal: '4d617000'.")]
+        public string? Bytes { get; set; }
+
+        [Option("float", HelpText = "A 32-bit float to find, as the file writes it (little-endian): '17.5'.")]
+        public string? Float { get; set; }
+
+        [Option("int", HelpText = "A 32-bit integer to find (little-endian): '60'.")]
+        public string? Int { get; set; }
+
+        [Option('i', "ignore-case", HelpText = "Match text without regard to case (ASCII letters).")]
+        public bool IgnoreCase { get; set; }
+
+        [Option("in", HelpText = "Search only this part, by the names layout gives: 'skybox', 'decals[0..9]'.")]
+        public string? In { get; set; }
+
+        [Option('n', "items", Default = 20, HelpText = "How many places to write.")]
+        public int Items { get; set; }
+
+        [Option("all", HelpText = "Write every place.")]
+        public bool All { get; set; }
+
+        [Option("json", HelpText = "Write JSON: the count, and per place its space, offset, encoding and field.")]
+        public bool Json { get; set; }
+
+        [Option("format", HelpText = "Read the file as scmap, scm, replay, lua or zip, whatever its name.")]
+        public FileFormat? Format { get; set; }
+    }
+
+    [Verb("extract", HelpText = "Write one part of a file to a file of its own: 'extract theta.scmap preview -o preview.dds', "
+        + "'extract theta.scmap heightmap -o height.pgm', 'extract 25717491.fafreplay stream -o 25717491.scfareplay'.")]
+    internal sealed class ExtractOptions
+    {
+        [Value(0, MetaName = "file", Required = true, HelpText = "The file; a file in an archive as archive.zip!/folder/file.scmap.")]
+        public string File { get; set; } = "";
+
+        [Value(1, MetaName = "path", HelpText = "The part, by the names layout gives; without one, the whole file "
+            + "(the way to take a file out of an archive). An embedded file (preview, waterMap, normalMaps[0], "
+            + "stratumMasks[0]) gives its image.")]
+        public string? Path { get; set; }
+
+        [Option('o', "output", Required = true, HelpText = "The file to write.")]
+        public string Output { get; set; } = "";
+
+        [Option("as", Default = ExtractForm.Auto, HelpText = "raw: the bytes as they are; pgm: a greyscale picture of "
+            + "a map's heightmap (16 bits), water masks or terrain types; auto (default): pgm for a .pgm output, else raw.")]
+        public ExtractForm As { get; set; }
+
+        [Option("format", HelpText = "Read the file as scmap, scm, replay, lua or zip, whatever its name.")]
+        public FileFormat? Format { get; set; }
+    }
+
     internal static class Program
     {
         public static int Main(string[] args)
@@ -73,10 +162,15 @@ namespace FAForever.Inspect
                 settings.CaseInsensitiveEnumValues = true;
                 settings.HelpWriter = Console.Error;
             });
-            return parser.ParseArguments(args, typeof(ShowOptions), typeof(LayoutOptions)).MapResult(
-                (ShowOptions options) => Show(options, Console.Out, Console.Error),
-                (LayoutOptions options) => LayoutCommand.Run(options, Console.Out, Console.Error),
-                _ => 2);
+            return parser.ParseArguments(
+                    args, typeof(ShowOptions), typeof(LayoutOptions), typeof(HexOptions), typeof(FindOptions), typeof(ExtractOptions))
+                .MapResult(
+                    (ShowOptions options) => Show(options, Console.Out, Console.Error),
+                    (LayoutOptions options) => LayoutCommand.Run(options, Console.Out, Console.Error),
+                    (HexOptions options) => HexCommand.Run(options, Console.Out, Console.Error),
+                    (FindOptions options) => FindCommand.Run(options, Console.Out, Console.Error),
+                    (ExtractOptions options) => ExtractCommand.Run(options, Console.Out, Console.Error),
+                    _ => 2);
         }
 
         /// <summary>

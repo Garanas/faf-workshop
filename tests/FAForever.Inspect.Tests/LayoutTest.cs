@@ -80,8 +80,8 @@ namespace FAForever.Inspect.Tests
             Assert.AreEqual(0, exitCode);
             string[] lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
             Assert.AreEqual(3, lines.Length);
-            StringAssert.EndsWith(lines[1].TrimEnd(), "decals[3]");
-            StringAssert.EndsWith(lines[2].TrimEnd(), "decals[4]");
+            StringAssert.EndsWith(lines[1].TrimEnd(), "decals[3] (9 parts)");
+            StringAssert.EndsWith(lines[2].TrimEnd(), "decals[4] (9 parts)");
         }
 
         [TestMethod]
@@ -129,7 +129,7 @@ namespace FAForever.Inspect.Tests
             (int exitCode, string output, _) = Layout(Mesh);
 
             Assert.AreEqual(0, exitCode);
-            StringAssert.Contains(output, "header: MODL");
+            StringAssert.Contains(output, "header (12 parts): MODL");
             StringAssert.Contains(output, "(not read)");
             StringAssert.Contains(output, "vertices (");
         }

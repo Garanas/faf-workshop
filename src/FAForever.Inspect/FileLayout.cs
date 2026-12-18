@@ -39,7 +39,8 @@ namespace FAForever.Inspect
     /// <param name="Name">The space's name: <c>file</c>, or <c>stream</c> for a replay's stream.</param>
     /// <param name="Description">What the offsets count from.</param>
     /// <param name="Sections">The parts, in order, from the first byte to the last.</param>
-    internal sealed record LayoutSpace(string Name, string Description, IReadOnlyList<LayoutSection> Sections);
+    /// <param name="Bytes">The bytes the offsets count in: the file, or a replay's decompressed stream.</param>
+    internal sealed record LayoutSpace(string Name, string Description, IReadOnlyList<LayoutSection> Sections, byte[] Bytes);
 
     /// <summary>
     /// Reads where each part of a file lies, with the libraries' own readers.
@@ -49,8 +50,10 @@ namespace FAForever.Inspect
         /// <summary>
         /// The spaces of a file: one for a map, a mesh or an archive, two for a replay (the file and the stream).
         /// </summary>
+        /// <param name="allowText">Whether a text file (Lua, a blueprint) is read as one part named
+        /// <c>text</c>, for the verbs that work on bytes; <c>layout</c> refuses it.</param>
         /// <exception cref="InspectException">The file is missing, not in the format, or text.</exception>
-        public static IReadOnlyList<LayoutSpace> Read(string argument, FileFormat? format)
+        public static IReadOnlyList<LayoutSpace> Read(string argument, FileFormat? format, bool allowText = false)
         {
             (string name, byte[] bytes) = InspectedFile.ReadBytes(argument);
             FileFormat chosen = format ?? InspectedFile.Detect(name, bytes);
@@ -58,10 +61,11 @@ namespace FAForever.Inspect
             {
                 return chosen switch
                 {
-                    FileFormat.Scmap => [InFile(ScmapParser.ReadSections(bytes).Select(LayoutSection.From))],
-                    FileFormat.Scm => [InFile(ScmParser.ReadSections(bytes).Select(LayoutSection.From))],
+                    FileFormat.Scmap => [InFile(ScmapParser.ReadSections(bytes).Select(LayoutSection.From), bytes)],
+                    FileFormat.Scm => [InFile(ScmParser.ReadSections(bytes).Select(LayoutSection.From), bytes)],
                     FileFormat.Replay => ReadReplay(bytes),
-                    FileFormat.Zip => [InFile(ReadZip(bytes))],
+                    FileFormat.Zip => [InFile(ReadZip(bytes), bytes)],
+                    FileFormat.Lua when allowText => [InFile([new LayoutSection("text", 0, bytes.Length, "Lua source", [])], bytes)],
                     FileFormat.Lua => throw new InspectException(
                         $"{name} is text: layout reads the binary formats (.scmap, .scm, replays, .zip); use show"),
                     _ => throw new InspectException($"Unknown format {chosen}"),
@@ -73,8 +77,8 @@ namespace FAForever.Inspect
             }
         }
 
-        private static LayoutSpace InFile(IEnumerable<LayoutSection> sections) =>
-            new LayoutSpace("file", "offsets from the first byte of the file", sections.ToList());
+        private static LayoutSpace InFile(IEnumerable<LayoutSection> sections, byte[] bytes) =>
+            new LayoutSpace("file", "offsets from the first byte of the file", sections.ToList(), bytes);
 
         private static IReadOnlyList<LayoutSpace> ReadReplay(byte[] bytes)
         {
@@ -82,12 +86,24 @@ namespace FAForever.Inspect
             bool compressed = bytes.Length > 0 && bytes[0] == (byte)'{';
             return
             [
-                InFile(layout.File.Select(LayoutSection.From)),
+                InFile(layout.File.Select(LayoutSection.From), bytes),
                 new LayoutSpace(
                     "stream",
                     compressed ? "offsets from the first byte of the decompressed body" : "the file itself",
-                    layout.Stream.Select(LayoutSection.From).ToList()),
+                    layout.Stream.Select(LayoutSection.From).ToList(),
+                    compressed ? Decompress(bytes) : bytes),
             ];
+        }
+
+        /// <summary>
+        /// The replay stream of a FAF replay, decompressed by the loader's first stages.
+        /// </summary>
+        private static byte[] Decompress(byte[] bytes)
+        {
+            ReplayLoadingStage stage = ReplayLoader.ProcessReplayStage(
+                new ReplayLoadingStage.NotStarted(new MemoryStream(bytes)));
+            stage = ReplayLoader.ProcessReplayStage((ReplayLoadingStage.WithMetadata)stage);
+            return ((ReplayLoadingStage.Decompressed)stage).Stream.ToArray();
         }
 
         /// <summary>

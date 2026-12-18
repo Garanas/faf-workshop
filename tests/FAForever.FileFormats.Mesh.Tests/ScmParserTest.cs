@@ -64,6 +64,15 @@ namespace FAForever.FileFormats.Mesh.Tests
             Assert.AreEqual(scm.Bones.Count, sections.Single(section => section.Name == "bones").Children.Count);
             Assert.AreEqual(scm.Vertices.Count, sections.Single(section => section.Name == "vertices").Children.Count);
             Assert.AreEqual(scm.Indices.Length * 2, sections.Single(section => section.Name == "indices").Length);
+            Assert.AreEqual(12, sections[0].Children.Count, "the header's twelve numbers");
+            CollectionAssert.AreEqual(
+                new[] { "position", "normal", "tangent", "binormal", "uv0", "uv1", "bone0", "bone1", "bone2", "bone3" },
+                sections.Single(section => section.Name == "vertices").Children[0].Children.Select(child => child.Name).ToList());
+            foreach (ScmSection bone in sections.Single(section => section.Name == "bones").Children)
+            {
+                Assert.IsFalse(bone.Children.Any(child => child.Name == "(not read)"), $"bone {bone.Name} has bytes without a name");
+                Assert.AreEqual(bone.Length, bone.Children.Sum(child => child.Length));
+            }
             // The parser skips only what the engine skips: the padding before a section (the game's exporter
             // aligns sections to 32 bytes and fills with 0xC5) and the section's four-letter name.
             foreach (ScmSection skipped in sections.Where(section => section.Name == "(not read)"))
