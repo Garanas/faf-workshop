@@ -98,6 +98,8 @@ internal static class ObjectShaders
         uniform vec3 uEye;
         // the alpha below which a pixel is cut out; below 0 for none
         uniform float uAlphaTest;
+        // 1 for foliage (the model has leaves), whose normals lean up; 0 for the rest
+        uniform float uFoliage;
         uniform vec3 uHighlight;
         // the alpha the model is drawn with: 1, or less for the ghost of a unit to be placed (U-12)
         uniform float uGhostAlpha;
@@ -113,6 +115,8 @@ internal static class ObjectShaders
         // diffuses (the game reads blurred levels of its environment for both)
         const float ReflectionBlur = 6.0;
         const float IrradianceLevel = 5.0;
+        // 1 reads those levels; 0 reads the cube sharp, as MeshPreview does (the check against it, 3d.probe)
+        uniform float uEnvironmentBlur;
 
         float saturate1(float value)
         {
@@ -154,8 +158,8 @@ internal static class ObjectShaders
         {
             vec3 reflection = reflect(-v, n);
             vec3 environmentReflection = environmentAt(
-                normalize(mix(reflection, n, roughness * roughness)), roughness * ReflectionBlur);
-            vec3 environmentIrradiance = environmentAt(n, IrradianceLevel);
+                normalize(mix(reflection, n, roughness * roughness)), roughness * ReflectionBlur * uEnvironmentBlur);
+            vec3 environmentIrradiance = environmentAt(n, IrradianceLevel * uEnvironmentBlur);
             vec2 brdf = environmentBrdf(abs(dot(n, v)), roughness);
             float scaleBrdf = brdf.x;
             float biasBrdf = brdf.y * 0.5;
@@ -314,7 +318,7 @@ internal static class ObjectShaders
                 float mappedLength = length(mapped);
                 shadingNormal = mappedLength > 1e-6 ? mapped / mappedLength : normal;
             }
-            if (uAlphaTest >= 0.0)
+            if (uFoliage > 0.5)
             {
                 // foliage: cards of leaves stand at every angle, and lit by their own normals most face
                 // away from a high sun and show black; a crown takes the light as a whole, so its
@@ -390,6 +394,8 @@ internal static class ObjectShaders
         uniform vec3 uEye;
         // the alpha below which a pixel is cut out; below 0 for none
         uniform float uAlphaTest;
+        // 1 for foliage (the model has leaves), whose normals lean up; 0 for the rest
+        uniform float uFoliage;
         uniform vec3 uHighlight;
         // the alpha the model is drawn with: 1, or less for the ghost of a unit to be placed (U-12)
         uniform float uGhostAlpha;
@@ -421,7 +427,7 @@ internal static class ObjectShaders
             {
                 normal = -normal;
             }
-            if (uAlphaTest >= 0.0)
+            if (uFoliage > 0.5)
             {
                 // foliage: cards of leaves stand at every angle, and lit by their own normals most face
                 // away from a high sun and show black; a crown takes the light as a whole, so its

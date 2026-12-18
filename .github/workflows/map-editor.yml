@@ -60,7 +60,7 @@ jobs:
 
     # then a map of the tests in the 3D view, on Mesa's software OpenGL (a workspace with empty assets)
     # and compares each of a few models in it with MeshPreview's picture (faf-map dev compare-probe): a
-    # difference is a warning until FAF_PROBE_BLOCKING is set to 1, once the model shading matches
+    # difference above the threshold (8 of 255 per colour channel; the models differ by 6 at most) fails the step
     - name: Build faf-map for the comparison (Linux)
       if: runner.os == 'Linux'
       run: dotnet publish src/FAForever.MapEditor.Cli -c Release -r linux-x64 --self-contained true -o cli
@@ -69,7 +69,7 @@ jobs:
       if: runner.os == 'Linux'
       env:
         FAF_MAP_CLI: ${{ github.workspace }}/cli/faf-map
-        FAF_PROBE_BLOCKING: '0'
+        FAF_PROBE_BLOCKING: '1'
       run: |
         DISPLAY=:99 timeout 600 bash tools/editor-smoke-3d.sh "publish/${{ matrix.exe }}" smoke3d tests/FAForever.FileFormats.Map.Tests/assets/maps/HardFFA.v0001
 

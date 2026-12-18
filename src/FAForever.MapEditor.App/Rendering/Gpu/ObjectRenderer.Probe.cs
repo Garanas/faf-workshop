@@ -134,6 +134,10 @@ internal sealed unsafe partial class ObjectRenderer
             _model.Set("uGhostAlpha", 1f);
             _model.Set("uColor", 1, 1, 1);
             _model.Set("uAlphaTest", lod.AlphaTest ?? -1);
+            // MeshPreview does not lean a crown's normals up, as the 3D view does for readability
+            _model.Set("uFoliage", 0f);
+            // MeshPreview reads its environment sharp, the game blurred (the 3D view)
+            _model.Set("uEnvironmentBlur", 0f);
             _model.Set("uShader", (int)lod.Shader);
             float[] colours = new float[(CivilianArmy + 1) * 3];
             for (int army = 0; army <= CivilianArmy; army++)
