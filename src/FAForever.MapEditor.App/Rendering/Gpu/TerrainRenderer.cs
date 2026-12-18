@@ -66,8 +66,13 @@ internal sealed unsafe class TerrainRenderer : IDisposable
     private const int MaxGridCells = 1024;
 
     // decal patches of the terrain's lattice by size class, in cells a side: the smallest that
-    // covers a decal; one wider than the largest takes every second (or more) corner
+    // covers a decal; one wider than the largest is drawn on the terrain's whole lattice
+    // (WholeLatticeClass), since a patch that took every second corner would cut through the
+    // terrain between its corners and fight with it (the map-wide decals)
     private static readonly int[] DecalGridCells = [4, 16, 64, 256];
+
+    // the size class of the decals wider than the largest patch: the terrain's own grid, every corner
+    private static readonly int WholeLatticeClass = DecalGridCells.Length;
 
     // corner, edge u, edge v, the far and near cut-offs: eight floats per decal
     private const int DecalFloats = 8;
@@ -895,12 +900,32 @@ internal sealed unsafe class TerrainRenderer : IDisposable
                 continue;
             }
             Bind(1, texture, _clamp);
-            Mesh mesh = _decalGrids[run.SizeClass];
-            program.Set("uPatchCells", (float)DecalGridCells[run.SizeClass]);
-            mesh.Bind();
-            BindInstances(_decalInstances, run);
-            _gl.DrawElementsInstanced(PrimitiveType.Triangles, (uint)mesh.IndexCount, DrawElementsType.UnsignedInt, null, (uint)run.Count);
+            DrawRun(program, _decalInstances, run);
         }
+    }
+
+    /// <summary>
+    /// One instanced draw of a run on its size class's patch. A run of the whole lattice is drawn on
+    /// the terrain's own grid, whose vertex array the terrain draws with too: the instance
+    /// attributes are turned off again afterwards, so the terrain's draws never read them.
+    /// </summary>
+    private void DrawRun(Program program, uint instances, DecalRun run)
+    {
+        bool whole = run.SizeClass == WholeLatticeClass;
+        Mesh mesh = whole ? _grid : _decalGrids[run.SizeClass];
+        float patchCells = whole ? Math.Max(_gridCells.X, _gridCells.Z) : DecalGridCells[run.SizeClass];
+        program.Set("uPatchCells", patchCells);
+        mesh.Bind();
+        BindInstances(instances, run);
+        _gl.DrawElementsInstanced(PrimitiveType.Triangles, (uint)mesh.IndexCount, DrawElementsType.UnsignedInt, null, (uint)run.Count);
+        if (whole)
+        {
+            for (uint attribute = 1; attribute <= 4; attribute++)
+            {
+                _gl.DisableVertexAttribArray(attribute);
+            }
+        }
+        _gl.BindVertexArray(0);
     }
 
     /// <summary>
@@ -1242,17 +1267,13 @@ internal sealed unsafe class TerrainRenderer : IDisposable
         _gl.BlendFunc(BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha);
         foreach (DecalRun run in _highlightRuns)
         {
-            Mesh mesh = _decalGrids[run.SizeClass];
-            program.Set("uPatchCells", (float)DecalGridCells[run.SizeClass]);
-            mesh.Bind();
-            BindInstances(_highlightInstances, run);
-            _gl.DrawElementsInstanced(PrimitiveType.Triangles, (uint)mesh.IndexCount, DrawElementsType.UnsignedInt, null, (uint)run.Count);
+            DrawRun(program, _highlightInstances, run);
         }
     }
 
     /// <summary>
     /// The smallest patch of the lattice that covers a decal's rectangle, as the decal shader
-    /// measures it.
+    /// measures it, else <see cref="WholeLatticeClass"/>.
     /// </summary>
     private int SizeClassOf(Vector2 corner, Vector2 edgeU, Vector2 edgeV)
     {
@@ -1267,7 +1288,7 @@ internal sealed unsafe class TerrainRenderer : IDisposable
         Vector2 need = Vector2.Clamp(new Vector2(MathF.Ceiling(high.X / cell.X), MathF.Ceiling(high.Y / cell.Y)), Vector2.Zero, cells) - origin;
         float widest = Math.Max(need.X, need.Y);
         int sizeClass = Array.FindIndex(DecalGridCells, cellsOfClass => cellsOfClass >= widest);
-        return sizeClass < 0 ? DecalGridCells.Length - 1 : sizeClass;
+        return sizeClass < 0 ? WholeLatticeClass : sizeClass;
     }
 
     private uint Sampler(GLEnum wrap, bool mipmaps = true)

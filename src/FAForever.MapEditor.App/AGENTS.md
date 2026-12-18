@@ -510,8 +510,11 @@ workspace, point `FAF_MAP_EDITOR_SETTINGS` at another settings file.
     polygon offset puts it on top at any distance. A grid of its own would cut under the
     terrain between corners and fight with it, most visibly close by and looking straight
     down. A decal's patch has 4, 16, 64 or 256 cells a side (the smallest that covers it, the
-    size class of its run); where a point lies in the decal is worked out from its place, and
-    the fragment drops what lies outside.
+    size class of its run); a decal wider than 256 cells (the map-wide decals on a map of 10 km
+    and more) is drawn on the terrain's whole grid, every corner, since a patch that skipped
+    corners would cut through the terrain between them (`TerrainRenderer.WholeLatticeClass`).
+    Where a point lies in the decal is worked out from its place, and the fragment drops what
+    lies outside.
   - The water is a surface at its elevation, drawn after the decals, darker and more opaque
     with depth down to the abyss elevation.
   - **Props, units and markers** (`Rendering/Gpu/ObjectRenderer`, `ObjectShaders`), after the
