@@ -301,3 +301,6 @@ deploy/.env
 
 # BenchmarkDotNet results (log them in RESULTS.md instead)
 BenchmarkDotNet.Artifacts/
+
+# Git worktrees of this repository
+.worktrees/
