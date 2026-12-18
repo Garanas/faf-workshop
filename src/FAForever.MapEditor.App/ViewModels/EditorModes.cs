@@ -111,8 +111,7 @@ public sealed record ModeDefinition(
 }
 
 /// <summary>
-/// The editor's modes (concept A of the UI design), each with the user stories it will hold. A
-/// plugin adds its own (user story F-15).
+/// The editor's modes (concept A of the UI design), each with the user stories it will hold.
 /// </summary>
 public static class EditorModes
 {
@@ -120,7 +119,7 @@ public static class EditorModes
     private const string BrushPresetsEmpty = "None yet: save the brush's settings (shape, mode, radius, strength) to use them again.";
 
     /// <summary>
-    /// The group of the modes at the bottom of the rail: Procedural and Plugins.
+    /// The group of the modes at the bottom of the rail: Procedural.
     /// </summary>
     public const int BottomGroup = 2;
 
@@ -287,12 +286,6 @@ public static class EditorModes
             ProceduralMode.Tools,
             ProceduralMode.Sections,
             ProceduralMode.Inspector),
-
-        // the Plugins mode (wave 14C): its tools and sections are PluginsMode's
-        new ModeDefinition(PluginsMode.Id, "Plugins", "Icon.Plugins", "The workspace's Lua plugins: on or off, their commands, fields and errors", BottomGroup, "F12", "F-15",
-            PluginsMode.Tools,
-            PluginsMode.Sections,
-            PluginsMode.Inspector),
     ];
 }
 

@@ -54,11 +54,6 @@ namespace FAForever.MapEditor.Project.Workspaces
         public string TemplatesFolder => Path.Combine(PresetsFolder, PresetKinds.Maps);
 
         /// <summary>
-        /// The Lua plugins (user story F-15), a folder each with its <c>plugin.lua</c>.
-        /// </summary>
-        public string PluginsFolder => Path.Combine(Folder, WorkspaceLayout.Plugins);
-
-        /// <summary>
         /// The guided tours (user story H-1): a <c>*.tour.json</c> each, and <c>.progress.json</c>.
         /// </summary>
         public string ToursFolder => Path.Combine(Folder, WorkspaceLayout.Tours);

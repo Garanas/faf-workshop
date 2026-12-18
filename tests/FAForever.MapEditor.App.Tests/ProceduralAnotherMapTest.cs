@@ -16,6 +16,9 @@ namespace FAForever.MapEditor.App.Tests
         private const string HardFfa = "assets/maps/HardFFA.v0001";
         private const string Theta = "assets/maps/theta_passage_-_faf_version.v0001";
 
+        // its skybox has no look of its own, so importing it makes no sky cube map
+        private const string Coop = "assets/maps/SCCA_Coop_R01.v0020";
+
         private static async Task Run(MainViewModel model, string id, JsonObject? arguments = null)
         {
             CommandRun run = await model.Commands.TryRunAsync(id, arguments ?? [], interactive: false);
@@ -36,7 +39,7 @@ namespace FAForever.MapEditor.App.Tests
             Assert.IsNotNull(model.SkyCube.Preview, "the sky cube map was generated");
             Assert.IsNotNull(model.ProceduralList.PartOf(SkyCubeGenerator.GeneratorId)!.Picture);
 
-            await model.OpenAsync(Theta);
+            await model.OpenAsync(Coop);
 
             Assert.IsNull(model.Navigation.Mesh, "navigation mesh");
             Assert.IsNull(model.Navigation.ChosenRegion, "chosen region");

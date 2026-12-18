@@ -46,7 +46,7 @@ and git can work on it too, and writes the game's files when you export or uploa
   units placed in lines, rectangles and rings.
 - **Generate** what the map needs: walkability, path networks, the preview, normal and shadow decals.
 - **Share** it: export to the game, upload to the vault, or commit to git from the editor.
-- **Extend** it with Lua plugins, and drive it from scripts and agents through its automation server.
+- **Drive** it from scripts and agents through its automation server.
 - Guided tours explain the window; the same tours make [the guide](docs/guide/index.md).
 
 Download it from the [releases](https://github.com/Garanas/faf-workshop/releases): one executable per
@@ -96,6 +96,18 @@ once, and the build regenerates the stylesheet. The map editor comes with `faf-m
 faf-map unpack maps/theta_passage.v0004 theta_passage       # a map folder into a project
 faf-map pack theta_passage "<game>/maps" --version 5        # a project into maps/theta_passage.v0005
 faf-map pack theta_passage "<game>/maps" --watch            # pack again on every change
+```
+
+`faf-inspect` (`src/FAForever.Inspect`) shows what a game file holds, as the libraries read it, whole
+or one part of it, and where each part lies in the file ([its README](src/FAForever.Inspect/README.md)):
+
+```sh
+faf-inspect show theta_passage.scmap skybox                 # one part of a map
+faf-inspect show 23225104.fafreplay header --json           # a replay's header, without reading its body
+faf-inspect layout theta_passage.scmap                      # the offset and length of each block of a map
+faf-inspect hex theta_passage.scmap lighting                # its bytes, each field named
+faf-inspect find theta_passage.scmap --float 17.5           # where a value occurs, and in which field
+faf-inspect extract theta_passage.scmap preview -o p.dds    # one part as a file of its own
 ```
 
 [AGENTS.md](AGENTS.md) and the guides in each project hold the architecture, conventions and the

@@ -14,8 +14,7 @@ example: it has every kind of step.
 ## Where a tour lives
 
 - **The editor's own tours**: `src/FAForever.MapEditor.App/Tours/<id>.tour.json`, embedded by a
-  wildcard (nothing to register). When a workspace opens they are written into its `tours/` folder,
-  as the example plugins are into `plugins/`.
+  wildcard (nothing to register). When a workspace opens they are written into its `tours/` folder.
 - **A map maker's tour**: any `*.tour.json` in the workspace's `tours/`. The editor reads the folder
   again when a file changes; a file it cannot use shows with its error on Help, Tours and in
   `state.tour.errors`.
@@ -23,8 +22,8 @@ example: it has every kind of step.
   shipped file, add the SHA-256 of its current text (lines ending in `\n`) to `EditorTours.Earlier`
   in `Tours/TourCatalog.cs` as `"<file>:<hash>"`, so an untouched old copy is brought up to date.
   A copy the person changed stays theirs.
-- **The order on the Tours page**: `order` (window 10, sketch 15, snapshots 17, terrain 20, masks 30, paint 40, markers 50,
-  units 60, procedural 70). A new mode's tour takes a free number in that order.
+- **The order on the Tours page**: `order` (window 10, sketch 15, terrain 20, masks 30, paint 40, markers 50,
+  units 60, snapshots 65, procedural 70). A new mode's tour takes a free number in that order.
 
 ## The file
 
@@ -108,7 +107,7 @@ takes its arguments in `"args": { ... }`. They run without a person, so they ask
 arguments a picker would ask for). Never allowed (`Tours/TourRefusals.cs`; the file is refused when
 read): `file.*` (open, import, new, save, export, upload, push, commit), `workspace.*`,
 `diagnostics.*`, `help.reportProblem`, `help.tour*`, the Help folders, `assets.brushesFolder`,
-`plugin.*` and the plugins' reload, enable, fields, checks and folder. A tour about export or upload
+`problems.check`. A tour about export or upload
 rings the control and explains it; the person presses it. `faf-map editor commands` lists the ids and
 arguments.
 

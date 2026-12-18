@@ -34,7 +34,7 @@ namespace FAForever.MapEditor.Project
             if ((pixelFlags & 0x4) != 0 && fourCc == 0x35545844) // "DXT5"
             {
                 using MagickImage image = new MagickImage(dds, MagickFormat.Dds);
-                image.Alpha(AlphaOption.Set);
+                image.Alpha(AlphaAction.Set);
                 using IPixelCollection<ushort> pixels = image.GetPixels();
                 return (width, height, TextureFormat.Dxt5, pixels.ToByteArray(PixelMapping.RGBA)!);
             }

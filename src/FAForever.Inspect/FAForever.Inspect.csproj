@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>faf-inspect</AssemblyName>
+    <RootNamespace>FAForever.Inspect</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommandLineParser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FAForever.Inspect.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FAForever.FileFormats.Blueprints\FAForever.FileFormats.Blueprints.csproj" />
+    <ProjectReference Include="..\FAForever.FileFormats.Map\FAForever.FileFormats.Map.csproj" />
+    <ProjectReference Include="..\FAForever.FileFormats.Mesh\FAForever.FileFormats.Mesh.csproj" />
+    <ProjectReference Include="..\FAForever.FileFormats.Replay\FAForever.FileFormats.Replay.csproj" />
+  </ItemGroup>
+
+</Project>

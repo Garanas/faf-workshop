@@ -13,7 +13,7 @@
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Classes="inline">
             <TextBlock Classes="secondary" Text="{Binding Problems.Summary}" />
-            <Button Classes="chip" Content="Check again" Command="{Binding RunCommand}" CommandParameter="plugins.check" />
+            <Button Classes="chip" Content="Check again" Command="{Binding RunCommand}" CommandParameter="problems.check" />
           </StackPanel>
           <ListBox x:Name="ProblemList" ItemsSource="{Binding Problems.Items}" AutomationProperties.Name="Problems"
                    AutomationProperties.HelpText="Click a problem to select its things; double-click it or press Enter to go to its place"

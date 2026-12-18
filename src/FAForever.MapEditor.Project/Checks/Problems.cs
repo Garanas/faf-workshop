@@ -50,8 +50,7 @@ namespace FAForever.MapEditor.Project.Checks
         Func<string, string?>? PresetFingerprint = null);
 
     /// <summary>
-    /// A check of a map: the editor's own (<see cref="MapChecks"/>) and, later, a plugin's (user
-    /// story F-15). The editor runs every check after each step of undo and before a save or export,
+    /// A check of a map: the editor's own (<see cref="MapChecks"/>). The editor runs every check after each step of undo and before a save or export,
     /// so a check must be cheap: no disk, nothing that grows faster than the map's things.
     /// </summary>
     public interface IProblemCheck
@@ -80,7 +79,7 @@ namespace FAForever.MapEditor.Project.Checks
     public sealed record FailedCheck(IProblemCheck Check, Exception Exception);
 
     /// <summary>
-    /// The checks of the editor; a feature or plugin registers its own.
+    /// The checks of the editor; a feature registers its own.
     /// </summary>
     public sealed class ProblemChecks
     {

@@ -294,12 +294,12 @@ namespace FAForever.MapEditor.App.Tests
         public void TheRefusedCommandsAreRefusedAndTheOthersAreNot()
         {
             string[] refused = ["file.upload", "file.export", "file.open", "file.import", "file.new", "file.push", "file.pull", "file.commit", "file.save", "file.enableVersionControl",
-                "file.restoreCommit", "help.reportProblem", "diagnostics.upload", "workspace.convert", "help.workspaceFolder", "help.tour", "help.tourNext", "plugins.reload", "plugin.scatter-rocks.scatter"];
+                "file.restoreCommit", "help.reportProblem", "diagnostics.upload", "workspace.convert", "help.workspaceFolder", "help.tour", "help.tourNext", "problems.check"];
             foreach (string id in refused)
             {
                 Assert.IsNotNull(TourRefusals.Why(id), $"{id} may not run in a tour");
             }
-            foreach (string id in new[] { "view.3d", "view.top", "terrain.mode", "tool.terrain.sculpt", "view.togglePanel", "units.mode", "edit.undo", "plugins.manage", "help.shortcuts" })
+            foreach (string id in new[] { "view.3d", "view.top", "terrain.mode", "tool.terrain.sculpt", "view.togglePanel", "units.mode", "edit.undo", "help.shortcuts" })
             {
                 Assert.IsNull(TourRefusals.Why(id), $"{id} is an ordinary command");
             }

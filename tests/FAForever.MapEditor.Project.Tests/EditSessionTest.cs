@@ -152,7 +152,7 @@ namespace FAForever.MapEditor.Project.Tests
         {
             EditSession session = new EditSession(original);
 
-            using (EditTransaction transaction = session.Begin("Plugin"))
+            using (EditTransaction transaction = session.Begin("Command"))
             {
                 transaction.Heightmap[0, 0] = 1;
                 transaction.Apply(document => document.AddProp(document.Props[0]));
@@ -165,7 +165,7 @@ namespace FAForever.MapEditor.Project.Tests
             Assert.AreEqual(2, document.Terrain.Heightmap.Samples[1, 0]);
             Assert.AreEqual(original.Props.Length + 1, document.Props.Length);
             Assert.AreEqual(original.Props.Length + 1, document.Props[^1].Id, "a new prop gets a new id");
-            Assert.AreEqual("Plugin", session.UndoDescription);
+            Assert.AreEqual("Command", session.UndoDescription);
         }
 
         [TestMethod]
@@ -275,7 +275,7 @@ namespace FAForever.MapEditor.Project.Tests
             EditSession session = new EditSession(original);
             session.Edit("Before", MoveProp(2, Vector3.UnitX));
 
-            using (EditGroup group = session.BeginGroup("Plugin: scatter"))
+            using (EditGroup group = session.BeginGroup("Command: scatter"))
             {
                 session.Edit("First", MoveProp(1, Vector3.One));
                 Assert.AreEqual(Vector3.One, session.Document.Props[0].Position, "a step reads what the steps before it made");
@@ -289,8 +289,8 @@ namespace FAForever.MapEditor.Project.Tests
                 Assert.IsTrue(group.Commit());
             }
 
-            Assert.AreEqual("Plugin: scatter", session.UndoDescription);
-            CollectionAssert.AreEqual(new[] { "Before", "Plugin: scatter" }, session.History.Select(step => step.Description).ToArray());
+            Assert.AreEqual("Command: scatter", session.UndoDescription);
+            CollectionAssert.AreEqual(new[] { "Before", "Command: scatter" }, session.History.Select(step => step.Description).ToArray());
             Assert.AreEqual(7, session.Document.Terrain.Heightmap.Samples[0, 0]);
             Assert.IsTrue(session.Undo());
             Assert.AreEqual(Vector3.UnitX, session.Document.Props[1].Position);
@@ -304,7 +304,7 @@ namespace FAForever.MapEditor.Project.Tests
             List<DocumentChange> changes = [];
             session.Changed += (_, change) => changes.Add(change);
 
-            using (EditGroup group = session.BeginGroup("Plugin: failing"))
+            using (EditGroup group = session.BeginGroup("Command: failing"))
             {
                 session.Edit("First", MoveProp(1, Vector3.One));
                 session.Begin("Left open");
@@ -433,7 +433,7 @@ namespace FAForever.MapEditor.Project.Tests
         {
             EditSession session = new EditSession(original);
 
-            using (EditGroup group = session.BeginGroup("Plugin"))
+            using (EditGroup group = session.BeginGroup("Command"))
             {
                 session.Edit("Step", MoveProp(1, Vector3.One));
                 session.Derive("Derived", MoveProp(2, Vector3.One));

@@ -461,7 +461,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
             Array.Copy(pixels, (height - 1 - y) * row, flipped, y * row, row);
         }
         using MagickImage image = new MagickImage(flipped, new PixelReadSettings((uint)width, (uint)height, StorageType.Char, PixelMapping.RGBA));
-        image.Alpha(AlphaOption.Off);
+        image.Alpha(AlphaAction.Off);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllBytes(path, image.ToByteArray(MagickFormat.Png));
         return path;

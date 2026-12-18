@@ -197,8 +197,6 @@ public sealed partial class MainViewModel : ObservableObject
         InitializeHelp();
         InitializeDdsTextures();
         InitializeReclaimExport();
-        Plugins = new PluginsViewModel(this);
-        InitializePluginsMode();
         Tour = new TourViewModel(this);
         Tour.PropertyChanged += (_, e) => OnPageChanged(e.PropertyName);
     }
@@ -255,14 +253,9 @@ public sealed partial class MainViewModel : ObservableObject
     public AssetPickerViewModel Picker { get; }
 
     /// <summary>
-    /// What happens in the editor, for C# and later Lua plugins to react to (user story F-13).
+    /// What happens in the editor, for C# to react to (user story F-13).
     /// </summary>
     public EditorEvents Events { get; }
-
-    /// <summary>
-    /// The workspace's Lua plugins and the Plugins page (user story F-15).
-    /// </summary>
-    public PluginsViewModel Plugins { get; }
 
     /// <summary>
     /// The workspace's presets, and those the mode's panel lists (user story F-10).
@@ -547,8 +540,20 @@ public sealed partial class MainViewModel : ObservableObject
     public Task LoadProjectAsync(string folder) => BusyAsync("open", $"Opening {folder}...", async () =>
         Attach(await EditedMap.OpenProjectAsync(folder), $"Opened the project {folder}"));
 
-    public Task ImportMapFolderAsync(string folder) => BusyAsync("import", $"Importing {folder}...", async () =>
-        Attach(await EditedMap.ImportMapAsync(folder, Setup.Workspace?.Procedural), $"Imported {folder}; save it as a project to keep it"));
+    /// <summary>
+    /// Imports a map folder of the game; a map whose skybox has a look of its own then gets its sky cube map
+    /// made from it (<see cref="ShowOwnSkyAsync"/>).
+    /// </summary>
+    public async Task ImportMapFolderAsync(string folder)
+    {
+        string status = $"Imported {folder}; save it as a project to keep it";
+        await BusyAsync("import", $"Importing {folder}...", async () =>
+            Attach(await EditedMap.ImportMapAsync(folder, Setup.Workspace?.Procedural), status));
+        if (Map is EditedMap map)
+        {
+            await ShowOwnSkyAsync(map, status);
+        }
+    }
 
     /// <exception cref="OperationVetoedException">A handler of <see cref="EditorEvents.BeforeSave"/> stopped it.</exception>
     public async Task SaveAsync()

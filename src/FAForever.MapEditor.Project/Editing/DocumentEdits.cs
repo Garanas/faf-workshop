@@ -5,7 +5,7 @@ using FAForever.MapEditor.Project.Files.InMemory;
 namespace FAForever.MapEditor.Project.Editing
 {
     /// <summary>
-    /// Edits of a document that the user interface and plugins share, each a function from one
+    /// Edits of a document that the user interface and automation share, each a function from one
     /// version to the next for <see cref="EditSession.Edit"/> or <see cref="EditTransaction.Apply"/>.
     /// They name what they change (a prop, decal or marker by its id, a unit, area or army by its
     /// name), never a position in a list.

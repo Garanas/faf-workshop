@@ -95,7 +95,7 @@ and so keeps those choices: refresh on `MapChanged`, forget on `AnotherMap`.
     there is one, goes in the environment as `MEDIATR_LICENSE_KEY`, never in the repository.
   - `Commands/Menus.cs` is the menu bar: each menu's command ids in order, separators, the modes'
     submenus (the mode, its commands, its tools). A request says what a command is, the layout
-    where it shows. A command in no menu is for automation and plugins, and the palette leaves
+    where it shows. A command in no menu is for automation, and the palette leaves
     it out: its control is on a page or panel (`workspace.setUp`, `workspace.convert`,
     `file.enableVersionControl`, `diagnostics.set`, `assets.showFile`, `paint.chooseMask`, `presets.apply`,
     `presets.delete`, `view.walkability`, `problems.show`, `markers.showKind`, `markers.select`, `markers.clear`, `markers.set`,
@@ -113,11 +113,11 @@ and so keeps those choices: refresh on `MapChanged`, forget on `AnotherMap`.
     only (span `window.commands`). The core raises it wherever what `Needs` asks for changes:
     `Refresh` (a map opened, busy, a step done or undone, the workspace ready), `StartStroke` and
     `EndStroke`. A new kind of `Needs` raises it where its answer changes.
-  - Run without a person (automation, Lua plugins: `RunAsync(id, arguments, interactive: false)`),
+  - Run without a person (automation: `RunAsync(id, arguments, interactive: false)`),
     a command asks nothing: `DialogGuard` refuses the question with what argument to give. The
     menus, shortcuts, palette and buttons run `MainViewModel.RunAsync(id)` (`RunCommand` in XAML),
-    which shows what went wrong in the status line. A command made at run time (a plugin's)
-    is taken away with `Unregister`; one in the menu bar cannot be.
+    which shows what went wrong in the status line. The registry holds the commands the
+    assembly declares, found once at start.
   - **One undo step**: a request with `[UndoStep]` runs inside a transaction named after the
     command (`UndoStepBehavior`, the pipeline), kept when the handler returns and thrown away when
     it fails; the handler edits through `CurrentEdit.Transaction`. Transactions do not nest: such a
@@ -225,7 +225,7 @@ and so keeps those choices: refresh on `MapChanged`, forget on `AnotherMap`.
   the commands' gestures run before the focused control sees the key, except a text field's own
   keys (`MainWindow.IsTextKey`: every key without control or alt but the function keys, and with
   control A, C, X, V, Z, Y, the arrows, Home, End, Back, Delete), and none while a question, the
-  palette or the picker shows. **Pages** (diagnostics, plugins, version control, report a problem,
+  palette or the picker shows. **Pages** (diagnostics, version control, report a problem,
   new map, keyboard shortcuts, workspace settings: `MainViewModel.OpenPageName`, `ClosePage`) take the keyboard when they open, give it
   back to the views when they close, take no shortcut and no tool key, and Escape closes them
   (after a combo box's list). Enter in a one-line text field gives its text to its binding as losing
@@ -891,8 +891,7 @@ Four small parts that later features build on:
   (`VetoableEventArgs.Veto`): the operation then throws `OperationVetoedException` before it
   writes anything, and a command shows the reasons in the status line. `MainViewModel` raises
   them from its operations, on the window's thread; a handler that throws is logged (`Editor`)
-  and stops neither the operation nor the other handlers. Lua plugins (F-15) listen through
-  the same part (section "Lua plugins").
+  and stops neither the operation nor the other handlers.
 - **Presets** (user stories F-10, T-2, `model.Presets`, `ViewModels/PresetsViewModel`; selection presets
   and stamps in the section "Content to use again"): the
   workspace's `presets/<kind>/*.json`, the kinds plural folders (the library's `PresetLibrary` and
@@ -1097,7 +1096,7 @@ maths the library's (`Generation/Walkability`, `TerrainImages`, `Checks/`; its g
   dialog?}`, Generate, Preview page; `MainViewModel.PreviewPage.cs`): the library's `PreviewPageFiles.Write`
   with the workspace's textures and `Assets.Catalog`, on a pool thread (span `model.preview-page`, operation
   `previewPage`), into the folder, and before it the pictures of the chosen snapshots (below). A person's run
-  (menu, palette) opens the dialog; a run by automation or a plugin names the folder (else the folder used
+  (menu, palette) opens the dialog; a run by automation names the folder (else the folder used
   last, `PreviewPageFolder`: this session's, else the map's remembered one) and generates at once with the
   map's remembered choices and what the arguments override (`snapshots` ids separated by commas or as a JSON list `[1,2]`, `""` or `[]` for none;
   `include` as `view.render`'s; `background` `sky` or `transparent`; `maxSize` 2048, 4096, 8192 or 16384);
@@ -1123,7 +1122,7 @@ maths the library's (`Generation/Walkability`, `TerrainImages`, `Checks/`; its g
   `MainViewModel.ShowsRenderProgress`, `RenderProgressText`, `RenderFraction`): over the 3D view while a render
   or a page's pictures run: the snapshot, the tile or phase, a bar, Cancel (which has the keyboard). It also
   shows for a plain `view.render`.
-- **Ctrl+F12** (`view.renderNow {size?, path?}`, View, Render the 3D view...; F12 is the Plugins mode's): renders
+- **Ctrl+F12** (`view.renderNow {size?, path?}`, View, Render the 3D view...): renders
   the 3D camera as it is (field of view 60, the view's shape, everything drawn, the map's sky). A person gets a
   question for the long side first (any size from 1 to 16384, the last one given in the session at first, `LastRenderNowSize`, 4096 at the start), then a save dialog named `<map> <date time>` and
   the folder the last one used; automation names `path`. Same progress.
@@ -1140,7 +1139,10 @@ maths the library's (`Generation/Walkability`, `TerrainImages`, `Checks/`; its g
   line selects the problem's things (`problems.show {index, frame: false}`), a double click or
   Enter runs `problems.show {index}` (`MainViewModel.ShowProblem`): it selects them, the top view
   centres on the place at 4 pixels an ogrid and the 3D camera focuses on it (30 ogrids around); a problem with `Related` things (the second structure of an
-  overlap) selects them too. `plugins.check` runs the checks now and shows the tab.
+  overlap) selects them too. `problems.check` (View menu, after Problems; the Check again button) runs
+  the checks now and shows the tab. The check `uneven-reclaim` (library, `ReclaimChecks`) warns for an
+  army whose nearest reclaim is far from the average; the command `props.reclaimPerArmy` (Props menu)
+  answers the totals per army.
 
 ## Renders up to 16K
 
@@ -1406,6 +1408,13 @@ every other part).
   three when none is given; the water's cube map is no input, so using it keeps the cube current), and
   `lighting.importSkybox {path?}` (Lighting menu: a skybox preset of the FAF map editor, JSON, into the map's
   sky). `state.skyCube`. Tests: `SkyCubeTest`.
+- **An imported map's own sky** (`MainViewModel.ShowOwnSkyAsync`, after `ImportMapFolderAsync`): a map whose
+  skybox has a look of its own (the library's `Skyboxes.HasOwnLook`: sky objects, or a horizon, zenith or cirrus
+  colour other than the game's default dome) while its sky names one of the game's cube maps
+  (`MainViewModel.HidesOwnSky`; Distortion, `distortion.v0018`, has planets over `skycube_evergreen01a`) gets the
+  sky cube map generated from it right after the import and chosen for the sky alone (the units' and the water's
+  stay), one step of undo (`Use the sky cube map for the sky`) that puts the game's cube map back; the status line
+  says so after the import's text. Opening a project changes nothing.
 
 ## Selection: picking things on the map and changing them
 
@@ -1510,7 +1519,7 @@ distance, a yaw and pitch, a field of view and a frame. The App makes it a thing
 - **Selection**: `ObjectKind.Snapshot` (`snapshot:<id>`). Move, rotate (about the pivot or the group's
   centre; the yaw turns the other way, since the yaw counts counterclockwise), place, heading, delete,
   copy and paste all go through `ObjectEdits`. Snapshots have no symmetry partner and are not in
-  selection presets. Only the generic select tools take them (Map mode's Select and the Plugins mode),
+  selection presets. Only the generic select tool takes them (the Map mode's Select),
   so the Markers, Props, Decals and Units tools never pick a camera by accident.
 - **Overlay** `snapshots` (on by default): `MainViewModel.ShowSnapshots` shows, picks and isolates them.
 - **Top view** (`HeightmapView.Snapshots.cs`): a camera symbol at the eye's place on the ground (constant
@@ -1777,7 +1786,7 @@ change, span `model.armies`), the place tool and the commands.
   `UnitPlaceTool.PointerMoved`: a status set while drawing throws, Avalonia forbids invalidating
   in the render pass) and for a drag in the planning status. Wrecks and mobile units are never
   red; presets are not checked. `state.units.place` has `blocked`, `blockedCount` and `why`;
-  `plugins.check` and `state.problems.items` give a problem's `related` things; choosing an
+  `problems.check` and `state.problems.items` give a problem's `related` things; choosing an
   overlap in Problems selects both units. Tests: `PlacementChecksTest`, `AutomationTest`.
 - **The tree** (`UnitGroupsSection`, a `TreeView` of `GroupNode`s with their units counted
   with the groups in them; expanded nodes stay expanded when it is made again) is the Units panel's
@@ -2135,7 +2144,7 @@ inspector says so.
   The mouse draws as with any tool in both views (`mouse view=3d x=.. y=.. action=down|move|up` for the 3D view)
   (`mouse view=top x=.. y=.. action=down|move|up`, `modifiers=Shift` or `Alt`; digits are `D1` to `D6`).
 - Symbols, labels and selecting (N-4) and the projected images (N-2) have their own sections below.
-- **F10** is the Sketch mode's key like F1 to F9 and F11, F12 are the other modes'. Windows takes F10 for
+- **F10** is the Sketch mode's key like F1 to F9 and F11 are the other modes'. Windows takes F10 for
   the menu bar of a window; the window's shortcut handler runs first and marks the key handled (and
   Avalonia then answers the message itself), which `key key=F10` shows choosing the mode. A real press
   of F10 on Windows was not tried (automation never uses the real keyboard): when it turns out to open the
@@ -2882,138 +2891,6 @@ User story T-9 (wave 9A); the library does the work (its guide, "Draft and final
 - Tests: `DraftAndFinalTest` (the commands), `DraftAndFinalWindowTest` (the shortcut and buttons with
   the top and 3D views' height under the mouse and the top view's picture, headless).
 
-## Lua plugins
-
-User stories F-15 and the Lua part of F-1, F-13 and F-14 (`ViewModels/PluginsViewModel` as
-`model.Plugins`, `Plugins/`, the Plugins mode in `ViewModels/PluginsMode.cs`,
-`PluginsViewModel.Parts.cs` and `Views/PluginPanels/`, `Commands/Plugins/ManagePlugins.cs`). The runtime
-is [Lua-CSharp](https://github.com/nuskey8/Lua-CSharp) (`LuaCSharp`, Lua 5.2 in C#, MIT): pure
-managed code, its calls cancellable in the middle of a loop.
-
-- **Where they live**: a folder each in the workspace's `plugins/` with its `plugin.lua` and an
-  optional `plugin.json` (`name`, `version`, `description`; the folder's name otherwise; `category`
-  and `kind`, below). The
-  folder's name is the plugin's id (letters, digits, dashes, underscores). They are loaded when the
-  workspace is ready (`Events.WorkspaceOpened`) and a plugin is read again when a file of its folder
-  changes (`ProjectWatcher`); `plugins.reload` reads them all. The first time a workspace opens,
-  the examples (`Plugins/Examples`, embedded) are written into its `plugins/`; `.examples` names
-  the ones written, so one the user deletes stays deleted.
-- **Loading** runs `plugin.lua` once, in a Lua state of its own (one per plugin, made again on each
-  load); at its top level it registers what it has. A script that fails registers nothing.
-  Then its commands go into the registry (`EditorCommand.Owner` is the plugin, `Menu` the Plugins
-  menu: `Menus.WithPlugins` puts them at its end, by title; the window makes the menus again on
-  `CommandRegistry.CommandsChanged`), its checks into `Problems.Checks`, its fields into a panel on
-  the inspector (a `SettingGroup` of `Setting`s that run `plugins.setField`).
-- **On or off** per plugin (`plugins.enable {plugin, on?}`, the inspector's check box), remembered in
-  the user's settings (`UserSettingsDto.Plugins`: the folders turned off, and the fields' values per
-  plugin); off, its commands and checks are gone.
-- **A run of a plugin's command** (`plugin.<folder>.<id>`, needs a map and no stroke) is one step of
-  undo named `<plugin's name>: <command's title>` (`Plugins/PluginRun`): a group of the session
-  (`EditSession.BeginGroup`, the library's `EditGroup`) holds the plugin's own edits, collected in
-  one transaction, and the steps of the commands it runs (the transaction ends before each, so the
-  command reads them). It is committed when the function returns and thrown away whole when it
-  fails or runs out of time: a failing plugin changes nothing. Undo waits until the group ends.
-  The function's first result is the command's result (JSON). Span `plugins.run`.
-- **Safety**: the Lua has the base, string, table, math, bit32 and coroutine libraries, without
-  `dofile` and `loadfile`, and no `io`, `os`, `debug` or `package`; `require` and `plugin.read`
-  read only files of the plugin's own folder. A call has a time limit (`RunLimit`, 10 s, for a
-  command, without the time of the commands it runs; `CallLimit`, 2 s, for loading, a check or an
-  event): the script is cancelled where it is, and its error says so. Lua runs on the window's
-  thread; an error is logged (`Plugins`), shown in the status line for a command, and listed under
-  the plugin in the Plugins mode (the last five), and never stops the editor. Memory is not limited.
-- **Checks and events only read**: a check (span `plugins.check`) and a handler of an event (span
-  `plugins.event`) get the map but no edits, no `editor.run` and nothing that waits. A plugin whose
-  command is running (waiting for a command it runs) skips its checks and events meanwhile, since a
-  Lua state runs one thing at a time. The steps inside a plugin's run raise no `changed` for the
-  plugins; the run raises one when it ends. A plugin cannot run a plugin's command.
-- **The Plugins mode** (wave 14C; `PluginsMode` beside `ProceduralSections.cs`, F12, the rail's
-  bottom group after Procedural; `plugins.manage {plugin?}` chooses it, and that plugin's entry): the
-  panel lists, the inspector edits. The panel (`Views/PluginPanels/PluginsList`, `PluginsListSection`)
-  has Show the folder and Reload at its top, then `PluginsViewModel.Parts`: a fixed first entry
-  `plugins.overview` ("All plugins" under Workspace: the folder, the summary, how `plugin.json` names
-  a plugin) and an entry `plugins.plugin.<folder>` per plugin under its heading, with its kind as a
-  tag (`Border.badge.pluginkind`) and its state as the detail (`1 error`, `off`, `on · 1 warning`,
-  `on · 1 tool`, the first of tools, checks and commands). The heading (`PluginsViewModel.HeadingOf`,
-  `LuaPlugin.ListedUnder`) is `plugin.json`'s `category` (free text), else the title of the mode its
-  first tool joins (remembered by folder in the user's settings, `PluginSettingsDto.ToolModes`, so a
-  plugin turned off keeps its heading also after a restart, when its script does not run), else
-  Other; headings alphabetical, Other last. `kind` is one of `PluginKinds.All` (brush, check,
-  command, generator, export, other); left out it reads as other, and one the editor does not know
-  reads as other with a warning (`LuaPlugin.Warnings`: the entry says `on · 1 warning`, the inspector
-  has a Warnings group, the summary counts plugins `with warnings`; never an error). The list follows every load, reload, failure and on or off (`SyncParts` from
-  `Changed`, span `plugins.list`): two passes of `PanelParts.SyncGroup`, first taking out what left
-  each heading, then each heading in order after the one before it, so a plugin added, removed,
-  renamed or moved to another category is in step and the chosen entry stays chosen; an entry's
-  content (`PluginPart`) is given the plugin read again (`ReloadAll` makes new `LuaPlugin`s). The
-  inspector (`PluginDetailsSection`, `Views/PluginPanels/PluginPartView` through `PanelPartView`):
-  the on check box (`<name> on`) and the kind, description, version, heading, folder, its errors
-  (None without), a button per command, its fields (`SettingList`) and what it registered
-  (`LuaPlugin.Facts`: each command, each tool with its mode, each check, the fields, the events).
-  The mode's own tool is Select (`plugins.select`, every kind of thing), for what a plugin's
-  command acts on; a plugin's tool with `mode = "plugins"` joins it. A mode whose only tool is
-  Select shows no TOOLS group (`MainViewModel.ShowsToolTiles`): Select stays the active tool, so the
-  views select with it all the same, and the group shows once a plugin adds a tool. `state.plugins` has the folder,
-  `open` (the mode shows), the summary, `chosen` (the plugin's folder, or null) and each plugin (on,
-  loaded, running, category, kind, errors, warnings, commands, checks, tools, events, fields' values);
-  `state.panelParts.plugins` the list. Tests: `PluginsModeTest`, `PluginsWindowTest`.
-- **Performance**: a check runs a moment after every step, so it must be cheap; one that reads many
-  things keeps its result while `map.revision(part)` stays the same (the example's check: 60 ms to
-  count Archsimkats Valley's 8304 props, nothing when they did not change).
-- **Tools** (`plugin.tool{...}`; `Tools/PluginTool`, `ViewModels/PluginsViewModel.Tools`,
-  `MainViewModel.PluginTools`): a plugin's tool joins a mode's tools after its own
-  (`ModeItem.PluginTools`), with a command `tool.plugin.<folder>.<id>` in the Plugins menu, the
-  palette and automation (`tool id=plugin.<folder>.<id>`); turned off or read again, it leaves the
-  mode (its mode's first tool takes its place while it was active). The left mouse calls its
-  `press(x, z, keys)`, `drag(x, z, keys)` and `release(x, z)` (places in ogrids; `keys`: `shift`,
-  `control`, `alt`, and `picked`, the reference the 3D view picked). From press to release is one
-  stroke (`MainViewModel.StartStroke`, `PluginRun` over it): the handlers edit with the same
-  `map.*` calls as a command, the views show the edits while the mouse is down, and the stroke is
-  one step of undo named `<plugin's name>: <tool's title>` when it is let go (none when nothing
-  changed). Each call has `CallLimit` (2 s) and may not wait; `editor.run` reaches only commands
-  that work during a stroke (those with `[UndoStep]` refuse). A call that fails or runs out of time
-  throws the whole stroke away (the map shows as it was at once), says so in the status line and
-  on the page, and the rest of that stroke does nothing. **With the symmetry** mirroring edits the
-  handlers are called once per image of the place, the mouse's first, each with `keys.image` (1
-  for the mouse's), `keys.images`, `keys.mirrored` and `keys.turn` (degrees), so whatever they edit
-  is mirrored as a built-in brush's dabs are (a handler that keeps state per stroke keeps it per
-  `keys.image`, as the plateau example does); `plugin.tool{ symmetry = false }` gets the mouse's
-  place only, for a tool that mirrors itself. A **command**'s `map.addProp` adds the prop's images
-  too while the symmetry mirrors edits (`mirror = false` leaves them out); its other edits
-  (`setHeight`, `paintMask`, moves) are its own, and `map.images(x, z)` gives the places to repeat
-  them at. Its options row (`ToolOptions.axaml`, `tools:PluginTool`) shows the
-  plugin's fields the tool names, set as in the inspector, each a setting of the row of its own
-  (`Controls/ToolRowItems`), so only those that do not fit go behind More; `radius` (a number, or
-  a number field's key) is the circle the views draw, and a radius field takes the brush keys
-  (`[`, `]`, control and the wheel) within its limits. `state.plugins.items[].tools` lists them. Span `plugins.tool`. The
-  example `plateau-brush` (Terrain mode) flattens what it is dragged over to the height where it
-  was pressed.
-
-The Lua API (`Plugins/PluginApi.cs`; places in ogrids, heights in game units, headings in degrees,
-things named by reference as in automation: `prop:5`, `marker:3`, `unit:UNIT_1`, `decal:2`, `area:AREA_1`):
-
-| Call | What it does |
-|---|---|
-| `plugin.command{ id, title, description?, run = function(args) ... end }` | A command `plugin.<folder>.<id>`; `args` is the table of its arguments (automation's, or empty). Returns its id. Only at the top level of `plugin.lua`, as the next two. |
-| `plugin.check{ id, title, run = function() return problems end }` | A check of the Problems tab; a problem is a text (a warning) or `{ message, severity = "error"/"warning"/"info", thing = ref?, x?, z? }`. |
-| `plugin.field{ key, label, type = "number"/"text"/"bool"/"choice", default?, min?, max?, choices?, help? }` | A field of the plugin's panel; a number with `min` and `max` has a slider. |
-| `plugin.tool{ id, title, mode = "terrain", description?, radius? (number or a field's key), fields? = { key or field table, ... }, press = function(x, z, keys) end, drag?, release? }` | A tool `plugin.<folder>.<id>` of a mode (`map`, `terrain`, `paint`, `water`, `lighting`, `decals`, `props`, `units`, `markers`, ...); its options row shows the fields named (a table is a new field, as `plugin.field` takes); a stroke is one step of undo. Returns its id. |
-| `editor.on(event, function(...) end)` | `mapOpened`, `mapSaved`, `mapExported (folder)`, `changed (description, reason)`, `beforeSave (folder)`, `beforeExport (folder)`; a `before...` handler that returns a text stops the save or export with it as the reason. |
-| `plugin.value(key)`, `plugin.read(file)`, `require(name)`, `plugin.id`, `plugin.name` | A field's value; a text file of the plugin's folder; `name.lua` of its folder (dots are folders), run once. |
-| `editor.log(...)`, `editor.warn(...)`, `editor.error(...)`, `print(...)`, `editor.status(text)` | The Console (category `Plugins`), the status line. |
-| `editor.run(id, args?)` | Runs any command of the registry without a person and answers its result as a table (commands only); an error when it does not run. |
-| `editor.selection()`, `editor.select(refs)` | The selected references; selecting (commands only). |
-| `editor.assets{ kind?, search?, limit? }` | The workspace's assets: `{ key, path, name, kind, category, reclaimMass, reclaimEnergy }`, and a unit's `massCost` and `energyCost`. |
-| `map.name()`, `map.size()`, `map.height(x, z)`, `map.slope(x, z)`, `map.water()` | Name; width and height; the height between samples; the slope in degrees; the water's elevation or nil. |
-| `map.markers(kind?)`, `map.props()`, `map.units()`, `map.decals()`, `map.areas()`, `map.armies()`, `map.get(ref)` | Plain tables: `ref`, `x`, `y`, `z`, `heading` and what the thing is (a marker's `kind`: spawn, mass, hydrocarbon, path, ai, weather). |
-| `map.masks()`, `map.mask(name, x, z)`, `map.reclaim(blueprint)`, `map.revision(part?)` | The masks' names; a mask's value 0 to 1; a prop's mass and energy; a number that stays while a part (`map`, `props`, `markers`, `units`, `decals`, `heights`, `masks`) is the same. |
-| `map.addProp{ blueprint, x, z, heading?, scale?, mirror? }` | Adds a prop standing on the terrain (by its kind, as the place tool does), in a command with its images while the symmetry mirrors edits (`mirror = false`: alone); answers its reference. Edits are for commands only. |
-| `map.images(x, z)` | The place and its images in the other parts of the map while the symmetry mirrors edits (else the place alone): `{ x, z, mirrored, turn }`, the place first. |
-| `map.move(refs, dx, dz)`, `map.place(refs, x, z)`, `map.rotate(refs, degrees)`, `map.remove(refs)` | `ObjectEdits` on one reference or a list. |
-| `map.setHeight(x0, z0, x1, z1, height or function(x, z, height) return height end)` | Sets the samples of a rectangle (into the sculpting layer while the map has height layers); a function returning nil leaves a sample. |
-| `map.paintMask(name, x, z, radius, value)` | Sets a mask's pixels within a circle to a value 0 to 1; answers how many. |
-
-Anything else the editor does is a command: `editor.run("markers.place", { kind = "mass", x = 10, z = 20 })`.
-
 ## Content to use again: presets, stamps, templates, stars, the tree, walkability, adaptive maps
 
 User stories F-10, T-2, M-2, U-3, F-9, T-7 and R-5. The core's side is `ViewModels/MainViewModel.Content.cs`
@@ -3101,7 +2978,7 @@ Wave 8's shell (user stories F-1, F-5, F-7, F-8, F-10, K-1, L-1, P-2, W-1, W-2).
   Markers (kinds, layers of path nodes, chains and the adaptive map listed, the chosen one in the
   inspector; section "Markers"), Decals (groups listed, the selection in the inspector), Water and
   Lighting (below), Map (below), Procedural (the generated results listed, section "The Procedural
-  mode") and Plugins (the plugins listed by category, section "Lua plugins") follow it; the Props
+  mode") follow it; the Props
   panel's Placing is still edited in the panel, for a later wave to move.
 - **Who has the inspector: what was chosen last** of three (`MainViewModel.InspectorOwner`, an
   `InspectorOwner`: `Tile`, `Selection`, `Part`; `state.inspector` has `owner`, what it `shows`
@@ -3157,10 +3034,10 @@ Wave 8's shell (user stories F-1, F-5, F-7, F-8, F-10, K-1, L-1, P-2, W-1, W-2).
   is raised only when another entry is chosen). `view.inspectPart {part}` (in no menu) chooses an entry and its mode;
   `state.panelParts` has each list's chosen entry, its content's type and every entry's detail.
 - **One look for entries** (wave 16B): every list mode (Map, Markers, Units, Water, Lighting,
-  Procedural, Plugins, the map-wide decals) draws an entry alike: a `Button.partentry` (at least
+  Procedural, the map-wide decals) draws an entry alike: a `Button.partentry` (at least
   `PartEntryHeight`, `partwithpreview` at least `PartEntryPreviewHeight`), a picture or swatch at its
   left, its text a `Controls/PartEntryText` (`Title`, `Detail`, `IsWarning` for a result out of date)
-  and a tag at its right (a plugin's kind). `PartEntryText` puts the detail beside the title when both
+  and a tag at its right. `PartEntryText` puts the detail beside the title when both
   fit, else under it, wrapping; the title is never cut short by its detail. The entries of one list
   (the nearest `ItemsControl`: a heading's entries, a level of the Units tree) go alike
   (`PartEntryScope`): one that does not fit puts every detail of the list under its title
@@ -3218,26 +3095,26 @@ Wave 8's shell (user stories F-1, F-5, F-7, F-8, F-10, K-1, L-1, P-2, W-1, W-2).
   `MapWideSlotViewModel`, its detail the slot's source).
   Presets below: lighting presets, and sky presets while the sky or the skybox is chosen (`ForParts`).
 - **The rail** (`Views/ModeRail`): the modes of groups 0 and 1 at the top (`RailModes`), the bottom
-  group (`EditorModes.BottomGroup`, `BottomRailModes`: Procedural and Plugins, F12) at the bottom
+  group (`EditorModes.BottomGroup`, `BottomRailModes`: Procedural alone) at the bottom
   below a divider. Masks (Shift+F3, after Paint, which it took the masks from; filled in by
   wave 9B, section "Stacks of coverage") and Procedural (F11, group `BottomGroup`; its
   sections are the generated results). F1 to F9 stay as they were. A mode's tool tip names its shortcut.
 - **Keyboard shortcuts** (`help.shortcuts {query?}`, Shift+F1, Help menu; `Views/ShortcutsPage`): every
-  command with a gesture from the registry (so a plugin's shows) by menu, the keys the tools take
+  command with a gesture from the registry by menu, the keys the tools take
   (`ShortcutsViewModel.ToolKeys`) and the mouse in each view (`Mouse`), each line its keys (`[` and
   `]` as themselves, `D1` as `1`: `KeysOf`), what and where; the search keeps the lines holding
   every word. A new tool key or mouse gesture gets a line in those lists. `state.shortcuts`.
 - **Folders** (Help, Folders): the workspace (`help.workspaceFolder`), projects
   (`help.projectsFolder`), the open project (`help.projectFolder`, needs a project), presets
-  (`help.presetsFolder`), brushes (`assets.brushesFolder`), plugins (`plugins.showFolder`), converted
+  (`help.presetsFolder`), brushes (`assets.brushesFolder`), converted
   assets (`help.assetsFolder`), the game's (`help.gameFolder`), FAF's data (`help.fafDataFolder`), the
   export folder (`help.exportFolder`: the vault's `maps`) and the logs (`help.diagnosticsFolder`).
   Each answers its path; a workspace folder is made when missing, the others refuse when absent.
 - **Workspace settings** (`file.workspaceSettings {gameFolder?, fafDataFolder?, vaultFolder?}`, File
   menu; `Views/WorkspaceSettingsPage`): without arguments the page (the three folders with Browse,
   Save and Revert; the converted assets' format, editor, date, counts and whether they are current,
-  checked on a pool thread; Convert again, `workspace.convert`; links to the plugins and diagnostics
-  pages); with folders it writes them into `workspace.json` (`WorkspaceSetupViewModel.ChangeFolders`,
+  checked on a pool thread; Convert again, `workspace.convert`; link to the diagnostics
+  page); with folders it writes them into `workspace.json` (`WorkspaceSetupViewModel.ChangeFolders`,
   checked as the setup checks them) and keeps the assets: other archives make them out of date, and
   the page says so. `state.workspaceSettings`. Never press Convert again in a scratch workspace whose
   `assets` is a link to another's.
@@ -3292,13 +3169,13 @@ step points at and explains it on a card. Code: `Tours/` (the format, the catalo
   the map by `ref` or `x` and `z` (as `view-point`), or nothing: the card stands in the middle. An action is
   `{"run": "<command id>", ...its arguments}`; a command with an argument called `id` or `run` takes them in
   `args`. Write tour text as the UI text: English, plain, short sentences, the names the window shows.
-- **The snapshots tour** (`snapshots.tour.json`, order 17: View, New snapshot, a snapshot in the top view, the inspector
+- **The snapshots tour** (`snapshots.tour.json`, order 65: View, New snapshot, a snapshot in the top view, the inspector
   with Look through, the Snapshots chip, Generate, and the Preview page dialog's snapshot list and Generate button) starts in the
   Map mode's Select tool with one snapshot made (its `start`). It relies on the labels `View` and `Generate` (menu
   items), `Top view`, `Look through the snapshot`, `Show Snapshots`, `Snapshots to picture` and `Generate preview page`, and
   opens the dialog from the step's `before` (`generate.previewPage {dialog: true}`); ending a tour closes the dialog.
 - **The catalogue** (`TourCatalog`, `EditorTours`): the editor's own tours are embedded (`Tours/*.tour.json`) and
-  written into the workspace's `tours/` when it opens, as the example plugins are into `plugins/`: `.examples`
+  written into the workspace's `tours/` when it opens: `.examples`
   names those written, so a deleted one stays deleted; a copy equal to an earlier shipped version
   (`EditorTours.Earlier`, hashes of the file's text with line feeds) is brought up to date, a changed copy is
   the person's. A tour that changes for a release adds its old hash there. Every `*.tour.json` of the folder
@@ -3307,8 +3184,7 @@ step points at and explains it on a card. Code: `Tours/` (the format, the catalo
   its error on the Tours page and in `state.tour.errors`, and logged (`Tours`), never a crash.
 - **Actions run without a person** (`Commands.TryRunAsync(..., interactive: false)`): they ask nothing, and
   `TourRefusals` lists what they never run: `file.*` (open, import, new, export, upload, push, commit, save),
-  `workspace.*`, `diagnostics.*`, `help.reportProblem`, the folders of Help, `help.tour*`, a plugin's own
-  commands and the plugins' reload, switch, fields and checks. The refusal is checked when the file is read and
+  `workspace.*`, `diagnostics.*`, `help.reportProblem`, the folders of Help, `help.tour*` and `problems.check`. The refusal is checked when the file is read and
   again when it runs. A tour about the export rings the button and explains it; the person presses it. A command
   that cannot run now says why on the card (`state.tour.problem`).
 - **What a step waits for** (`TourState`): `until.path` is a path of automation's state (`tab`, `mode`, `tool`,
@@ -3438,8 +3314,6 @@ step points at and explains it on a card. Code: `Tours/` (the format, the catalo
 - **The inspector** shows the active tool's parts (`PanelSection.ForTools`: the Paint mode's strata
   tool its stratum, the masks tool its rules, `MainViewModel.InspectorParts`) and the selection only
   in the modes of things (`InspectsSelection`).
-- **Example plugins**: an untouched copy of an earlier version (its SHA-256 in `ExamplePlugins.Earlier`)
-  is brought up to date; a file changed for a release adds its old hash there.
 - **Speed** (Archsimkats Valley): the inspector and the selection's size follow a stroke at most
   every `StrokeRefreshMilliseconds` (200), and fully when it ends; the 3D view draws nothing while
   hidden; the props and units are made again for the hover only when a thing of their kind is under
@@ -3600,7 +3474,7 @@ User story F-17. The editor keeps what a service keeps for Loki and Prometheus, 
 
 - **Logs**: every `ILogger` of the editor (`Microsoft.Extensions.Logging.Abstractions`; get one
   with `MainViewModel.Logger(category)`, categories `Commands`, `Files`, `Workspace`,
-  `Rendering`, `Performance`, `Automation`, `VersionControl`, `Assets`, `Editor`, `Vault`, `Plugins`). The Console of the dock shows them, with
+  `Rendering`, `Performance`, `Automation`, `VersionControl`, `Assets`, `Editor`, `Vault`). The Console of the dock shows them, with
   their level, newest last; its tab counts the warnings and errors, and it can show only those.
   Logged now: commands run and asked for while not built; opening, importing, saving, exporting
   with their duration, or why they failed; files read again; the workspace and the conversion of
@@ -3952,7 +3826,7 @@ last frame drawn.
   `path`. A path is keys joined by dots and numbers for a list's items; a key that holds dots (a
   span `3d.frame`) is found too, the longest key first: `perf path=spans.3d.frame.meanMs`.
   `faf-map editor state path=selection.count --port 5372`
-- **perf**: `spans: "plugins"` keeps the spans whose name holds the text; `save: <file>` writes the
+- **perf**: `spans: "assets"` keeps the spans whose name holds the text; `save: <file>` writes the
   snapshot (answers `saved`); `before: <file>` (and `after: <file>`, else now) answers `compare`:
   per span the change of its mean and total and both sides' count, mean, 95th percentile and total,
   the one whose mean grew most first (a span on one side only counts as zero on the other).
@@ -4066,7 +3940,7 @@ Cli and Map tests pass there. macOS is built (`osx-arm64`) but never started.
 - Snapshots are drawn on Windows; elsewhere the text is smoothed otherwise (0.9 % of the pixels on
   Ubuntu), so `SnapshotTest` allows 2 % there.
 - Paths: names a person types become file names Windows accepts on every system (`FileNames`);
-  files the game, a map, a project, a preset or a plugin names are found in any case (`FilePaths`,
+  files the game, a map, a project or a preset names are found in any case (`FilePaths`,
   the library's guide); the user's folders fall back to the home folder (`UserFolders`).
 
 To try it: publish `linux-x64` from Windows (`dotnet publish src/FAForever.MapEditor.App -c Release -r

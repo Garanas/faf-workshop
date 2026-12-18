@@ -96,6 +96,30 @@ namespace FAForever.MapEditor.Project.Editing
         }
 
         /// <summary>
+        /// Whether the map's skybox has a look of its own: sky objects, or a horizon, zenith or cirrus colour
+        /// that differs from <see cref="GameDefault"/>'s by more than a few hundredths. False for a map
+        /// without a skybox. The sky cube maps of the game show none of that, so a map with such a skybox
+        /// is shown with a sky cube map made from it.
+        /// </summary>
+        public static bool HasOwnLook(MapDocument document)
+        {
+            if (document.Sky.Skybox is not Skybox skybox)
+            {
+                return false;
+            }
+            if (!skybox.Planets.IsDefaultOrEmpty)
+            {
+                return true;
+            }
+            Skybox plain = GameDefault(document);
+            return Differs(skybox.HorizonColor, plain.HorizonColor)
+                || Differs(skybox.ZenithColor, plain.ZenithColor)
+                || Differs(skybox.CirrusColor, plain.CirrusColor);
+        }
+
+        private static bool Differs(Vector3 colour, Vector3 other) => Max(Vector3.Abs(colour - other)) > 0.03f;
+
+        /// <summary>
         /// The document with <see cref="GameDefault"/> as its skybox when it has none.
         /// </summary>
         public static MapDocument WithGameDefault(MapDocument document) =>

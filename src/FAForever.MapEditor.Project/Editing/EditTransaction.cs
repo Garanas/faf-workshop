@@ -4,7 +4,7 @@ namespace FAForever.MapEditor.Project.Editing
 {
     /// <summary>
     /// Changes that become one step of an <see cref="EditSession"/>'s history when committed, e.g. a
-    /// brush stroke from mouse down to mouse up, or a plugin run. Disposing it without
+    /// brush stroke from mouse down to mouse up. Disposing it without
     /// <see cref="Commit"/> throws the changes away.
     /// </summary>
     /// <remarks>

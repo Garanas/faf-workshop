@@ -42,8 +42,7 @@ public sealed class OperationVetoedException(string operation, IReadOnlyList<str
 }
 
 /// <summary>
-/// What happens in the editor, for C# (and later Lua plugins, user story F-15) to react to (user
-/// story F-13). <see cref="MainViewModel"/> raises them from its operations, on the user
+/// What happens in the editor, for C# to react to (user story F-13). <see cref="MainViewModel"/> raises them from its operations, on the user
 /// interface's thread. A handler that throws is logged and stops nothing but its own work.
 /// </summary>
 public sealed class EditorEvents(ILogger log)

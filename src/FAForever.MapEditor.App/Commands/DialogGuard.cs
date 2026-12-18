@@ -4,7 +4,7 @@ using FAForever.MapEditor.Project.Workspaces;
 namespace FAForever.MapEditor.App.Commands;
 
 /// <summary>
-/// The editor's questions, refused while a command runs for automation or a plugin: they give
+/// The editor's questions, refused while a command runs for automation: they give
 /// the command's arguments instead, and nobody is there to answer a dialog.
 /// </summary>
 public sealed class DialogGuard(IEditorDialogs dialogs) : IEditorDialogs

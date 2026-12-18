@@ -6,6 +6,8 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Headless" />
+    <!-- runs the adaptive map's script the export writes (AdaptiveScriptRunTest) -->
+    <PackageReference Include="LuaCSharp" />
   </ItemGroup>
 
   <ItemGroup>

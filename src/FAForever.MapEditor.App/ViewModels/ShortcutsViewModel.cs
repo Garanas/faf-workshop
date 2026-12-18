@@ -24,7 +24,7 @@ public sealed record ShortcutSection(string Title, IReadOnlyList<ShortcutItem> I
 
 /// <summary>
 /// The keyboard shortcuts page (Help, Keyboard shortcuts; user story F-1): every command's shortcut
-/// from the registry, so a plugin's or a changed one shows as it is; the keys the tools take in the
+/// from the registry, so a changed one shows as it is; the keys the tools take in the
 /// views; and the mouse in each view. A search narrows every part to the lines holding each word.
 /// </summary>
 public sealed partial class ShortcutsViewModel(CommandRegistry commands) : ObservableObject

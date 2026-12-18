@@ -496,7 +496,7 @@ namespace FAForever.MapEditor.Project
                 settings.Format = MagickFormat.Tga;
             }
             using MagickImage image = new MagickImage(picture, settings);
-            image.Alpha(AlphaOption.Set);
+            image.Alpha(AlphaAction.Set);
             using IPixelCollection<ushort> pixels = image.GetPixels();
             return new DecodedTexture((int)image.Width, (int)image.Height, pixels.ToByteArray(PixelMapping.RGBA)!);
         }

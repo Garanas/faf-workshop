@@ -255,7 +255,7 @@ public sealed class RenderSink : IDisposable
         using MagickImage image = new MagickImage(rgba, new PixelReadSettings((uint)width, (uint)height, StorageType.Char, PixelMapping.RGBA));
         if (!_alpha)
         {
-            image.Alpha(AlphaOption.Off);
+            image.Alpha(AlphaAction.Off);
         }
         image.Quality = WebPQuality;
         image.Write(path, MagickFormat.WebP);

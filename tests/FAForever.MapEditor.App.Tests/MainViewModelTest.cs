@@ -612,10 +612,10 @@ namespace FAForever.MapEditor.App.Tests
             StringAssert.Contains(model.Status, "Saving was stopped: ARMY_9 has no spawn", "a command shows why in the status line");
 
             model.Events.BeforeSave -= noSpawnCheck;
-            model.Events.MapSaved += _ => throw new InvalidOperationException("a broken plugin");
+            model.Events.MapSaved += _ => throw new InvalidOperationException("a broken handler");
             await model.SaveAsAsync(folder);
             Assert.AreEqual("saved", heard[^1], "a handler that fails stops neither the save nor the others");
-            Assert.IsTrue(model.Diagnostics.Console.Any(entry => entry.Message.Contains("a broken plugin", StringComparison.Ordinal)));
+            Assert.IsTrue(model.Diagnostics.Console.Any(entry => entry.Message.Contains("a broken handler", StringComparison.Ordinal)));
 
             model.Events.BeforeExport += (_, check) =>
             {

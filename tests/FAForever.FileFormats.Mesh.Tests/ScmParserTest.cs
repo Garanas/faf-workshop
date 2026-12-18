@@ -40,6 +40,48 @@ namespace FAForever.FileFormats.Mesh.Tests
         }
 
         [TestMethod]
+        [DataRow(Ual0101Lod0)]
+        [DataRow(Uel0401Lod1)]
+        [DataRow(Blender)]
+        [DataRow(Max)]
+        [DataRow(FafVrtx)]
+        public void ReadsSectionsThatCoverEveryByte(string path)
+        {
+            byte[] bytes = File.ReadAllBytes(path);
+            Scm scm = ScmParser.Parse(bytes);
+
+            IReadOnlyList<ScmSection> sections = ScmParser.ReadSections(bytes);
+
+            int position = 0;
+            foreach (ScmSection section in sections)
+            {
+                Assert.AreEqual(position, section.Offset, $"{section.Name} starts at {section.Offset}, after {position}");
+                position += section.Length;
+            }
+            Assert.AreEqual(bytes.Length, position);
+            Assert.AreEqual(0, sections[0].Offset);
+            Assert.AreEqual("header", sections[0].Name);
+            Assert.AreEqual(scm.Bones.Count, sections.Single(section => section.Name == "bones").Children.Count);
+            Assert.AreEqual(scm.Vertices.Count, sections.Single(section => section.Name == "vertices").Children.Count);
+            Assert.AreEqual(scm.Indices.Length * 2, sections.Single(section => section.Name == "indices").Length);
+            Assert.AreEqual(12, sections[0].Children.Count, "the header's twelve numbers");
+            CollectionAssert.AreEqual(
+                new[] { "position", "normal", "tangent", "binormal", "uv0", "uv1", "bone0", "bone1", "bone2", "bone3" },
+                sections.Single(section => section.Name == "vertices").Children[0].Children.Select(child => child.Name).ToList());
+            foreach (ScmSection bone in sections.Single(section => section.Name == "bones").Children)
+            {
+                Assert.IsFalse(bone.Children.Any(child => child.Name == "(not read)"), $"bone {bone.Name} has bytes without a name");
+                Assert.AreEqual(bone.Length, bone.Children.Sum(child => child.Length));
+            }
+            // The parser skips only what the engine skips: the padding before a section (the game's exporter
+            // aligns sections to 32 bytes and fills with 0xC5) and the section's four-letter name.
+            foreach (ScmSection skipped in sections.Where(section => section.Name == "(not read)"))
+            {
+                Assert.IsTrue(skipped.Length <= 32 + 4, $"{skipped.Length} bytes at {skipped.Offset} are not read");
+            }
+        }
+
+        [TestMethod]
         public void ReadsTheBonesAndNotesOfAGameMesh()
         {
             Scm scm = ScmParser.Parse(File.ReadAllBytes(Ual0101Lod0));

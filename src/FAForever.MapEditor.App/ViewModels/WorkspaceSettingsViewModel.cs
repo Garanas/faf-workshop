@@ -11,8 +11,8 @@ namespace FAForever.MapEditor.App.ViewModels;
 /// File, Workspace settings (user story F-5): a page over the window that edits where the workspace
 /// finds the game, FAF's data and the vault maps are exported to (<c>workspace.json</c>), and shows
 /// the converted assets (their format, when they were converted, whether they are current) with
-/// Convert again, and the Procedural defaults for new and imported maps; it links to the plugins and
-/// diagnostics pages. The page saves one way: the folders and the defaults are changed on the page
+/// Convert again, and the Procedural defaults for new and imported maps; it links to the
+/// diagnostics page. The page saves one way: the folders and the defaults are changed on the page
 /// and written together by its Save (Revert puts both back).
 /// </summary>
 /// <param name="setup">The workspace and its conversion.</param>
@@ -288,13 +288,6 @@ public sealed partial class WorkspaceSettingsViewModel(WorkspaceSetupViewModel s
     {
         IsOpen = false;
         await run("workspace.convert", []);
-    }
-
-    [RelayCommand]
-    private Task OpenPlugins()
-    {
-        IsOpen = false;
-        return run("plugins.manage", []);
     }
 
     [RelayCommand]

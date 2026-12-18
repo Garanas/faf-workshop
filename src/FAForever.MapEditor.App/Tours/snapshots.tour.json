@@ -2,7 +2,7 @@
   "id": "snapshots",
   "title": "Snapshots and the preview page",
   "summary": "Keep cameras on the map, look through them and make a page with a picture from each.",
-  "order": 17,
+  "order": 65,
   "needs": ["Map"],
   "start": [{ "run": "map.mode" }, { "run": "tool.map.select" }, { "run": "snapshot.add" }, { "run": "view.top" }],
   "steps": [

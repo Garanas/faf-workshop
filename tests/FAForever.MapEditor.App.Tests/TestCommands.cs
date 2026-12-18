@@ -17,7 +17,7 @@ namespace FAForever.MapEditor.App.Tests
 
         /// <summary>
         /// Registers a command not built yet (<see cref="IncompleteAttribute"/>, user story F-1) at the
-        /// end of the Plugins menu, as a plugin's command lies there, and has the menus made again.
+        /// Help menu's title.
         /// </summary>
         public static EditorCommand RegisterNotBuilt(MainViewModel model)
         {
@@ -26,14 +26,10 @@ namespace FAForever.MapEditor.App.Tests
                 Id = NotBuiltId,
                 Title = NotBuiltTitle,
                 Story = "F-1",
-                Owner = "tests",
                 Incomplete = new IncompleteAttribute("F-1", NotBuiltMissing),
             };
             model.Commands.Register(command);
-            // into the Plugins menu, then registered again so the window makes its menus with it there
-            model.Commands.Arrange([new MenuLayout(Menus.PluginsMenu, [NotBuiltId])]);
-            model.Commands.Unregister(NotBuiltId);
-            model.Commands.Register(command);
+            model.Commands.Arrange([new MenuLayout("Help", [NotBuiltId])]);
             return command;
         }
     }

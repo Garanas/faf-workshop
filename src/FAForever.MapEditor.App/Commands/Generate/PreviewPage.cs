@@ -12,7 +12,7 @@ namespace FAForever.MapEditor.App.Commands;
 /// <c>assets/views</c>, sized up to the largest size chosen (the print file). The map itself does not change.
 /// <para>
 /// A person gets the dialog (folder, snapshots, what is drawn, background, largest size, remembered in the
-/// map). Automation and plugins name the folder (<paramref name="Folder"/>, else the folder used last) and
+/// map). Automation names the folder (<paramref name="Folder"/>, else the folder used last) and
 /// any choice they give, and the page is generated at once with the map's remembered choices for the rest;
 /// <paramref name="Dialog"/> opens the dialog for them too.
 /// </para>

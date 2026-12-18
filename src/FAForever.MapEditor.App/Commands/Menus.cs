@@ -10,16 +10,11 @@ public sealed record MenuLayout(string Title, IReadOnlyList<object> Items);
 
 /// <summary>
 /// Where the commands show: the menu bar, each menu with its commands in order. A request says
-/// what a command is; this says where it is. A command in no menu is for automation and plugins.
+/// what a command is; this says where it is. A command in no menu is for automation.
 /// </summary>
 public static class Menus
 {
     public const string Separator = "-";
-
-    /// <summary>
-    /// The menu of the plugins' commands (user story F-15), after the editor's own.
-    /// </summary>
-    public const string PluginsMenu = "Plugins";
 
     public static IReadOnlyList<MenuLayout> Bar { get; } =
     [
@@ -44,7 +39,7 @@ public static class Menus
             "snapshot.add", "snapshot.look", "snapshot.fromView", "snapshot.remove", Separator,
             "view.renderNow", Separator,
             "view.palette", Separator,
-            "view.problems", "view.history", "view.assets", "view.console", Separator,
+            "view.problems", "problems.check", "view.history", "view.assets", "view.console", Separator,
             "view.modePanel", "view.inspector", "view.dock", "view.toolbar", "view.resetLayout", Separator,
             .. EditorOverlays.All.Select(overlay => overlay.CommandId),
             "view.gridSpacing",
@@ -66,11 +61,10 @@ public static class Menus
             Mode("water", "water.toggle", "water.addWaveGenerator", "water.placeWaveGenerator"),
             Mode("lighting", "lighting.preset", "lighting.chooseCubemap", "lighting.importSkybox", "lighting.addSkybox", "lighting.removeSkybox"),
             Mode("markers", "markers.addChain", "markers.adaptive", "markers.placePreset"),
-            Mode("props", "props.choose", "props.addToPalette", "props.clearPalette", "props.restorePalette", "props.followTerrain", Separator, "props.alignToTerrain", "props.upright", "props.dropToGround", "props.randomize", "props.replace", "props.randomVariant", Separator, "props.reclaim", "props.addRule", "props.keepFromRules"),
+            Mode("props", "props.choose", "props.addToPalette", "props.clearPalette", "props.restorePalette", "props.followTerrain", Separator, "props.alignToTerrain", "props.upright", "props.dropToGround", "props.randomize", "props.replace", "props.randomVariant", Separator, "props.reclaim", "props.reclaimPerArmy", "props.addRule", "props.keepFromRules"),
             Mode("decals", "decals.choose", "decals.addGroup", Separator, "decals.forward", "decals.backward", "decals.toFront", "decals.toBack", Separator, "decals.alongCurve"),
             Mode("units", "units.pick", "units.placeMode", "units.addMany", "units.addGroup", "units.selectGroup", "units.placePreset", "units.asWrecks", Separator, "units.group", "units.ungroup", "units.replace", "units.toFaction", "units.distribute", Separator, "units.newPalette", "units.renamePalette", "units.deletePalette", "units.nextPalette", Separator, "units.selectInstance", "units.saveInstance", "units.showPreset", "units.detachInstance"),
             Mode("procedural"),
-            Mode("plugins"),
             new MenuLayout("Assets", ["assets.browse", "assets.pick", "assets.star", "assets.reload", "assets.reloadShown"]),
         ]),
         new MenuLayout("Generate",
@@ -80,14 +74,13 @@ public static class Menus
             "generate.stale", "generate.all", Separator,
             "generate.automatic", "generate.useAsWorkspaceDefault",
         ]),
-        new MenuLayout(PluginsMenu, ["plugins.manage", "plugins.reload", Separator, "plugins.check"]),
         new MenuLayout("Help",
         [
             "help.tours", "help.shortcuts", Separator,
             new MenuLayout("Folders",
             [
                 "help.workspaceFolder", "help.projectsFolder", "help.projectFolder", Separator,
-                "help.presetsFolder", "assets.brushesFolder", "plugins.showFolder", "help.assetsFolder", Separator,
+                "help.presetsFolder", "assets.brushesFolder", "help.assetsFolder", Separator,
                 "help.gameFolder", "help.fafDataFolder", "help.exportFolder", Separator,
                 "help.diagnosticsFolder",
             ]),
@@ -96,21 +89,6 @@ public static class Menus
             "help.reportProblem",
         ]),
     ];
-
-    /// <summary>
-    /// The menu bar with the commands the plugins registered (<see cref="EditorCommand.Owner"/>) at
-    /// the end of the Plugins menu, by title.
-    /// </summary>
-    public static IReadOnlyList<MenuLayout> WithPlugins(IEnumerable<EditorCommand> commands)
-    {
-        string[] plugins = [.. commands
-            .Where(command => command.Owner is not null && command.Menu == PluginsMenu)
-            .OrderBy(command => command.Title, StringComparer.CurrentCultureIgnoreCase)
-            .Select(command => command.Id)];
-        return plugins.Length == 0
-            ? Bar
-            : [.. Bar.Select(menu => menu.Title == PluginsMenu ? menu with { Items = [.. menu.Items, Separator, .. plugins] } : menu)];
-    }
 
     /// <summary>
     /// A mode's submenu: the command that chooses it, its own commands, then its tools.

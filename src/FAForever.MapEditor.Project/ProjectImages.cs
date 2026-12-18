@@ -33,7 +33,7 @@ namespace FAForever.MapEditor.Project
         public static byte[] ReadRgba(string path, int width, int height)
         {
             using MagickImage image = Open(path, width, height);
-            image.Alpha(AlphaOption.Set);
+            image.Alpha(AlphaAction.Set);
             using IPixelCollection<ushort> pixels = image.GetPixels();
             return pixels.ToByteArray(PixelMapping.RGBA)!;
         }

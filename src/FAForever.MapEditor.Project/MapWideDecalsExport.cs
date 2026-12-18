@@ -205,7 +205,7 @@ namespace FAForever.MapEditor.Project
                 {
                     image.Resize(new MagickGeometry(MapWideDecalImages.LargestSide, MapWideDecalImages.LargestSide));
                 }
-                image.Alpha(AlphaOption.Set);
+                image.Alpha(AlphaAction.Set);
                 using IPixelCollection<ushort> pixels = image.GetPixels();
                 return DdsTexture.WriteMipmapped((int)image.Width, (int)image.Height, compression, pixels.ToByteArray(PixelMapping.RGBA)!);
             }

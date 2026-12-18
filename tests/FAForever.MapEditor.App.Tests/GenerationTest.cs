@@ -230,7 +230,7 @@ namespace FAForever.MapEditor.App.Tests
             MainViewModel model = await Open();
             model.Map!.Session.Edit("Take a spawn away", document => document with { Markers = document.Markers with { Spawns = document.Markers.Spawns.RemoveAt(0) } });
 
-            JsonObject found = (JsonObject)(await Run(model, "plugins.check")).Result!;
+            JsonObject found = (JsonObject)(await Run(model, "problems.check")).Result!;
 
             Assert.AreEqual(DockTab.Problems, model.Dock);
             Assert.AreEqual(1, found["errors"]!.GetValue<int>());
