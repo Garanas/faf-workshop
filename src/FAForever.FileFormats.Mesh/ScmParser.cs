@@ -119,82 +119,85 @@ namespace FAForever.FileFormats.Mesh
                 throw new ScmFormatException("Not a mesh (shorter than its header)", 0);
             }
 
-            Reader header = new Reader(bytes, 0);
-            if (header.Int32() != Magic)
+            Reader header = new Reader(bytes, 0) { Fields = sections };
+            sections?.Begin("header", 0, "MODL, the version, and the offset or size of each section");
+            if (header.Int32("magic") != Magic)
             {
                 throw new ScmFormatException("Not a mesh (the magic number MODL is missing)", 0);
             }
 
-            int version = header.Int32();
+            int version = header.Int32("version");
             if (version != Version)
             {
                 throw new ScmFormatException($"Unsupported mesh version {version}, expected {Version}", 4);
             }
 
-            int boneOffset = header.Int32();
-            int skinnedBoneCount = header.Count();
-            int vertexOffset = header.Int32();
-            header.Int32(); // the extra vertex data, which no exporter writes
-            int vertexCount = header.Count();
-            int indexOffset = header.Int32();
-            int indexCount = header.Count();
-            int informationOffset = header.Int32();
-            int informationSize = header.Count();
-            int boneCount = header.Count();
+            int boneOffset = header.Int32("boneOffset");
+            int skinnedBoneCount = header.Count("skinnedBoneCount");
+            int vertexOffset = header.Int32("vertexOffset");
+            header.Int32("extraVertexOffset"); // the extra vertex data, which no exporter writes
+            int vertexCount = header.Count("vertexCount");
+            int indexOffset = header.Int32("indexOffset");
+            int indexCount = header.Count("indexCount");
+            int informationOffset = header.Int32("informationOffset");
+            int informationSize = header.Count("informationSize");
+            int boneCount = header.Count("boneCount");
+            sections?.End(header.Position);
 
             if (indexCount % 3 != 0)
             {
                 throw new ScmFormatException($"The number of indices ({indexCount}) is not a multiple of three", 32);
             }
-            sections?.Add("header", 0, header.Position, "MODL, the version, and the offset or size of each section");
 
             // the engine reads the names one after the other from byte 0x40, whatever a bone's offset says
             Reader names = new Reader(bytes, NamesOffset);
-            Reader r = Section(bytes, boneOffset, "SKEL");
+            Reader r = Section(bytes, boneOffset, "SKEL", sections);
             sections?.Begin("bones", r.Position, "SKEL");
             ScmBone[] bones = new ScmBone[boneCount];
             for (int i = 0; i < bones.Length; i++)
             {
                 sections?.Begin($"[{i}]", r.Position);
-                Matrix4x4 restPoseInverse = r.Matrix4x4();
-                Vector3 position = r.Vector3();
+                Matrix4x4 restPoseInverse = r.Matrix4x4("restPoseInverse");
+                Vector3 position = r.Vector3("position");
+                int rotationStart = r.Position;
                 float w = r.Single();
                 Quaternion rotation = new Quaternion(r.Single(), r.Single(), r.Single(), w);
-                r.Int32(); // the name's offset
-                int parent = r.Int32();
+                sections?.Add("rotation", rotationStart, 16, "w, x, y, z");
+                r.Int32("nameOffset"); // the engine reads the names in order instead
+                int parent = r.Int32("parent");
                 if (parent < -1 || parent >= boneCount)
                 {
                     throw new ScmFormatException($"Bone {i} has parent {parent}, which is not a bone", r.Position - 4);
                 }
                 string name = names.String();
-                bones[i] = new ScmBone(name, restPoseInverse, position, rotation, parent, r.Int32(), r.Int32());
+                bones[i] = new ScmBone(name, restPoseInverse, position, rotation, parent, r.Int32("firstVertex"), r.Int32("triangleCount"));
                 sections?.End(r.Position);
             }
             sections?.End(r.Position);
             sections?.Add("boneNames", NamesOffset, names.Position - NamesOffset, "the names of the bones, NAME");
 
-            r = Section(bytes, vertexOffset, "VTXL");
+            r = Section(bytes, vertexOffset, "VTXL", sections);
             sections?.Begin("vertices", r.Position, "VTXL");
             ScmVertex[] vertices = new ScmVertex[vertexCount];
             for (int i = 0; i < vertices.Length; i++)
             {
                 sections?.Begin($"[{i}]", r.Position);
                 vertices[i] = new ScmVertex(
-                    Position: r.Vector3(),
-                    Normal: r.Vector3(),
-                    Tangent: r.Vector3(),
-                    Binormal: r.Vector3(),
-                    Uv0: r.Vector2(),
-                    Uv1: r.Vector2(),
-                    Bone0: r.Byte(),
-                    Bone1: r.Byte(),
-                    Bone2: r.Byte(),
-                    Bone3: r.Byte());
+                    Position: r.Vector3("position"),
+                    Normal: r.Vector3("normal"),
+                    Tangent: r.Vector3("tangent"),
+                    Binormal: r.Vector3("binormal"),
+                    Uv0: r.Vector2("uv0"),
+                    Uv1: r.Vector2("uv1"),
+                    Bone0: r.Byte("bone0"),
+                    Bone1: r.Byte("bone1"),
+                    Bone2: r.Byte("bone2"),
+                    Bone3: r.Byte("bone3"));
                 sections?.End(r.Position);
             }
             sections?.End(r.Position);
 
-            r = Section(bytes, indexOffset, "TRIS");
+            r = Section(bytes, indexOffset, "TRIS", sections);
             sections?.Add("indices", r.Position, 2L * indexCount, $"TRIS, {indexCount / 3} triangles");
             ushort[] indices = new ushort[indexCount];
             for (int i = 0; i < indices.Length; i++)
@@ -209,7 +212,7 @@ namespace FAForever.FileFormats.Mesh
             List<string> information = [];
             if (informationOffset != 0)
             {
-                r = Section(bytes, informationOffset, "INFO");
+                r = Section(bytes, informationOffset, "INFO", sections);
                 int end = informationOffset + informationSize;
                 if (end > bytes.Length)
                 {
@@ -240,20 +243,79 @@ namespace FAForever.FileFormats.Mesh
         /// it usually hold that name, but the engine never reads them and some exporters write
         /// another (<c>VRTX</c> for <c>VTXL</c>), so neither does the parser.
         /// </summary>
-        private static Reader Section(ReadOnlySpan<byte> bytes, int offset, string name)
+        private static Reader Section(ReadOnlySpan<byte> bytes, int offset, string name, SectionRecorder? sections)
         {
             if (offset < 0 || offset > bytes.Length)
             {
                 throw new ScmFormatException($"The section {name} starts outside the file", offset);
             }
-            return new Reader(bytes, offset);
+            return new Reader(bytes, offset) { Fields = sections };
         }
 
+        /// <summary>
+        /// Little-endian reads over the mesh's bytes. A read given a field's name notes where it read that
+        /// field in <see cref="Fields"/>, when there is one.
+        /// </summary>
         private ref struct Reader(ReadOnlySpan<byte> bytes, int position)
         {
             private readonly ReadOnlySpan<byte> _bytes = bytes;
 
             public int Position { get; private set; } = position;
+
+            /// <summary>
+            /// Where the parts read are noted (see <see cref="ReadSections"/>); null in a normal parse.
+            /// </summary>
+            public SectionRecorder? Fields { get; init; }
+
+            private readonly void Note(string field, int start) => Fields?.Add(field, start, Position - start);
+
+            public byte Byte(string field)
+            {
+                int start = Position;
+                byte value = Byte();
+                Note(field, start);
+                return value;
+            }
+
+            public int Int32(string field)
+            {
+                int start = Position;
+                int value = Int32();
+                Note(field, start);
+                return value;
+            }
+
+            public int Count(string field)
+            {
+                int start = Position;
+                int value = Count();
+                Note(field, start);
+                return value;
+            }
+
+            public Vector2 Vector2(string field)
+            {
+                int start = Position;
+                Vector2 value = Vector2();
+                Note(field, start);
+                return value;
+            }
+
+            public Vector3 Vector3(string field)
+            {
+                int start = Position;
+                Vector3 value = Vector3();
+                Note(field, start);
+                return value;
+            }
+
+            public Matrix4x4 Matrix4x4(string field)
+            {
+                int start = Position;
+                Matrix4x4 value = Matrix4x4();
+                Note(field, start);
+                return value;
+            }
 
             private ReadOnlySpan<byte> Take(int length)
             {

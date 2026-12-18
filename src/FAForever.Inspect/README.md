@@ -1,13 +1,17 @@
 # faf-inspect
 
 Shows what is in a file of the game as the FileFormats libraries read it, whole or one part of it:
-the skybox of a map, the header of a replay, the bones of a mesh, a weapon of a blueprint (`show`),
-and where each part lies in the file (`layout`). For reading in a terminal, or as JSON for scripts
-and agents.
+the skybox of a map, the header of a replay, the bones of a mesh, a weapon of a blueprint (`show`);
+where each part lies in the file (`layout`); its bytes with the fields named (`hex`); where a value
+occurs (`find`); one part as a file of its own (`extract`). For reading in a terminal, or as JSON for
+scripts and agents.
 
 ```sh
 dotnet run --project src/FAForever.Inspect -- show <file> [path] [--json] [--depth n] [--items n] [--all] [--format f]
 dotnet run --project src/FAForever.Inspect -- layout <file> [path] [--json] [--depth n] [--items n] [--all] [--format f]
+dotnet run --project src/FAForever.Inspect -- hex <file> <path | offset[:length]> [--bytes n] [--all] [--space s] [--json]
+dotnet run --project src/FAForever.Inspect -- find <file> <text> | --bytes hex | --float x | --int n [--in path] [-i] [--json]
+dotnet run --project src/FAForever.Inspect -- extract <file> [path] -o <output> [--as raw|png|pgm] [--stretch]
 ```
 
 | File | Read with | The model |
@@ -77,8 +81,8 @@ each section of a mesh; a map has none).
 
 | File | Parts |
 |---|---|
-| `.scmap` | the blocks in the order of the file (`header`, `preview`, `heightmap`, `lighting`, `water`, `decals`, `skybox`, `props`, …), each list with its `count` and its elements `[i]` |
-| `.scm` | `header`, `boneNames`, `bones`, `vertices`, `indices`, `information` and the padding between them |
+| `.scmap` | the blocks in the order of the file (`header`, `preview`, `heightmap`, `lighting`, `water`, `decals`, `skybox`, `props`, …), each list with its `count` and its elements `[i]`; the fields of the blocks and elements (`lighting.sunColor`, `props[3].position`, `skybox.planets[0].uv`); an embedded image as its `size` and its `file` |
+| `.scm` | `header` (its twelve numbers), `boneNames`, `bones` and `vertices` (each element by field), `indices`, `information`, and the padding between them |
 | `.fafreplay` | two spaces of offsets: `file` (the `metadata` line and the compressed `body`) and `stream` (the decompressed replay: the `header`, by field, and the `body`, one part per message with its type, tick and source) |
 | `.scfareplay` | the same `stream`; the file is the stream |
 | `.zip` | each file's local header and compressed data, the directory and the end record |
@@ -104,3 +108,63 @@ faf-inspect layout theta_passage.v0001.zip
 `--json` writes each part as `{"name", "offset", "length", "detail", "children"}`; children past the
 depth are `{"$parts": n}`, a list past the limit `{"$elements": n, "first": [...]}`. The whole of a
 replay is an object with `file` and `stream`.
+
+A replay's messages are parts without fields: their type, tick and source are in the detail.
+
+## hex
+
+The bytes of a part, sixteen to a line with their printable characters, each field starting a line
+with its name beside it. The target is a path of the layout, or an offset and a length
+(`0x60552:32`, decimal too; an offset alone gives `--bytes` bytes), counted in a replay's stream unless
+`--space file`. At most `--bytes` bytes are written (256 by default; `--all` for every byte), and the
+last line says how to go on.
+
+```
+$ faf-inspect hex theta_passage.scmap lighting
+lighting (0x0006054c, 92 bytes):
+0x0006054c  7b 14 ae 3f                                      {..?              lightingMultiplier
+0x00060550  ba af 95 3e 81 d8 a5 3e 07 58 66 3f              ...>...>.Xf?      sunDirection
+…
+```
+
+`--json` gives per selected part its fields, each with its path, offset, length and bytes as a
+hexadecimal string (`$notShown` counts the bytes past the limit).
+
+## find
+
+Where a value occurs, with the innermost part that holds it and the offset within that part:
+
+```
+$ faf-inspect find theta_passage.scmap --float 17.5
+2 places of float 17.5:
+0x000605a9  float32  water.elevation +0
+0x00098ad9  float32  stratumMasks[0].file +19323
+```
+
+Text is looked for in UTF-8 and UTF-16 (`-i` ignores the case of ASCII letters); `--bytes 4d6170`,
+`--float 17.5` (32 bits) and `--int 60` (32 bits) as the file writes them, little-endian. A replay is
+searched in its file and its decompressed stream. `--in skybox` searches one part, `-n` limits the
+places written (20 by default). Text files (Lua, blueprints) are searched too, as one part named
+`text`. The exit code is 0 whether or not anything was found; the first line gives the count.
+
+## extract
+
+Writes one part to a file of its own (`-o`), the whole file without a path: the way to take a file
+out of an archive (`extract map.zip!/map.scmap -o map.scmap`). An embedded file gives its contents
+(`extract theta.scmap preview -o preview.dds`, also `waterMap`, `normalMaps[0]`, `stratumMasks[1]`);
+a replay's `stream` is a replay of its own (`extract 23225104.fafreplay stream -o 23225104.scfareplay`).
+
+With an output ending in `.png` or `.pgm` (or `--as png|pgm`), a map's grids become greyscale
+pictures: `heightmap` as 16 bits, (width + 1) by (height + 1); `waterFoamMask`, `waterFlatnessMask`
+and `waterDepthBiasMask` at half the map's size; `terrainTypes` at the map's size, one byte a type.
+Both hold the values of the map exactly, for terrain tools (World Machine, Gaea, GIMP); PNG also
+opens in any image viewer and browser, PGM (netpbm's greymap: a line of text, then the samples) is
+read by image tools and a few lines of any language. A heightmap uses a small part of its 16 bits, so
+it looks almost black: `--stretch` makes its lowest value black and its highest white, in 8 bits, for
+looking at it (the values themselves are then lost).
+
+```sh
+faf-inspect extract theta_passage.scmap heightmap -o height.png             # exact, 16 bits
+faf-inspect extract theta_passage.scmap heightmap -o look.png --stretch     # to look at
+faf-inspect extract theta_passage.scmap terrainTypes -o types.pgm
+```

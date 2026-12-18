@@ -15,7 +15,7 @@ the table names each project's guide, read it before working in that project:
 | `FAForever.Vault.Server` | the root guide | Static host, OAuth token proxy, link previews |
 | `FAForever.MapEditor.Project` | [its guide](FAForever.MapEditor.Project/AGENTS.md) | The map editor's model, its project format (JSON + PNG) and the export to the game's files |
 | `FAForever.MapEditor.Cli` | the editor's guide | `faf-map unpack` / `pack [--version N] [--watch]` / `preview` / `workspace init\|convert\|status` / `editor <command>` |
-| `FAForever.Inspect` | [its README](FAForever.Inspect/README.md) | `faf-inspect show <file> [path]`: any format of the libraries, whole or one part, as text or JSON; `layout`: where each part lies |
+| `FAForever.Inspect` | [its README](FAForever.Inspect/README.md) | `faf-inspect show <file> [path]`: any format of the libraries, whole or one part, as text or JSON; `layout`, `hex`, `find`, `extract`: its bytes, by part and field |
 | `FAForever.MapEditor.App` | [its guide](FAForever.MapEditor.App/AGENTS.md) | The map editor's window (Avalonia), its automation server |
 
 ## Dependencies point one way
@@ -58,8 +58,9 @@ Inspect → FileFormats.Map, FileFormats.Mesh, FileFormats.Replay, FileFormats.B
   `ReplayLoader.ReadLayout` report the offset and length of each part of a file (`faf-inspect
   layout`). The readers note them with `Shared/SectionRecorder.cs`, a file compiled into each of
   these libraries (linked in their csproj), through an optional recorder that is null in a normal
-  parse. A reader that reads a new field notes it too: the tests check that the parts cover every
-  byte.
+  parse. The map and mesh readers name each field with an overload of their `Reader` that takes the
+  field's name (`r.Single("bloom")`). A reader that reads a new field notes it too: the tests check
+  that the parts cover every byte.
 
 ## Conventions
 

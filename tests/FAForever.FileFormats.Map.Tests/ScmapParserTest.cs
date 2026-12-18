@@ -333,6 +333,28 @@ namespace FAForever.FileFormats.Map.Tests
             Assert.AreEqual(scmap.Heightmap.Samples.Length * 2, samples.Length);
         }
 
+        [TestMethod]
+        public void NamesTheFieldsOfTheFixedBlocks()
+        {
+            byte[] bytes = File.ReadAllBytes(ThetaPassage + ".scmap");
+
+            IReadOnlyList<ScmapSection> sections = ScmapParser.ReadSections(bytes);
+
+            ScmapSection lighting = sections.Single(section => section.Name == "lighting");
+            CollectionAssert.AreEqual(
+                new[] { "lightingMultiplier", "sunDirection", "sunAmbience", "sunColor", "shadowFillColor", "specularColor", "bloom", "fogColor", "fogStart", "fogEnd" },
+                lighting.Children.Select(child => child.Name).ToList());
+            ScmapSection prop = sections.Single(section => section.Name == "props").Children[1];
+            CollectionAssert.AreEqual(
+                new[] { "blueprint", "position", "rotationX", "rotationY", "rotationZ", "scale" },
+                prop.Children.Select(child => child.Name).ToList());
+            ScmapSection preview = sections.Single(section => section.Name == "preview");
+            CollectionAssert.AreEqual(new[] { "size", "file" }, preview.Children.Select(child => child.Name).ToList());
+            Assert.AreEqual((byte)'D', bytes[preview.Children[1].Offset]);
+            ScmapSection skybox = sections.Single(section => section.Name == "skybox");
+            Assert.AreEqual(4, skybox.Children.Single(child => child.Name == "cirrusLayers").Children.Count(child => child.Name.StartsWith('[')));
+        }
+
         /// <summary>
         /// Checks that the sections lie one after the other from <paramref name="start"/> to
         /// <paramref name="end"/>, that each section's children do the same within it, and that the parser

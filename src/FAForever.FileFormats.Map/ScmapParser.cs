@@ -70,7 +70,7 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         private static Scmap Parse(ReadOnlySpan<byte> bytes, SectionRecorder? sections)
         {
-            Reader r = new Reader(bytes);
+            Reader r = new Reader(bytes) { Fields = sections };
 
             sections?.Begin("header", r.Position, "the magic number and the major version");
             if (r.Int32() != Magic)
@@ -109,7 +109,7 @@ namespace FAForever.FileFormats.Map
             sections?.End(r.Position);
 
             sections?.Begin("preview", r.Position, "its length, then a DDS image");
-            byte[] preview = r.Bytes(r.Count());
+            byte[] preview = r.SizedBytes();
             sections?.End(r.Position);
 
             sections?.Begin("version", r.Position);
@@ -173,16 +173,16 @@ namespace FAForever.FileFormats.Map
 
             sections?.Begin("lighting", r.Position);
             ScmapLighting lighting = new ScmapLighting(
-                LightingMultiplier: r.Single(),
-                SunDirection: r.Vector3(),
-                SunAmbience: r.Vector3(),
-                SunColor: r.Vector3(),
-                ShadowFillColor: r.Vector3(),
-                SpecularColor: r.Vector4(),
-                Bloom: r.Single(),
-                FogColor: r.Vector3(),
-                FogStart: r.Single(),
-                FogEnd: r.Single());
+                LightingMultiplier: r.Single("lightingMultiplier"),
+                SunDirection: r.Vector3("sunDirection"),
+                SunAmbience: r.Vector3("sunAmbience"),
+                SunColor: r.Vector3("sunColor"),
+                ShadowFillColor: r.Vector3("shadowFillColor"),
+                SpecularColor: r.Vector4("specularColor"),
+                Bloom: r.Single("bloom"),
+                FogColor: r.Vector3("fogColor"),
+                FogStart: r.Single("fogStart"),
+                FogEnd: r.Single("fogEnd"));
             sections?.End(r.Position);
 
             sections?.Begin("water", r.Position);
@@ -196,21 +196,21 @@ namespace FAForever.FileFormats.Map
             {
                 sections?.Begin($"[{i}]", r.Position);
                 waveGenerators[i] = new ScmapWaveGenerator(
-                    Texture: r.String(),
-                    Ramp: r.String(),
-                    Position: r.Vector3(),
-                    Rotation: r.Single(),
-                    Velocity: r.Vector3(),
-                    LifetimeFirst: r.Single(),
-                    LifetimeSecond: r.Single(),
-                    PeriodFirst: r.Single(),
-                    PeriodSecond: r.Single(),
-                    ScaleFirst: r.Single(),
-                    ScaleSecond: r.Single(),
-                    FrameCount: r.Single(),
-                    FrameRateFirst: r.Single(),
-                    FrameRateSecond: r.Single(),
-                    StripCount: r.Single());
+                    Texture: r.String("texture"),
+                    Ramp: r.String("ramp"),
+                    Position: r.Vector3("position"),
+                    Rotation: r.Single("rotation"),
+                    Velocity: r.Vector3("velocity"),
+                    LifetimeFirst: r.Single("lifetimeFirst"),
+                    LifetimeSecond: r.Single("lifetimeSecond"),
+                    PeriodFirst: r.Single("periodFirst"),
+                    PeriodSecond: r.Single("periodSecond"),
+                    ScaleFirst: r.Single("scaleFirst"),
+                    ScaleSecond: r.Single("scaleSecond"),
+                    FrameCount: r.Single("frameCount"),
+                    FrameRateFirst: r.Single("frameRateFirst"),
+                    FrameRateSecond: r.Single("frameRateSecond"),
+                    StripCount: r.Single("stripCount"));
                 sections?.End(r.Position);
             }
             sections?.End(r.Position);
@@ -220,13 +220,13 @@ namespace FAForever.FileFormats.Map
             {
                 sections?.Begin("minimap", r.Position);
                 minimap = new ScmapMinimap(
-                    ContourInterval: r.Int32(),
-                    DeepWaterColor: r.UInt32(),
-                    ContourColor: r.UInt32(),
-                    ShoreColor: r.UInt32(),
-                    LandStartColor: r.UInt32(),
-                    LandEndColor: r.UInt32(),
-                    ImagerElevationOffset: version >= 57 ? r.Single() : null);
+                    ContourInterval: r.Int32("contourInterval"),
+                    DeepWaterColor: r.UInt32("deepWaterColor"),
+                    ContourColor: r.UInt32("contourColor"),
+                    ShoreColor: r.UInt32("shoreColor"),
+                    LandStartColor: r.UInt32("landStartColor"),
+                    LandEndColor: r.UInt32("landEndColor"),
+                    ImagerElevationOffset: version >= 57 ? r.Single("imagerElevationOffset") : null);
                 sections?.End(r.Position);
             }
 
@@ -299,23 +299,27 @@ namespace FAForever.FileFormats.Map
             for (int i = 0; i < decals.Length; i++)
             {
                 sections?.Begin($"[{i}]", r.Position);
-                int id = r.Int32();
-                int type = r.Int32();
-                string[] textures = new string[r.Count()];
+                int id = r.Int32("id");
+                int type = r.Int32("type");
+                sections?.Begin("textures", r.Position);
+                string[] textures = new string[r.Count("count")];
                 for (int t = 0; t < textures.Length; t++)
                 {
+                    sections?.Begin($"[{t}]", r.Position, "its length, then the path");
                     textures[t] = r.String(r.Count());
+                    sections?.End(r.Position);
                 }
+                sections?.End(r.Position);
                 decals[i] = new ScmapDecal(
                     Id: id,
                     Type: type,
                     Textures: textures,
-                    Scale: r.Vector3(),
-                    Position: r.Vector3(),
-                    Rotation: r.Vector3(),
-                    CutOffLod: r.Single(),
-                    NearCutOffLod: r.Single(),
-                    OwnerArmy: r.Int32());
+                    Scale: r.Vector3("scale"),
+                    Position: r.Vector3("position"),
+                    Rotation: r.Vector3("rotation"),
+                    CutOffLod: r.Single("cutOffLod"),
+                    NearCutOffLod: r.Single("nearCutOffLod"),
+                    OwnerArmy: r.Int32("ownerArmy"));
                 sections?.End(r.Position);
             }
             sections?.End(r.Position);
@@ -326,13 +330,15 @@ namespace FAForever.FileFormats.Map
             for (int i = 0; i < decalGroups.Length; i++)
             {
                 sections?.Begin($"[{i}]", r.Position);
-                int id = r.Int32();
-                string name = r.String();
-                int[] decalIds = new int[r.Count()];
+                int id = r.Int32("id");
+                string name = r.String("name");
+                sections?.Begin("decalIds", r.Position);
+                int[] decalIds = new int[r.Count("count")];
                 for (int d = 0; d < decalIds.Length; d++)
                 {
-                    decalIds[d] = r.Int32();
+                    decalIds[d] = r.Int32($"[{d}]");
                 }
+                sections?.End(r.Position);
                 decalGroups[i] = new ScmapDecalGroup(id, name, decalIds);
                 sections?.End(r.Position);
             }
@@ -352,7 +358,7 @@ namespace FAForever.FileFormats.Map
             for (int i = 0; i < normalMaps.Length; i++)
             {
                 sections?.Begin($"[{i}]", r.Position, "its length, then a DDS image");
-                normalMaps[i] = r.Bytes(r.Count());
+                normalMaps[i] = r.SizedBytes();
                 sections?.End(r.Position);
             }
             sections?.End(r.Position);
@@ -365,7 +371,7 @@ namespace FAForever.FileFormats.Map
                 for (int i = 0; i < stratumMasks.Length; i++)
                 {
                     sections?.Begin($"[{i}]", r.Position, "its length, then a DDS image");
-                    stratumMasks[i] = r.Bytes(r.Count());
+                    stratumMasks[i] = r.SizedBytes();
                     sections?.End(r.Position);
                 }
             }
@@ -376,7 +382,7 @@ namespace FAForever.FileFormats.Map
                 for (int i = 0; i < stratumMasks.Length; i++)
                 {
                     sections?.Begin($"[{i}]", r.Position, "its length, then a DDS image");
-                    stratumMasks[i] = r.Bytes(r.Count());
+                    stratumMasks[i] = r.SizedBytes();
                     sections?.End(r.Position);
                 }
             }
@@ -391,7 +397,7 @@ namespace FAForever.FileFormats.Map
                 throw new ScmapFormatException("The map has no water map", waterMapStart);
             }
             sections?.Begin("waterMap", r.Position, "its length, then a DDS image");
-            byte[] waterMap = r.Bytes(r.Count());
+            byte[] waterMap = r.SizedBytes();
             sections?.End(r.Position);
             byte[][] extraWaterMaps = new byte[waterMapCount - 1][];
             if (extraWaterMaps.Length > 0)
@@ -401,7 +407,7 @@ namespace FAForever.FileFormats.Map
             for (int i = 0; i < extraWaterMaps.Length; i++)
             {
                 sections?.Begin($"[{i}]", r.Position, "its length, then a DDS image");
-                extraWaterMaps[i] = r.Bytes(r.Count());
+                extraWaterMaps[i] = r.SizedBytes();
                 sections?.End(r.Position);
             }
             if (extraWaterMaps.Length > 0)
@@ -443,12 +449,12 @@ namespace FAForever.FileFormats.Map
             {
                 sections?.Begin($"[{i}]", r.Position);
                 props[i] = new ScmapProp(
-                    Blueprint: r.String(),
-                    Position: r.Vector3(),
-                    RotationX: r.Vector3(),
-                    RotationY: r.Vector3(),
-                    RotationZ: r.Vector3(),
-                    Scale: r.Vector3());
+                    Blueprint: r.String("blueprint"),
+                    Position: r.Vector3("position"),
+                    RotationX: r.Vector3("rotationX"),
+                    RotationY: r.Vector3("rotationY"),
+                    RotationZ: r.Vector3("rotationZ"),
+                    Scale: r.Vector3("scale"));
                 sections?.End(r.Position);
             }
             sections?.End(r.Position);
@@ -541,32 +547,41 @@ namespace FAForever.FileFormats.Map
         private static ScmapWater ReadWater(ref Reader r)
         {
             // Any byte other than 0 means water to the engine.
-            bool hasWater = r.Byte() != 0;
-            float elevation = r.Single();
-            float elevationDeep = r.Single();
-            float elevationAbyss = r.Single();
-            Vector3 surfaceColor = r.Vector3();
-            Vector2 colorLerp = r.Vector2();
-            float refractionScale = r.Single();
-            float fresnelBias = r.Single();
-            float fresnelPower = r.Single();
-            float unitReflection = r.Single();
-            float skyReflection = r.Single();
-            float sunShininess = r.Single();
-            float sunStrength = r.Single();
-            Vector3 sunDirection = r.Vector3();
-            Vector3 sunColor = r.Vector3();
-            float sunReflection = r.Single();
-            float sunGlow = r.Single();
-            string cubemap = r.String();
-            string waterRamp = r.String();
+            bool hasWater = r.Byte("hasWater") != 0;
+            float elevation = r.Single("elevation");
+            float elevationDeep = r.Single("elevationDeep");
+            float elevationAbyss = r.Single("elevationAbyss");
+            Vector3 surfaceColor = r.Vector3("surfaceColor");
+            Vector2 colorLerp = r.Vector2("colorLerp");
+            float refractionScale = r.Single("refractionScale");
+            float fresnelBias = r.Single("fresnelBias");
+            float fresnelPower = r.Single("fresnelPower");
+            float unitReflection = r.Single("unitReflection");
+            float skyReflection = r.Single("skyReflection");
+            float sunShininess = r.Single("sunShininess");
+            float sunStrength = r.Single("sunStrength");
+            Vector3 sunDirection = r.Vector3("sunDirection");
+            Vector3 sunColor = r.Vector3("sunColor");
+            float sunReflection = r.Single("sunReflection");
+            float sunGlow = r.Single("sunGlow");
+            string cubemap = r.String("cubemap");
+            string waterRamp = r.String("waterRamp");
 
             // The four repeats come first, then the movement and texture of each layer.
-            float[] repeats = [r.Single(), r.Single(), r.Single(), r.Single()];
+            float[] repeats =
+            [
+                r.Single("waveTextures[0].normalRepeat"),
+                r.Single("waveTextures[1].normalRepeat"),
+                r.Single("waveTextures[2].normalRepeat"),
+                r.Single("waveTextures[3].normalRepeat"),
+            ];
             ScmapWaveTexture[] waveTextures = new ScmapWaveTexture[repeats.Length];
             for (int i = 0; i < waveTextures.Length; i++)
             {
-                waveTextures[i] = new ScmapWaveTexture(repeats[i], r.Vector2(), r.String());
+                waveTextures[i] = new ScmapWaveTexture(
+                    repeats[i],
+                    r.Vector2($"waveTextures[{i}].normalMovement"),
+                    r.String($"waveTextures[{i}].texture"));
             }
 
             return new ScmapWater
@@ -596,39 +611,48 @@ namespace FAForever.FileFormats.Map
 
         private static ScmapSkybox ReadSkybox(ref Reader r)
         {
-            Vector3 position = r.Vector3();
-            float horizonHeight = r.Single();
-            float scale = r.Single();
-            float subtractHeight = r.Single();
-            int subdivisionsAxis = r.Int32();
-            int subdivisionsHeight = r.Int32();
-            float zenithHeight = r.Single();
-            Vector3 horizonColor = r.Vector3();
-            Vector3 zenithColor = r.Vector3();
-            float decalGlowMultiplier = r.Single();
-            string albedo = r.String();
-            string glow = r.String();
+            Vector3 position = r.Vector3("position");
+            float horizonHeight = r.Single("horizonHeight");
+            float scale = r.Single("scale");
+            float subtractHeight = r.Single("subtractHeight");
+            int subdivisionsAxis = r.Int32("subdivisionsAxis");
+            int subdivisionsHeight = r.Int32("subdivisionsHeight");
+            float zenithHeight = r.Single("zenithHeight");
+            Vector3 horizonColor = r.Vector3("horizonColor");
+            Vector3 zenithColor = r.Vector3("zenithColor");
+            float decalGlowMultiplier = r.Single("decalGlowMultiplier");
+            string albedo = r.String("albedo");
+            string glow = r.String("glow");
 
-            ScmapPlanet[] planets = new ScmapPlanet[r.Count()];
+            r.Fields?.Begin("planets", r.Position);
+            ScmapPlanet[] planets = new ScmapPlanet[r.Count("count")];
             for (int i = 0; i < planets.Length; i++)
             {
-                planets[i] = new ScmapPlanet(r.Vector3(), r.Single(), r.Vector2(), r.Vector4());
+                r.Fields?.Begin($"[{i}]", r.Position);
+                planets[i] = new ScmapPlanet(r.Vector3("position"), r.Single("rotation"), r.Vector2("scale"), r.Vector4("uv"));
+                r.Fields?.End(r.Position);
             }
+            r.Fields?.End(r.Position);
 
-            string cumulusLightRamp = r.String();
-            string cumulusDispersionRamp = r.String();
-            string cumulusTexture = r.String();
-            float cirrusMultiplier = r.Single();
-            Vector3 cirrusColor = r.Vector3();
-            string cirrusTexture = r.String();
+            string cumulusLightRamp = r.String("cumulusLightRamp");
+            string cumulusDispersionRamp = r.String("cumulusDispersionRamp");
+            string cumulusTexture = r.String("cumulusTexture");
+            float cirrusMultiplier = r.Single("cirrusMultiplier");
+            Vector3 cirrusColor = r.Vector3("cirrusColor");
+            string cirrusTexture = r.String("cirrusTexture");
 
             // A count the engine ignores comes first: it always reads four layers.
+            r.Fields?.Begin("cirrusLayers", r.Position);
+            r.Fields?.Add("count", r.Position, 4, "ignored by the engine, which reads four layers");
             r.Skip(4);
             ScmapCirrusLayer[] cirrusLayers = new ScmapCirrusLayer[ScmapSkybox.CirrusLayerCount];
             for (int i = 0; i < cirrusLayers.Length; i++)
             {
-                cirrusLayers[i] = new ScmapCirrusLayer(r.Vector2(), r.Single(), r.Vector2());
+                r.Fields?.Begin($"[{i}]", r.Position);
+                cirrusLayers[i] = new ScmapCirrusLayer(r.Vector2("frequency"), r.Single("speed"), r.Vector2("direction"));
+                r.Fields?.End(r.Position);
             }
+            r.Fields?.End(r.Position);
 
             return new ScmapSkybox
             {
@@ -656,13 +680,106 @@ namespace FAForever.FileFormats.Map
         }
 
         /// <summary>
-        /// Little-endian reads over the map's bytes that report where a truncated file ends.
+        /// Little-endian reads over the map's bytes that report where a truncated file ends. A read given a
+        /// field's name notes where it read that field in <see cref="Fields"/>, when there is one.
         /// </summary>
         private ref struct Reader(ReadOnlySpan<byte> bytes)
         {
             private readonly ReadOnlySpan<byte> _bytes = bytes;
 
             public int Position { get; private set; }
+
+            /// <summary>
+            /// Where the parts read are noted (see <see cref="ReadSections"/>); null in a normal parse.
+            /// </summary>
+            public SectionRecorder? Fields { get; init; }
+
+            private readonly void Note(string field, int start) => Fields?.Add(field, start, Position - start);
+
+            public byte Byte(string field)
+            {
+                int start = Position;
+                byte value = Byte();
+                Note(field, start);
+                return value;
+            }
+
+            public int Int32(string field)
+            {
+                int start = Position;
+                int value = Int32();
+                Note(field, start);
+                return value;
+            }
+
+            public uint UInt32(string field)
+            {
+                int start = Position;
+                uint value = UInt32();
+                Note(field, start);
+                return value;
+            }
+
+            public float Single(string field)
+            {
+                int start = Position;
+                float value = Single();
+                Note(field, start);
+                return value;
+            }
+
+            public int Count(string field)
+            {
+                int start = Position;
+                int value = Count();
+                Note(field, start);
+                return value;
+            }
+
+            public Vector2 Vector2(string field)
+            {
+                int start = Position;
+                Vector2 value = Vector2();
+                Note(field, start);
+                return value;
+            }
+
+            public Vector3 Vector3(string field)
+            {
+                int start = Position;
+                Vector3 value = Vector3();
+                Note(field, start);
+                return value;
+            }
+
+            public Vector4 Vector4(string field)
+            {
+                int start = Position;
+                Vector4 value = Vector4();
+                Note(field, start);
+                return value;
+            }
+
+            public string String(string field)
+            {
+                int start = Position;
+                string value = String();
+                Note(field, start);
+                return value;
+            }
+
+            /// <summary>
+            /// An embedded file: its length in bytes, then its bytes (a DDS image in every map), noted as
+            /// <c>size</c> and <c>file</c>.
+            /// </summary>
+            public byte[] SizedBytes()
+            {
+                int length = Count("size");
+                int start = Position;
+                byte[] value = Bytes(length);
+                Note("file", start);
+                return value;
+            }
 
             public readonly int Remaining => _bytes.Length - Position;
 
