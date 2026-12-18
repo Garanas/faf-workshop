@@ -114,12 +114,14 @@ namespace FAForever.MapEditor.Project
             {
                 Id = snapshot.Id,
                 Name = snapshot.Name,
-                X = snapshot.X,
-                Z = snapshot.Z,
-                Distance = snapshot.Distance,
-                Yaw = snapshot.Yaw,
-                Pitch = snapshot.Pitch,
-                FieldOfView = snapshot.FieldOfView,
+                // places to a hundredth of an ogrid and angles to a tenth of a degree: what a drag leaves over
+                // in a double (676.3858642578125) is noise in the file, and no picture differs by it
+                X = Math.Round(snapshot.X, 2),
+                Z = Math.Round(snapshot.Z, 2),
+                Distance = Math.Round(snapshot.Distance, 2),
+                Yaw = Math.Round(snapshot.Yaw, 1),
+                Pitch = Math.Round(snapshot.Pitch, 1),
+                FieldOfView = Math.Round(snapshot.FieldOfView, 1),
                 Frame = SnapshotFrames.Text(snapshot.Frame),
                 Portrait = snapshot.Portrait,
             })],
