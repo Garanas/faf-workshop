@@ -220,6 +220,16 @@ namespace FAForever.MapEditor.App.Tests
             window.Close();
         });
 
+        [TestMethod]
+        public void ThePictureOfAPartIsCutInPixelsAtAnyRenderScaling()
+        {
+            Rect part = new Rect(100, 50, 200, 80);
+
+            Assert.AreEqual(part, AutomationServer.PictureRect(part, 1));
+            Assert.AreEqual(new Rect(300, 150, 600, 240), AutomationServer.PictureRect(part, 3), "300 percent: three pixels to a unit");
+            Assert.AreEqual(new Rect(125, 62.5, 250, 100), AutomationServer.PictureRect(part, 1.25));
+        }
+
         private static Color32 PixelAt(Avalonia.Media.Imaging.Bitmap picture, int x, int y)
         {
             // a bitmap reads back as BGRA whatever it was saved as
