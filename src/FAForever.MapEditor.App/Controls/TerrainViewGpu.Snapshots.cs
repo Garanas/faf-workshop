@@ -41,6 +41,11 @@ public sealed partial class TerrainViewGpu
                 {
                     continue;
                 }
+                if (snapshot.Id == _model.LookedSnapshotId && _model.LookedSnapshot is not null)
+                {
+                    // the view is its picture: its camera, frame and footprint would lie over it
+                    continue;
+                }
                 bool selected = _model.Selection.Contains(thing) || _model.Selection.Hovered == thing;
                 ToolInk ink = selected ? ToolInk.Selection : ToolInk.SnapshotQuiet;
                 float pivotHeight = ground.HeightAt((float)snapshot.X, (float)snapshot.Z);

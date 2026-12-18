@@ -1013,7 +1013,13 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
                     : new ToolDisc(at, chosen ? 6 : 4, fill, ToolInk.Selection));
             }
         }
-        shapes.AddRange(tool.Shapes(view));
+        // looking through a snapshot is judging its picture: its own gizmo stays out of the way
+        bool onlyTheLookedSnapshot = _model.LookedSnapshot is Snapshot looked
+            && _model.Selection.Items.All(thing => thing == ObjectRef.Snapshot(looked.Id));
+        if (!onlyTheLookedSnapshot)
+        {
+            shapes.AddRange(tool.Shapes(view));
+        }
         return shapes;
     }
 
