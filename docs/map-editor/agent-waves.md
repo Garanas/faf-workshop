@@ -35,6 +35,9 @@ every inspector section was planned. At the end, all 66 stories are done.
 | 23 | 2 | Sketch: the pencil, eraser and sheets; projected images | 840 / 748 |
 | 24 | 2 | Sketch: strokes and symbols in 3D; symbols, labels and the Select tool | 862 / 760 |
 | 26 | 2 | Fixing the sketch walkthrough (wave 25 was the walkthrough) | 878 / 766 |
+| 45 | 1 | Models in the 3D view: the vertex layout, textures per level, environment cube, army colours | |
+| 46 | 2 | Models shaded as `mesh.fx` shades them; `3d.probe` and the comparison with `MeshPreview` | |
+| 47 | 1 | QA of the shading on real maps, parity fixes, the comparison made blocking, docs | 987 / 834 |
 
 ## How a wave ran
 
@@ -466,6 +469,37 @@ sections planned) first, so that two agents could build into one mode at once.
   26 the legend key's headless test read a frame one tick late about one run in four; it now draws
   until two frames agree.
 - **Unexplained**: 26B's test editor quit twice without a word in its log (see wish 78).
+
+## Waves 45 to 47: models as the game draws them
+
+The release's known limit was that the 3D view drew no team colours, normal maps or specular light on
+models (story V-7). `MeshPreview` (FileFormats.Mesh) already shaded a mesh on the processor as the
+game's `effects/mesh.fx` does; these waves brought its formulas to the graphics card. Owner decisions:
+the team colour is the editor's palette (`ArmyColours`), civilians are grey, reflections read the cube
+the map chooses for units (a gradient from `MeshPreview` without one), wrecks get no team colour, no
+setting for simple models (an automatic fallback only), the comparison with `MeshPreview` runs in the
+Linux 3D smoke test, worktrees with a commit per step and one PR. The plan is the artifact
+`model-shading-plan.html`.
+
+- **Wave 45**: the data and plumbing. A vertex of 16 floats (tangent, binormal, `Uv1`), the normal and
+  specular textures of every level with a flat normal and black specular where a level has none, the
+  environment cube and its gradient stand-in, the army index in the instance and `uArmyColours` (ghosts
+  too), the new uniforms; no visible change, `3d.draw-props` unchanged.
+- **Wave 46A**: `ObjectShaders.ModelFragment`, `MeshPreview`'s six formulas and `Pbr` in GLSL line by
+  line with the map's light, `uShader`, and `ModelFragmentFallback` for a card that cannot build it.
+- **Wave 46B**: `3d.probe` (one model drawn alone with the model program in `MeshPreview`'s camera, light
+  and environment), `faf-map dev compare-probe` and `probe-fixture` (models with synthetic textures for
+  CI without game files), and the comparison in `tools/editor-smoke-3d.sh`, a warning at first.
+- **Wave 47**, QA and parity: a rock whose far shader has an alpha reference was lit as a crown (32/255
+  too bright); only models with leaves lean their normals up now. The probe reads the cube sharp where the
+  view blurs it by mip level as the game does, so it compares the formulas: all eight models of the
+  comparison are within 6/255, and the workflow's comparison fails the step above 8. Seen on Archsimkats
+  Valley, Blackstar and Kaali (units of all four factions at several distances, trees, wrecks,
+  civilians, the place tool's ghost, the Lighting inspector live, a map without a cube, a 1024 px
+  snapshot): `eg_bush01`'s "flat blue square" was the selection highlight over a small flat card, not a
+  fault; the place tool's ghost needs a mouse move inside the view's bounds (`state.views.3d.bounds`).
+  Frame, props and units cost the same as before (Archsimkats Valley, the whole map: 2.7, 1.1 and
+  0.12 ms against 2.5, 1.1 and 0.09 ms).
 
 ## The agents' tooling
 
