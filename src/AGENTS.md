@@ -15,6 +15,7 @@ the table names each project's guide, read it before working in that project:
 | `FAForever.Vault.Server` | the root guide | Static host, OAuth token proxy, link previews |
 | `FAForever.MapEditor.Project` | [its guide](FAForever.MapEditor.Project/AGENTS.md) | The map editor's model, its project format (JSON + PNG) and the export to the game's files |
 | `FAForever.MapEditor.Cli` | the editor's guide | `faf-map unpack` / `pack [--version N] [--watch]` / `preview` / `workspace init\|convert\|status` / `editor <command>` |
+| `FAForever.Inspect` | [its README](FAForever.Inspect/README.md) | `faf-inspect show <file> [path]`: any format of the libraries, whole or one part, as text or JSON |
 | `FAForever.MapEditor.App` | [its guide](FAForever.MapEditor.App/AGENTS.md) | The map editor's window (Avalonia), its automation server |
 
 ## Dependencies point one way
@@ -24,6 +25,7 @@ Vault.Server → Vault.Viewer → FileFormats.Replay → FileFormats.Blueprints 
                      └──────→ FileFormats.Map ─────────────────────────→ FileFormats.Lua
 MapEditor.App → MapEditor.Project → FileFormats.Map, FileFormats.Blueprints, FileFormats.Mesh
 MapEditor.Cli ──┘
+Inspect → FileFormats.Map, FileFormats.Mesh, FileFormats.Replay, FileFormats.Blueprints
 ```
 
 - A `FileFormats` library never references `Vault`, and a lower library never references a higher

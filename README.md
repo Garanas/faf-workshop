@@ -98,6 +98,14 @@ faf-map pack theta_passage "<game>/maps" --version 5        # a project into map
 faf-map pack theta_passage "<game>/maps" --watch            # pack again on every change
 ```
 
+`faf-inspect` (`src/FAForever.Inspect`) shows what a game file holds, as the libraries read it, whole
+or one part of it ([its README](src/FAForever.Inspect/README.md)):
+
+```sh
+faf-inspect show theta_passage.scmap skybox                 # one part of a map
+faf-inspect show 23225104.fafreplay header --json           # a replay's header, without reading its body
+```
+
 [AGENTS.md](AGENTS.md) and the guides in each project hold the architecture, conventions and the
 FAForever endpoints the vault uses; [docs/TODO.md](docs/TODO.md) lists open items.
 
