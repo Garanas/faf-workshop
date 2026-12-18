@@ -141,6 +141,32 @@ namespace FAForever.MapEditor.App.Tests
         }
 
         [TestMethod]
+        public async Task RegeneratingRemovesThePicturesOfEarlierGenerationsTheNewPageDoesNotUse()
+        {
+            ViewRenderer renderer = new ViewRenderer();
+            MainViewModel model = await OpenWithSnapshotsAsync(renderer);
+            string folder = Path.Combine(Root, Guid.NewGuid().ToString("N"));
+            string views = Path.Combine(folder, "assets", "views");
+
+            await model.Commands.TryRunAsync("generate.previewPage", new JsonObject { ["folder"] = folder, ["maxSize"] = 4096 }, false);
+            string[] first = Directory.GetFiles(views).Select(Path.GetFileName).Order().ToArray()!;
+            File.WriteAllText(Path.Combine(views, "notes.txt"), "mine");
+            File.WriteAllText(Path.Combine(views, "logo.png"), "mine");
+            await model.Commands.TryRunAsync("generate.previewPage", new JsonObject { ["folder"] = folder, ["snapshots"] = "2", ["maxSize"] = 2048 }, false);
+
+            string[] left = Directory.GetFiles(views).Select(Path.GetFileName).Order().ToArray()!;
+            Assert.IsTrue(first.Length > left.Length - 2);
+            CollectionAssert.IsSubsetOf(left.Where(name => name is not ("notes.txt" or "logo.png")).ToArray(), first.Concat(Directory.GetFiles(views).Select(Path.GetFileName)).ToArray());
+            Assert.IsFalse(left.Any(name => name.Contains("4096", StringComparison.Ordinal)), "the earlier largest size is gone");
+            Assert.IsTrue(left.Contains("notes.txt") && left.Contains("logo.png"), "files not named as pictures of a view stay");
+            string page = File.ReadAllText(Path.Combine(folder, "index.html"));
+            foreach (string name in left.Where(name => name.Contains("-2048", StringComparison.Ordinal) || name.Contains("-1024", StringComparison.Ordinal)))
+            {
+                StringAssert.Contains(page, name);
+            }
+        }
+
+        [TestMethod]
         public async Task CancellingEndsTheWholeGenerationAndLeavesNoViewFileAndNoNewPage()
         {
             ViewRenderer renderer = new ViewRenderer { CancelAfter = count => count == 2 };
@@ -214,6 +240,32 @@ namespace FAForever.MapEditor.App.Tests
         }
 
         [TestMethod]
+        public async Task TheDialogClearsItsErrorWithTheFolderTurnsTheSkyOffWithATransparentBackgroundAndFlagsASnapshotWithoutGround()
+        {
+            MainViewModel model = await OpenWithSnapshotsAsync(new ViewRenderer());
+            await model.Commands.RunAsync("snapshot.add", new JsonObject { ["name"] = "Far away" }, false);
+            int far = model.ShownDocument!.Snapshots.Single(snapshot => snapshot.Name == "Far away").Id;
+            await model.Commands.RunAsync("snapshot.set", new JsonObject { ["id"] = far, ["x"] = -3000, ["z"] = 6000, ["distance"] = 40, ["pitch"] = 10 }, false);
+            PreviewPageDialogViewModel dialog = model.PreviewDialog;
+            dialog.Open();
+
+            Assert.IsNull(await dialog.GenerateAsync());
+            Assert.IsNotNull(dialog.Error);
+            dialog.Folder = Path.Combine(Root, "typed");
+            Assert.IsNull(dialog.Error, "the error is about the folder: it goes when the folder changes");
+
+            Assert.IsTrue(dialog.ShowsSky);
+            dialog.TransparentBackground = true;
+            Assert.IsFalse(dialog.ShowsSky, "no sky is drawn behind a transparent map");
+            Assert.IsFalse(dialog.SkyBackground);
+            dialog.TransparentBackground = false;
+            Assert.IsTrue(dialog.ShowsSky, "the choice comes back with the map's sky");
+
+            Assert.IsTrue(dialog.Snapshots.Single(snapshot => snapshot.Id == far).SeesNoGround);
+            Assert.IsFalse(dialog.Snapshots.Where(snapshot => snapshot.Id != far).Any(snapshot => snapshot.SeesNoGround));
+        }
+
+        [TestMethod]
         public void TheEstimateCountsFilesBytesAndTiles()
         {
             PreviewPageEstimate sixteenK = PreviewPageEstimate.Of([1.5], 16384);
@@ -222,6 +274,8 @@ namespace FAForever.MapEditor.App.Tests
             Assert.AreEqual(48, sixteenK.Tiles);
             Assert.IsTrue(sixteenK.Bytes is > 150_000_000 and < 250_000_000, sixteenK.Bytes.ToString());
             Assert.AreEqual(0, PreviewPageEstimate.Of([], 4096).Files);
+            Assert.AreEqual(4, PreviewPageEstimate.Of([1.5], 4096).Files, "the PNG and the WebPs 4096, 2048 and 1024: the largest size has both");
+            Assert.AreEqual(3, PreviewPageEstimate.Of([1.5], 2048).Files, "the PNG and the WebPs 2048 and 1024");
         }
 
         [TestMethod]
@@ -256,6 +310,57 @@ namespace FAForever.MapEditor.App.Tests
             CommandRun quiet = await model.Commands.TryRunAsync("view.renderNow", [], false);
             Assert.IsFalse(quiet.Ran, "automation names the file");
             StringAssert.Contains(quiet.Why, "path");
+        }
+
+        /// <summary>
+        /// Answers the size question with the texts given in turn and the save dialog with a file.
+        /// </summary>
+        private sealed class SizeAnswers(string saveTo, params string?[] sizes) : IEditorDialogs
+        {
+            private readonly Queue<string?> _sizes = new Queue<string?>(sizes);
+
+            public List<string> Messages { get; } = [];
+
+            public string? SaveTitle { get; private set; }
+
+            public Task<string?> PickFolderAsync(string title, string? startIn = null) => Task.FromResult<string?>(null);
+
+            public Task<SaveChoice> AskToSaveChangesAsync(string mapName) => Task.FromResult(SaveChoice.Cancel);
+
+            public Task<(int Button, string Text)?> AskTextAsync(string title, string message, string label, string text, IReadOnlyList<string> buttons)
+            {
+                Messages.Add(message);
+                return Task.FromResult<(int, string)?>(_sizes.Dequeue() is string answer ? (0, answer) : null);
+            }
+
+            public Task<string?> PickSaveFileAsync(string title, string suggestedName, IReadOnlyList<string> extensions, string? startIn = null)
+            {
+                SaveTitle = title;
+                return Task.FromResult<string?>(saveTo);
+            }
+        }
+
+        [TestMethod]
+        public async Task RenderNowAsksAPersonForTheLongSideAndKeepsItForTheSession()
+        {
+            ViewRenderer renderer = new ViewRenderer();
+            string stem = Path.Combine(Root, Guid.NewGuid().ToString("N"), "now");
+            SizeAnswers answers = new SizeAnswers(stem + ".png", "banana", "8192", null);
+            MainViewModel model = new MainViewModel(answers);
+            await model.OpenAsync(HardFfa);
+            model.MapRenderer = renderer;
+
+            CommandRun run = await model.Commands.TryRunAsync("view.renderNow", [], interactive: true);
+
+            Assert.IsTrue(run.Ran, run.Why);
+            Assert.AreEqual(8192, renderer.Renders.Single().Request.LongSide);
+            Assert.AreEqual(8192, model.LastRenderNowSize);
+            StringAssert.Contains(answers.SaveTitle, "long side");
+            StringAssert.Contains(answers.Messages[1], "whole number", "a wrong answer is asked again with why");
+
+            await model.Commands.TryRunAsync("view.renderNow", [], interactive: true);
+            Assert.AreEqual(1, renderer.Renders.Count, "cancelling the size renders nothing");
+            Assert.AreEqual(8192, model.LastRenderNowSize);
         }
 
         [TestMethod]

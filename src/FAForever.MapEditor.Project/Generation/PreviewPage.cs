@@ -563,7 +563,13 @@ namespace FAForever.MapEditor.Project.Generation
                     PreviewViewFile? print = view.Print;
                     PreviewViewFile? largest = web.Count > 0 ? web[^1] : print;
                     PreviewViewFile first = largest!;
-                    string sizes = index == 0 ? "(min-width: 1240px) 1200px, 96vw" : "(min-width: 1240px) 590px, (min-width: 800px) 48vw, 96vw";
+                    // the first view is at most the page's width and 90 % of the window's height (see .view-first in the CSS)
+                    double aspect = (double)first.Width / Math.Max(1, first.Height);
+                    string sizes = index == 0
+                        ? aspect >= 1
+                            ? "(min-width: 1240px) 1200px, 96vw"
+                            : $"min(96vw, calc(90vh * {F(aspect, "0.####")}))"
+                        : "(min-width: 1240px) 590px, (min-width: 800px) 48vw, 96vw";
                     W($"<figure class=\"view{(index == 0 ? " view-first" : "")}\"><a href=\"{H(first.Path)}\">");
                     if (web.Count > 0)
                     {

@@ -27,6 +27,7 @@
                   <DataTemplate x:DataType="vm:PreviewSnapshotChoice">
                     <DockPanel>
                       <TextBlock DockPanel.Dock="Right" Classes="caption" Text="{Binding Description}" VerticalAlignment="Center" />
+                      <TextBlock DockPanel.Dock="Right" Classes="warning" Text="{Binding Warning}" IsVisible="{Binding SeesNoGround}" VerticalAlignment="Center" Margin="{StaticResource InlineGap}" />
                       <CheckBox IsChecked="{Binding IsChosen}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name, StringFormat='Picture of {0}'}" />
                     </DockPanel>
                   </DataTemplate>
@@ -35,7 +36,7 @@
             </ScrollViewer>
           </StackPanel>
         </Border>
-        <Border Classes="dialogpart">
+        <Border Classes="dialogpart" IsVisible="{Binding PreviewDialog.HasSnapshots}">
           <StackPanel Classes="stack">
             <TextBlock Classes="heading" Text="What the pictures show" />
             <UniformGrid Columns="3">
@@ -45,7 +46,7 @@
               <CheckBox Content="Map-wide textures" IsChecked="{Binding PreviewDialog.MapWideDecals}" AutomationProperties.Name="Draw the map-wide decals" />
               <CheckBox Content="Props" IsChecked="{Binding PreviewDialog.Props}" AutomationProperties.Name="Draw the props" />
               <CheckBox Content="Wrecks and units" IsChecked="{Binding PreviewDialog.UnitsAndWrecks}" AutomationProperties.Name="Draw the wrecks and units" />
-              <CheckBox Content="Sky" IsChecked="{Binding PreviewDialog.Sky}" AutomationProperties.Name="Draw the sky" />
+              <CheckBox Content="Sky" IsChecked="{Binding PreviewDialog.ShowsSky}" IsEnabled="{Binding PreviewDialog.SkyBackground}" AutomationProperties.Name="Draw the sky" ToolTip.Tip="The sky is drawn behind the map only with the map's sky as the background" />
             </UniformGrid>
             <TextBlock Classes="label" Text="Behind the map" />
             <StackPanel Classes="inline">
@@ -54,7 +55,7 @@
             </StackPanel>
           </StackPanel>
         </Border>
-        <Border Classes="dialogpart">
+        <Border Classes="dialogpart" IsVisible="{Binding PreviewDialog.HasSnapshots}">
           <StackPanel Classes="stack">
             <TextBlock Classes="heading" Text="Largest size (long side)" />
             <StackPanel Classes="inline">
@@ -64,7 +65,7 @@
               <RadioButton GroupName="PreviewSize" Content="16K · 16384" IsChecked="{Binding PreviewDialog.Is16K}" AutomationProperties.Name="Largest size 16384 pixels" />
             </StackPanel>
             <TextBlock Classes="caption" TextWrapping="Wrap"
-                       Text="The largest size is a PNG for printing; every halving down to 1024 pixels is a WebP for the page, so it opens the size that fits the screen." />
+                       Text="The largest size is a PNG for printing. Every size from 1024 pixels up to 8192 (or the largest, when smaller) is a WebP for the page, so it opens the size that fits the screen." />
           </StackPanel>
         </Border>
         <Border Classes="dialogpart pickerfoot">

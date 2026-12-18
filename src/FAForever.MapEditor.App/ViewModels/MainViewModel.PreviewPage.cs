@@ -84,6 +84,10 @@ public sealed partial class MainViewModel
                 return PreviewPageFiles.Write(document, folder, workspace, catalog, stamp, views: views);
             });
         });
+        HashSet<string> kept = new HashSet<string>(
+            views.SelectMany(view => view.Files).Select(file => Path.GetFileName(file.Path)),
+            StringComparer.OrdinalIgnoreCase);
+        PreviewViewNames.DeleteUnused(Path.Combine(Path.GetFullPath(folder), "assets", "views"), kept);
         PreviewPageFolder = Path.GetFullPath(folder);
         string withViews = views.Count > 0 ? $" with {views.Count} view{(views.Count == 1 ? "" : "s")}" : "";
         Status = catalog.Entries.Count == 0

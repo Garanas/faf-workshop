@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FAForever.MapEditor.App.Rendering.Snapshots;
+using FAForever.MapEditor.Project.Editing;
 using FAForever.MapEditor.Project.Files.InMemory;
 
 namespace FAForever.MapEditor.App.ViewModels;
@@ -10,8 +11,19 @@ namespace FAForever.MapEditor.App.ViewModels;
 /// <summary>
 /// A snapshot in the preview page's dialog: a check box, its name and what its frame and tilt are.
 /// </summary>
-public sealed partial class PreviewSnapshotChoice(Snapshot snapshot, bool chosen, Action changed) : ObservableObject
+public sealed partial class PreviewSnapshotChoice(Snapshot snapshot, bool chosen, bool seesNoGround, Action changed) : ObservableObject
 {
+    /// <summary>
+    /// Whether the snapshot's picture holds none of the map's ground (an eye far outside the map looking away): its
+    /// picture is sky alone.
+    /// </summary>
+    public bool SeesNoGround { get; } = seesNoGround;
+
+    /// <summary>
+    /// The warning beside a snapshot that sees no ground; empty otherwise.
+    /// </summary>
+    public string Warning => SeesNoGround ? "sees no ground" : "";
+
     public int Id { get; } = snapshot.Id;
 
     public string Name { get; } = snapshot.Name;
@@ -44,6 +56,16 @@ public sealed partial class PreviewSnapshotChoice(Snapshot snapshot, bool chosen
 public sealed record PreviewPageEstimate(int Files, long Bytes, int Tiles, double Seconds)
 {
     /// <summary>
+    /// The long side of the largest WebP of a view, in pixels: larger sizes are a PNG only.
+    /// </summary>
+    private const int WebPLargest = 8192;
+
+    /// <summary>
+    /// The long side of the smallest WebP of a view, in pixels.
+    /// </summary>
+    private const int WebPSmallest = 1024;
+
+    /// <summary>
     /// The files, size and time of rendering pictures of the shapes <paramref name="aspects"/> (width over
     /// height) with the long side <paramref name="maxSize"/>.
     /// </summary>
@@ -56,11 +78,16 @@ public sealed record PreviewPageEstimate(int Files, long Bytes, int Tiles, doubl
         {
             int width = aspect >= 1 ? maxSize : Math.Max(1, (int)Math.Round(maxSize * aspect));
             int height = aspect >= 1 ? Math.Max(1, (int)Math.Round(maxSize / aspect)) : maxSize;
-            IReadOnlyList<(int Width, int Height)> sizes = RenderSizes.Of(width, height);
-            files += sizes.Count;
-            for (int size = 0; size < sizes.Count; size++)
+            // the PNG at the largest size, and a WebP at every halving from 1024 up to the largest or 8192,
+            // whichever is smaller (so the largest size has both when it is 8192 or less)
+            files++;
+            bytes += (long)(width * (double)height);
+            for (int shift = 0; (Math.Min(maxSize, WebPLargest) >> shift) >= WebPSmallest; shift++)
             {
-                bytes += (long)(sizes[size].Width * (double)sizes[size].Height * (size == 0 ? 1.0 : 0.055));
+                int longSide = Math.Min(maxSize, WebPLargest) >> shift;
+                double scale = (double)longSide / maxSize;
+                files++;
+                bytes += (long)(width * scale * height * scale * 0.055);
             }
             int tile = RenderRequest.DefaultTileSize;
             tiles += (width + tile - 1) / tile * ((height + tile - 1) / tile);
@@ -163,7 +190,31 @@ public sealed partial class PreviewPageDialogViewModel(MainViewModel editor) : O
     /// </summary>
     public int ChosenCount => Snapshots.Count(snapshot => snapshot.IsChosen);
 
-    partial void OnTransparentBackgroundChanged(bool value) => OnPropertyChanged(nameof(SkyBackground));
+    /// <summary>
+    /// Whether the sky is drawn: it is not while the background is transparent, so the box shows unchecked
+    /// then (and disabled); the choice itself is kept for when the map's sky comes back.
+    /// </summary>
+    public bool ShowsSky
+    {
+        get => Sky && !TransparentBackground;
+        set => Sky = value;
+    }
+
+    partial void OnSkyChanged(bool value) => OnPropertyChanged(nameof(ShowsSky));
+
+    partial void OnFolderChanged(string value)
+    {
+        if (!_loading)
+        {
+            Error = null;
+        }
+    }
+
+    partial void OnTransparentBackgroundChanged(bool value)
+    {
+        OnPropertyChanged(nameof(SkyBackground));
+        OnPropertyChanged(nameof(ShowsSky));
+    }
 
     partial void OnMaxSizeChanged(int value)
     {
@@ -196,7 +247,9 @@ public sealed partial class PreviewPageDialogViewModel(MainViewModel editor) : O
         Snapshots.Clear();
         foreach (Snapshot snapshot in document.Snapshots)
         {
-            Snapshots.Add(new PreviewSnapshotChoice(snapshot, choices.Snapshots is not { } ids || ids.Contains(snapshot.Id), Recount));
+            float ground = document.Terrain.Heightmap.HeightAt((float)snapshot.X, (float)snapshot.Z);
+            bool seesNoGround = SnapshotGeometry.ClipToMap(SnapshotGeometry.Footprint(snapshot, ground), document.Width, document.Height).Length < 3;
+            Snapshots.Add(new PreviewSnapshotChoice(snapshot, choices.Snapshots is not { } ids || ids.Contains(snapshot.Id), seesNoGround, Recount));
         }
         Water = choices.Include.HasFlag(PreviewLayers.Water);
         Decals = choices.Include.HasFlag(PreviewLayers.Decals);

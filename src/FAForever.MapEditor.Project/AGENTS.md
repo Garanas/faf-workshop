@@ -407,7 +407,7 @@ of 2) and `Portrait`. `Aspect` (width over height) follows from the frame and th
   `unitsAndWrecks`, `sky`; absent for all), `background` (`transparent`; absent for the map's sky) and `maxSize`
   (2048, 4096, 8192, 16384; absent for 16384, any other value reads as 16384)). The file also exists for a map
   with choices and no snapshots. A duplicate id or a frame that is
-  none of the six is a `MapProjectException`; numbers out of range are clamped on reading. `Reload` reads
+  none of the six is a `MapProjectException`; numbers out of range are clamped on reading, and places and distances are written to a hundredth, angles to a tenth. `Reload` reads
   the file again when it changes and does nothing when it holds what the document has.
 - Tests: `SnapshotTest`.
 

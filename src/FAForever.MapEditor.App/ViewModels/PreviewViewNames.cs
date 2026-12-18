@@ -40,6 +40,34 @@ public static class PreviewViewNames
     }
 
     /// <summary>
+    /// Removes the pictures of an earlier generation that the new page does not list: the files of
+    /// <paramref name="viewsFolder"/> named <c>name-number.png</c> or <c>name-number.webp</c> (the names this
+    /// editor writes) that are not in <paramref name="kept"/>. Any other file stays.
+    /// </summary>
+    /// <param name="kept">The file names, without a folder, that the new page uses.</param>
+    public static void DeleteUnused(string viewsFolder, IReadOnlySet<string> kept)
+    {
+        if (!Directory.Exists(viewsFolder))
+        {
+            return;
+        }
+        foreach (string file in Directory.EnumerateFiles(viewsFolder).ToList())
+        {
+            string extension = Path.GetExtension(file);
+            if (!extension.Equals(".png", StringComparison.OrdinalIgnoreCase) && !extension.Equals(".webp", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            string stem = Path.GetFileNameWithoutExtension(file);
+            int dash = stem.LastIndexOf('-');
+            if (dash > 0 && int.TryParse(stem[(dash + 1)..], System.Globalization.NumberStyles.None, null, out _) && !kept.Contains(Path.GetFileName(file)))
+            {
+                File.Delete(file);
+            }
+        }
+    }
+
+    /// <summary>
     /// Removes the files an earlier generation made for the slug (<c>harbour-4096.png</c>, <c>harbour-1024.webp</c>),
     /// so a smaller largest size leaves no larger file behind.
     /// </summary>

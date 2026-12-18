@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using FAForever.MapEditor.Project.Editing;
 using FAForever.MapEditor.Project.Files.InMemory;
 
 namespace FAForever.MapEditor.App.ViewModels;
@@ -23,7 +24,15 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     public partial bool ShowSnapshots { get; set; } = true;
 
-    partial void OnShowSnapshotsChanged(bool value) => RefreshOverlays();
+    partial void OnShowSnapshotsChanged(bool value)
+    {
+        // a hidden snapshot is not picked, so it leaves the selection (and the inspector) too
+        if (!value && ShownDocument is not null)
+        {
+            Selection.Set([.. Selection.Items.Where(thing => thing.Kind != ObjectKind.Snapshot)]);
+        }
+        RefreshOverlays();
+    }
 
     /// <summary>
     /// The frame a new snapshot gets: 3:2 until one is chosen, then the last chosen in this session.

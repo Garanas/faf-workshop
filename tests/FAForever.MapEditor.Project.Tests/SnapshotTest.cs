@@ -135,6 +135,36 @@ namespace FAForever.MapEditor.Project.Tests
             Assert.IsTrue(MapProjectStore.Load(project).Snapshots.IsEmpty);
         }
 
+
+        [TestMethod]
+        public void PlacesAreWrittenToAHundredthAndAnglesToATenth()
+        {
+            MapDocument document = With(Map(), Camera() with { X = 676.3858642578125, Z = 702.5601196289062, Distance = 150.123456, Yaw = 33.33333, Pitch = 41.96, FieldOfView = 35.04 });
+            string project = ProjectFolders.New("snapshots");
+
+            MapProjectStore.Save(document, project);
+
+            string text = File.ReadAllText(Path.Combine(project, "snapshots", "snapshots.json"));
+            StringAssert.Contains(text, "\"x\": 676.39");
+            StringAssert.Contains(text, "\"z\": 702.56");
+            StringAssert.Contains(text, "\"distance\": 150.12,");
+            StringAssert.Contains(text, "\"yaw\": 33.3,");
+            StringAssert.Contains(text, "\"pitch\": 42,");
+            StringAssert.Contains(text, "\"fieldOfView\": 35,");
+        }
+
+        [TestMethod]
+        public void ACameraPastedWhereItWasMovesApartAndOneGivenAPlaceGoesThere()
+        {
+            MapDocument document = With(Map(), Camera());
+            ObjectClipboard clipboard = document.CopyObjects([ObjectRef.Snapshot(1)]);
+
+            MapDocument inPlace = document.Paste(clipboard, 0, 0, out _);
+            MapDocument moved = document.Paste(clipboard, 20, 10, out _);
+
+            Assert.AreEqual((115.0, 95.0), (inPlace.Snapshots[1].X, inPlace.Snapshots[1].Z), "a tenth of the distance aside");
+            Assert.AreEqual((120.0, 90.0), (moved.Snapshots[1].X, moved.Snapshots[1].Z));
+        }
         [TestMethod]
         public void AFileWithADuplicateIdOrAnUnknownFrameDoesNotRead()
         {

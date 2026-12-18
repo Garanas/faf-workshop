@@ -1113,7 +1113,7 @@ maths the library's (`Generation/Walkability`, `TerrainImages`, `Checks/`; its g
   undo (the editor's other settings that are not the map's content work that way), but the map counts as
   modified and a save writes them. The pictures (`RenderViewsAsync`, `PreviewViewNames`): per snapshot a
   `RenderRequest` from its camera, frame, field of view and the choices, into `<folder>/assets/views/<slug of
-  the name>-<size>.png|webp` (a slug is unique, an earlier generation's files of it are removed first), the 3D
+  the name>-<size>.png|webp` (a slug is unique; an earlier generation's files of it are removed first, and once the page is written every other `name-number.png|webp` of `assets/views` it does not list), the 3D
   tab up throughout, `RenderJob` ("Snapshot 2 of 3: Harbour"). Cancel (the progress's button, Escape, or
   `view.cancelRender`) ends the whole generation: the files made so far are removed, no page is written.
 - **The render's progress** (`Views/RenderProgressOverlay`, in the 3D view's overlay grid;
@@ -1122,7 +1122,7 @@ maths the library's (`Generation/Walkability`, `TerrainImages`, `Checks/`; its g
   shows for a plain `view.render`.
 - **Ctrl+F12** (`view.renderNow {size?, path?}`, View, Render the 3D view...; F12 is the Plugins mode's): renders
   the 3D camera as it is (field of view 60, the view's shape, everything drawn, the map's sky). A person gets a
-  save dialog named `<map> <date time>`, the size is the last one given (`LastRenderNowSize`, 4096 first) and
+  question for the long side first (any size from 1 to 16384, the last one given in the session at first, `LastRenderNowSize`, 4096 at the start), then a save dialog named `<map> <date time>` and
   the folder the last one used; automation names `path`. Same progress.
 - **Problems** (`ViewModels/ProblemsViewModel`, `model.Problems`, the dock's Problems tab): the
   library's `ProblemChecks` (`Problems.Checks`; a feature registers an `IProblemCheck` of its own),
@@ -1535,6 +1535,13 @@ distance, a yaw and pitch, a field of view and a frame. The App makes it a thing
   (`run view.overlay.markers --args '{"on":false}'`) to check the top view's snapshots.
 - **Inspector**: `SnapshotSelection` (name, pitch, distance, field of view, frame, portrait) and the
   buttons Look through and Update from the 3D view.
+- **Details** (wave 41): looking through a snapshot leaves its own camera, footprint and gizmo out of the 3D view
+  (`drawn3d` counts the others); a number typed in the inspector outside its range (pitch, distance, field of view)
+  is taken as the nearest end (`NumberSetting.Clamps`), while `snapshot.set` refuses it; a snapshot whose frame or
+  orientation was set last gives the shape of the next new one, whole (`lastFrame`); hiding the Snapshots overlay
+  deselects them; pasted where it was, a snapshot moves a tenth of its distance aside; the preview page dialog marks a
+  snapshot whose picture holds none of the map "sees no ground" and hides what the pictures draw and their sizes while the
+  map has no snapshots; its Sky box is off and disabled behind a transparent background.
 - **Automation**: `state.snapshots` (items with the pivot's and camera's pixels in both views, `shown`,
   `drawnTop`, `drawn3d`, `bars`, `lastFrame`, `looking`). Tests: `SnapshotsTest`.
 
