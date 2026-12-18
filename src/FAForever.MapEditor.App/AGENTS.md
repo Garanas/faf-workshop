@@ -1470,8 +1470,8 @@ distance, a yaw and pitch, a field of view and a frame. The App makes it a thing
   `snapshot.look` (puts the 3D camera there; Enter or a double click on a selected snapshot does too),
   `snapshot.fromView` (the camera into the snapshot) and `snapshot.remove`. An id left out means the
   one selected snapshot. Through automation `id` is also the command's name (`run id=...`), so a
-  command with an `id` argument cannot be run from `faf-map editor run`: select the snapshot and leave
-  it out. They are in the View menu; `snapshot.set` is for the inspector and automation.
+  snapshot's id goes in the JSON form: `faf-map editor run snapshot.look --args '{"id":3}'` (section
+  "Automation"). They are in the View menu; `snapshot.set` is for the inspector and automation.
 - **Selection**: `ObjectKind.Snapshot` (`snapshot:<id>`). Move, rotate (about the pivot or the group's
   centre; the yaw turns the other way, since the yaw counts counterclockwise), place, heading, delete,
   copy and paste all go through `ObjectEdits`. Snapshots have no symmetry partner and are not in
@@ -3592,6 +3592,13 @@ faf-map editor undo
 faf-map editor close                                      # closes without asking about changes
 ```
 
+- **Arguments for any command.** `name=value` pairs carry what shell quoting allows (a value that reads as
+  JSON is sent as JSON). For an argument called `id`, an array or an object, pass the arguments as one JSON
+  object with `--args '<json>'` (or `--args @file.json`): `faf-map editor run snapshot.look --args '{"id":3}'`,
+  `faf-map editor run select.set --args '{"refs":["snapshot:3"]}'`. For `run`, `id` names the command, so its
+  first bare word is the command and `--args` is the command's own arguments (sent as `args`); for another
+  command the object's members join the pairs in the body. On PowerShell, put the JSON in single quotes or
+  in a file (`--args @args.json`), since PowerShell strips the double quotes of an argument.
 - The state's `gpu` says which OpenGL the 3D view runs on, its error if it could not start, the
   textures on the card, the last texture that could not be read, the decals with their draws
   and textures, `normalBuffer` (whether the card draws the normal decals' buffer and whether the

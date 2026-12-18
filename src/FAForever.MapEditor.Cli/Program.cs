@@ -53,6 +53,9 @@ namespace FAForever.MapEditor.Cli
         [Value(1, MetaName = "arguments", HelpText = "name=value pairs; a value that reads as JSON (a number, [..], true) is sent as JSON, any other as text.")]
         public IEnumerable<string> Arguments { get; set; } = [];
 
+        [Option("args", HelpText = "The command's arguments as one JSON object (or @file), for names and values name=value cannot carry: --args '{\"id\":3,\"refs\":[\"snapshot:3\"]}'. For run, the first argument without = is the command (run snapshot.look --args ...).")]
+        public string? Args { get; set; }
+
         [Option('p', "port", Default = 5371, HelpText = "The port the editor listens on.")]
         public int Port { get; set; }
 
@@ -164,7 +167,7 @@ namespace FAForever.MapEditor.Cli
                     "start" => EditorProcess.Start(o),
                     "stop" => EditorProcess.Stop(o),
                     "restart" => EditorProcess.Restart(o),
-                    _ => EditorClient.Send(o.Port, o.Command, o.Arguments),
+                    _ => EditorClient.Send(o.Port, o.Command, o.Arguments, o.Args),
                 },
                 (WorkspaceOptions o) => Run(() => WorkspaceCommand.Run(o)),
                 (DevOptions o) => Dev(o),
