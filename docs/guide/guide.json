@@ -1,9 +1,9 @@
 {
   "format": 1,
   "editor": {
-    "version": "1.0.0+0b2734474d350fcba68c3bdae8a6574fef65815c",
-    "built": "2026-10-12T21:50:58.3332969Z",
-    "generated": "2026-10-13"
+    "version": "1.0.0-beta+0d5b38e3ccea9a0ec13f98eaf102e8fa387a863d",
+    "built": "2026-12-18T09:46:55.3280204Z",
+    "generated": "2026-12-18"
   },
   "theme": "dark",
   "window": [
@@ -28,7 +28,7 @@
           "number": 2,
           "id": "modes",
           "title": "The modes",
-          "text": "Each mode is one kind of work: the map's settings, sketches to draft it, the shape of the terrain, its paint and masks, water, lighting, markers, props, decals and units. F1 to F12 choose them; Procedural and Plugins sit at the bottom.",
+          "text": "Each mode is one kind of work: the map's settings, sketches to draft it, the shape of the terrain, its paint and masks, water, lighting, markers, props, decals and units. F1 to F11 choose them; Procedural sits at the bottom.",
           "target": {
             "named": "part \"rail\"",
             "found": true,
@@ -36,7 +36,7 @@
               0,
               36,
               52,
-              735
+              634
             ]
           },
           "image": "images/window/02-modes.webp"
@@ -53,7 +53,7 @@
               52,
               36,
               280,
-              735
+              634
             ]
           },
           "image": "images/window/03-panel.webp"
@@ -105,7 +105,7 @@
               337,
               116,
               638,
-              460
+              359
             ]
           },
           "image": "images/window/06-top-view.webp"
@@ -139,7 +139,7 @@
             "found": true,
             "bounds": [
               337,
-              581,
+              480,
               638,
               190
             ]
@@ -158,7 +158,7 @@
               980,
               36,
               300,
-              735
+              634
             ]
           },
           "image": "images/window/09-inspector.webp"
@@ -173,7 +173,7 @@
             "found": true,
             "bounds": [
               0,
-              771,
+              670,
               1280,
               29
             ]
@@ -190,7 +190,7 @@
             "found": true,
             "bounds": [
               968,
-              4,
+              5,
               300,
               26
             ]
@@ -226,7 +226,7 @@
             "named": "label \"Sketch\" under \"Modes\"",
             "found": true,
             "bounds": [
-              6,
+              5,
               86,
               40,
               40
@@ -244,7 +244,7 @@
             "found": true,
             "bounds": [
               66,
-              164,
+              163,
               251,
               64
             ]
@@ -264,7 +264,7 @@
               337,
               116,
               638,
-              460
+              359
             ]
           },
           "image": "images/sketch/04-try-pencil.webp",
@@ -297,8 +297,8 @@
             "named": "label \"Symmetry\" ComboBox",
             "found": true,
             "bounds": [
-              539,
-              84,
+              538,
+              83,
               84,
               24
             ]
@@ -317,7 +317,7 @@
               980,
               36,
               300,
-              735
+              634
             ]
           },
           "image": "images/sketch/07-sheets.webp"
@@ -335,7 +335,7 @@
               337,
               116,
               638,
-              460
+              359
             ]
           },
           "image": "images/sketch/08-try-symbol.webp",
@@ -351,7 +351,7 @@
             "found": true,
             "bounds": [
               66,
-              198,
+              197,
               81,
               30
             ]
@@ -368,7 +368,7 @@
             "found": true,
             "bounds": [
               151,
-              164,
+              163,
               81,
               30
             ]
@@ -385,7 +385,7 @@
             "found": true,
             "bounds": [
               66,
-              467,
+              465,
               122,
               27
             ]
@@ -401,8 +401,8 @@
             "named": "label \"Show Sketch\"",
             "found": true,
             "bounds": [
-              717,
-              84,
+              716,
+              83,
               59,
               24
             ]
@@ -652,7 +652,7 @@
             "found": true,
             "bounds": [
               66,
-              149,
+              147,
               251,
               30
             ]
@@ -671,7 +671,7 @@
               52,
               36,
               280,
-              735
+              634
             ]
           },
           "image": "images/masks/03-list.webp"
@@ -687,7 +687,7 @@
             "found": true,
             "bounds": [
               66,
-              373,
+              370,
               82,
               27
             ]
@@ -725,7 +725,7 @@
               337,
               116,
               638,
-              460
+              359
             ]
           },
           "image": "images/masks/06-paint.webp",
@@ -741,8 +741,8 @@
             "found": true,
             "bounds": [
               66,
-              405,
-              164,
+              402,
+              160,
               24
             ]
           },
@@ -760,7 +760,7 @@
               980,
               36,
               300,
-              735
+              634
             ]
           },
           "image": "images/masks/08-stack.webp"
@@ -801,7 +801,7 @@
             "found": true,
             "bounds": [
               66,
-              149,
+              147,
               251,
               30
             ]
@@ -818,9 +818,9 @@
             "found": true,
             "bounds": [
               66,
-              223,
+              220,
               251,
-              514
+              479
             ]
           },
           "image": "images/paint/03-layers.webp"
@@ -836,9 +836,9 @@
             "found": true,
             "bounds": [
               66,
-              223,
+              220,
               251,
-              514
+              479
             ]
           },
           "image": "images/paint/04-choose-stratum.webp",
@@ -856,7 +856,7 @@
               980,
               36,
               300,
-              735
+              663
             ]
           },
           "image": "images/paint/05-inspector.webp"
@@ -907,7 +907,7 @@
             "found": true,
             "bounds": [
               995,
-              346,
+              344,
               271,
               45
             ]
@@ -924,7 +924,7 @@
             "found": true,
             "bounds": [
               995,
-              525,
+              522,
               47,
               27
             ]
@@ -938,13 +938,8 @@
           "text": "Add a stratum takes the next free one, Remove takes the chosen one out, and Up and Down change its order: the higher a stratum, the later it is laid over the others. The map's version sets how many there are.",
           "target": {
             "named": "label \"Add a stratum\"",
-            "found": true,
-            "bounds": [
-              66,
-              744,
-              97,
-              27
-            ]
+            "found": false,
+            "why": "it has no area in the window"
           },
           "image": "images/paint/10-manage.webp"
         },
@@ -955,13 +950,8 @@
           "text": "The shader decides how the game lays the strata together. Forged Alliance's has eight strata. The notes under it say what the game reads from each texture.",
           "target": {
             "named": "label \"Terrain shader\"",
-            "found": true,
-            "bounds": [
-              116,
-              747,
-              109,
-              24
-            ]
+            "found": false,
+            "why": "it has no area in the window"
           },
           "image": "images/paint/11-shader.webp"
         },
@@ -1016,7 +1006,7 @@
               52,
               36,
               280,
-              735
+              663
             ]
           },
           "image": "images/markers/02-panel.webp"
@@ -1031,7 +1021,7 @@
             "found": true,
             "bounds": [
               66,
-              149,
+              147,
               251,
               132
             ]
@@ -1049,7 +1039,7 @@
             "found": true,
             "bounds": [
               236,
-              149,
+              147,
               81,
               30
             ]
@@ -1088,7 +1078,7 @@
               980,
               36,
               300,
-              735
+              663
             ]
           },
           "image": "images/markers/06-inspector.webp"
@@ -1120,7 +1110,7 @@
             "found": true,
             "bounds": [
               151,
-              183,
+              181,
               81,
               30
             ]
@@ -1137,9 +1127,9 @@
             "found": true,
             "bounds": [
               66,
-              689,
+              686,
               251,
-              58
+              13
             ]
           },
           "image": "images/markers/09-chains.webp"
@@ -1156,7 +1146,7 @@
               980,
               36,
               300,
-              735
+              663
             ]
           },
           "image": "images/markers/10-kind.webp"
@@ -1210,7 +1200,7 @@
               52,
               36,
               280,
-              735
+              663
             ]
           },
           "image": "images/units/02-panel.webp"
@@ -1225,7 +1215,7 @@
             "found": true,
             "bounds": [
               66,
-              133,
+              131,
               251,
               30
             ]
@@ -1242,7 +1232,7 @@
             "found": true,
             "bounds": [
               66,
-              248,
+              246,
               251,
               120
             ]
@@ -1259,7 +1249,7 @@
             "found": true,
             "bounds": [
               66,
-              483,
+              480,
               251,
               72
             ]
@@ -1294,7 +1284,7 @@
             "found": true,
             "bounds": [
               66,
-              248,
+              246,
               251,
               120
             ]
@@ -1330,8 +1320,8 @@
             "named": "label \"How to place\"",
             "found": true,
             "bounds": [
-              397,
-              44,
+              396,
+              43,
               80,
               24
             ]
@@ -1350,7 +1340,7 @@
               980,
               36,
               300,
-              735
+              663
             ]
           },
           "image": "images/units/10-inspector.webp"
@@ -1365,9 +1355,9 @@
             "found": true,
             "bounds": [
               66,
-              666,
+              662,
               251,
-              52
+              37
             ]
           },
           "image": "images/units/11-presets.webp"
@@ -1404,7 +1394,7 @@
               52,
               36,
               280,
-              735
+              663
             ]
           },
           "image": "images/procedural/02-panel.webp"
@@ -1419,9 +1409,9 @@
             "found": true,
             "bounds": [
               66,
-              149,
+              147,
               251,
-              34
+              33
             ]
           },
           "image": "images/procedural/03-tools.webp"
@@ -1436,9 +1426,9 @@
             "named": "label \"Generate the walkability\"",
             "found": true,
             "bounds": [
-              248,
-              229,
-              69,
+              249,
+              226,
+              68,
               27
             ]
           },
@@ -1457,7 +1447,7 @@
               980,
               36,
               300,
-              735
+              663
             ]
           },
           "image": "images/procedural/05-inspector.webp"
@@ -1473,8 +1463,8 @@
             "found": true,
             "bounds": [
               995,
-              389,
-              147,
+              387,
+              142,
               24
             ]
           },
@@ -1491,10 +1481,11 @@
             "found": true,
             "bounds": [
               1181,
-              776,
+              675,
               87,
               20
-            ]
+            ],
+            "why": "the mouse would reach Border in ContentPresenter PART_ContentPresenter in ContentPresenter PART_ContentPresenter there"
           },
           "image": "images/procedural/07-auto.webp"
         },
@@ -1510,7 +1501,7 @@
               980,
               36,
               300,
-              735
+              663
             ]
           },
           "image": "images/procedural/08-export.webp"
@@ -1526,8 +1517,8 @@
             "bounds": [
               81,
               0,
-              38,
-              36
+              37,
+              35
             ]
           },
           "image": "images/procedural/09-export-menu.webp"
@@ -1543,8 +1534,8 @@
             "bounds": [
               81,
               0,
-              38,
-              36
+              37,
+              35
             ]
           },
           "image": "images/procedural/10-upload.webp"

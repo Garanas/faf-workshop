@@ -80,4 +80,4 @@ A preset is a saved group of units. The editor ships villages, farms and wreck f
 
 The Map mode holds the armies' teams and factions. Help, Tours starts this tour again and lists the others.
 
-Made with the map editor 1.0.0+0b2734474d350fcba68c3bdae8a6574fef65815c on 2026-10-13, window 1280 by 800, dark theme.
+Made with the map editor 1.0.0-beta+0d5b38e3ccea9a0ec13f98eaf102e8fa387a863d on 2026-12-18, window 1280 by 800, dark theme.
