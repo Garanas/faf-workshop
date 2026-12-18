@@ -101,7 +101,7 @@ and so keeps those choices: refresh on `MapChanged`, forget on `AnotherMap`.
     `presets.delete`, `view.walkability`, `problems.show`, `markers.showKind`, `markers.select`, `markers.clear`, `markers.set`,
     `markers.setChain`, `markers.renameChain`, `markers.deleteChain`, `markers.setWeather`,
     `markers.addOptionalGroup`, `lighting.setSkybox`, `lighting.setCirrusLayer`, `map.setScmapVersion`, `file.showCommit`, `file.restoreCommit`, `view.togglePanel`,
-    `view.resizePanel`, `view.movePanel`, `view.returnPanel`, `view.setToolbar`, `view.addToToolbar`, `view.removeFromToolbar`,
+    `view.resizePanel`, `view.movePanel`, `view.returnPanel`, `view.render`, `view.cancelRender`, `view.setToolbar`, `view.addToToolbar`, `view.removeFromToolbar`,
     `view.inspectPart`, `presets.showFolder`, `help.tour`, `help.tourNext`, `help.tourBack`, `help.tourEnd`, `help.tourDo`, `help.tourOffer`), it selects what one
     clicks (`assets.select`) or drops what one drags (`assets.drop`), it is what a tool's click does
     (`markers.place`, `markers.link`), it is the mouse's or a view's own key in
@@ -1108,6 +1108,66 @@ maths the library's (`Generation/Walkability`, `TerrainImages`, `Checks/`; its g
   Enter runs `problems.show {index}` (`MainViewModel.ShowProblem`): it selects them, the top view
   centres on the place at 4 pixels an ogrid and the 3D camera focuses on it (30 ogrids around); a problem with `Related` things (the second structure of an
   overlap) selects them too. `plugins.check` runs the checks now and shows the tab.
+
+## Renders up to 16K
+
+User story M-12. `view.render {size, path, x?, z?, distance?, yaw?, pitch?, fieldOfView?, aspect? | frame?,
+portrait?, include?, background?, tile?, supersample?}` (in no menu: the dialog and F12 come with the
+snapshots) draws the map as the 3D view does, from the request's camera, `size` pixels on the long side (1 to
+16384), and answers the files, the sizes, the time and the peak memory; `view.cancelRender` stops it and removes
+the files; `state.render` says how far it is (`running`, `phase`, `tile`, `tiles`, the last result) while the
+command is waiting for its answer. A camera argument left out is the 3D camera's; `frame` is `3:2`, `4:3`,
+`16:9`, `2:1`, `1:1` or `A` (a long side to a short one of the square root of 2), `portrait: true` stands it;
+`include` is a comma list of `water`, `decals`, `mapWideDecals`, `props`, `units` (wrecks too) and `sky` (the
+terrain is always drawn; all when left out); `background` is `sky` (the map's cube map, else the 3D view's flat
+backdrop) or `transparent` (alpha 0 wherever the map's geometry does not cover the picture; no sky then).
+
+- **The pieces** (`Rendering/Snapshots/`, pure and tested without a card): `RenderRequest` (the camera in
+  degrees, the aspect, the long side, what is drawn, the background, the tile size and supersampling),
+  `TileLayout` (square tiles from the top left along each row), `PngStreamWriter`, `RenderSizes` and `RenderSink`
+  (the files). `EditorCamera.ViewProjectionFor` gives a view and projection for any state and field of view, and
+  for one tile the part of the whole frustum it covers (`FrustumWindow`, `EditorCamera.CreatePerspective`, an
+  off-center `Matrix4x4.CreatePerspectiveOffCenter`), so tiles compose exactly: the same ray at the edge between
+  two tiles, the same depth in the view (the decals fade by it). Tests: `RenderTilesTest`, `RenderOutputsTest`,
+  `RenderCommandTest`.
+- **The renderer** is the 3D view's (`Controls/TerrainViewGpu.Render.cs`, `IMapRenderer`; the core's side
+  `MainViewModel.RenderMapAsync`): while a render runs, each frame of the view is a slice of it instead of the
+  view's own picture (the view shows the canvas colour meanwhile). It needs the 3D tab: the command shows it and
+  puts the old tab back. Three phases: **settling** (the whole frustum drawn small, again and again, until two
+  passes in a row find no texture or model still being read: the same wait as a settled screenshot, at most 120
+  s, then it goes on and logs a warning), **drawing** (tiles, as many as fit in 60 ms a frame, at least one) and
+  **encoding** (the pool writes the last strip, the WebPs). Spans `render.settle`, `render.tile`, `render.read`
+  (the read back of a tile) and `render.encode`; a GL error is logged as a warning (`Rendering`); the status line
+  and the operation `render` (the editor is busy meanwhile) say what it does.
+- **Tiles**: 2048 pixels a side by default, drawn at twice that (4096 by 4096; with `supersample: 1` at their own
+  size) into a framebuffer of their own (RGBA8 and 24-bit depth renderbuffers) and then averaged to a second
+  framebuffer by the card's linear blit, which for a 2 to 1 scale takes the exact mean of 2 by 2 pixels; the card
+  limits (`GL_MAX_RENDERBUFFER_SIZE`, `GL_MAX_TEXTURE_SIZE`) and a framebuffer it refuses make the tiles smaller
+  (`TileLayout.FitTileSize`, halving down to 256). Every tile is drawn whole, its frustum reaching past the
+  picture's edge where the last tiles are cut, so the framebuffer and the frame's normal buffer (the normal
+  decals' tilt) are one size throughout; only the used part is read. Every model is drawn at its first level of
+  detail whatever its depth (`ObjectFrame.HighestDetail`), so tiles never disagree about a level and a print shows
+  the finest meshes. None of the editor's drawing: no brush, hover, highlight, markers, path nodes, sketch,
+  overlays, tool shapes, grids; a hidden decal group stays hidden. A transparent background is drawn
+  premultiplied (cleared to 0, 0, 0, 0; the blends keep alpha at 1 over geometry) and the read back turns it
+  straight; an opaque picture has alpha 255 everywhere.
+- **Files** (`RenderSink`): `<path>-<long side>.png` is the largest size, 8 bits, sRGB (`sRGB` and `gAMA`) with a
+  `pHYs` of 300 dpi (11811 pixels a metre), written strip by strip as tile rows finish (the strip of two tile rows
+  at most is in memory, 128 MB at 16384 across; the PNG's rows are filtered "up" and deflated by `ZLibStream`),
+  and `<path>-<long side>.webp`, quality 90 through Magick.NET, for every halving (each side shifted right by
+  one) while the long side stays at least 1024: 16384 gives PNG 16384 and WebP 8192, 4096, 2048 and 1024. The
+  halved copies are 2 by 2 box averages weighted by alpha; the first (half the size) is held whole while the
+  picture is drawn, since a WebP cannot be written in strips.
+- **Measured** (Seton's Clutch, 1024 ogrids, 2230 decals and 8000 props, AMD Radeon RX 7800 XT under ANGLE and
+  Direct3D 11, editor idle at about 700 MB): 1536 by 1024 in one tile 0.2 s; 4096 by 2731 in 12 tiles of 1024
+  1.8 s and in one tile (8192 by 8192 internally) 2.1 s, the two pictures differing by a mean of 0.002 % and by
+  at most 17 levels, only among the trees (depth precision of the models; no line at a tile edge); 16384 by 10923
+  in 48 tiles 23 s from request to the last file, 174 MB for the PNG and 3.7 MB for the 8192 WebP, peak working
+  set 1.9 GB (the strips, the half-size picture, ImageMagick's copy for the WebPs). A tile row's encoding runs
+  on the pool beside the next row's drawing, so the window answers throughout.
+- Traps: a render needs a card with framebuffers of 4096 by 4096 (or smaller tiles, found by itself); hidden by
+  another tab or window state, the 3D view draws nothing and the render waits (cancel it); the view's own picture
+  is blank while it runs; Linux with Mesa's software GL draws the same but takes minutes at 16K.
 
 ## The Procedural mode: generated results, the navigation mesh, export steps
 

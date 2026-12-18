@@ -235,6 +235,17 @@ reads again when it changes; and nothing that generates runs by itself.
       facts and terrain, what lies around each start (deposits, reclaim), its wrecks and pathing
       layers, and the pictures at three sizes. One HTML file without scripts and its pictures. Today:
       Generate, Preview page (`generate.previewPage {folder}`) and `faf-map preview`.
+- [x] **M-12 Render for print.** A picture of the map as the 3D view draws it, from any camera
+      (the pivot, distance, yaw, pitch and a field of view of its own) and any frame, up to 16384
+      pixels on the long side, to print on canvas: water, decals, map-wide decals, props, units and
+      wrecks and the sky each on or off (the terrain always), on the map's sky or transparent;
+      none of the editor's own drawing (brush, hover, selection, markers, path nodes, sketch,
+      overlays, grids). Drawn in tiles on the graphics card at twice the size and averaged down,
+      every model at its first level of detail, so that tiles never show seams; the largest size is
+      a PNG (sRGB, 300 dpi) and every halving down to 1024 pixels a WebP. Today:
+      `view.render {size, path, x?, z?, distance?, yaw?, pitch?, fieldOfView?, aspect? | frame?,
+      portrait?, include?, background?}` and `view.cancelRender`; the dialog and the preview page's
+      pictures come with the snapshots (V-6).
 
 ## T: Terrain
 
