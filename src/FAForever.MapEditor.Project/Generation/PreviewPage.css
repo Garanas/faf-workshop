@@ -229,6 +229,8 @@ footer .mono { font-family: var(--mono); font-size: 12px; }
 .view-first { grid-column: 1 / -1; }
 @media (max-width: 799px) { .viewgrid { grid-template-columns: minmax(0, 1fr); } }
 .view img { display: block; width: 100%; height: auto; border-radius: 8px; background: var(--line); }
+/* the first view is as large as the window allows in both directions, so a standing picture is not taller than the screen */
+.view-first img { width: auto; max-width: 100%; max-height: 90vh; margin-inline: auto; }
 .view figcaption { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
 .view figcaption b { font-weight: 600; }
 .view .print { color: var(--fg); }
