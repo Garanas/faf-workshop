@@ -362,11 +362,11 @@ exception's message. Hidden folders (`.git`) are no files of the project: `Proje
   with `-- Made with the FAF Map Editor <version> (<commit>) on <date>` and `ScenarioInfo` holds
   `map_editor = { name, version, commit, project_format, exported }`. Without one the bytes are the same
   every time (the tests' comparisons). The version and commit come from the build (`EditorBuild`: the
-  informational version, `1.0.0-beta+<sha>`, which the SDK makes from git; a build without `.git` knows no
-  commit and writes `commit unknown`). The map editor is a beta: `VersionSuffix` in the root
-  `Directory.Build.props` (the map editor's projects only) is `EditorBuild.Stage`, which the window's
-  title (`EditorBuild.WindowName`, `FAF map editor (beta)`) and the name of CI's executable carry too;
-  removing the suffix ends the beta everywhere. Checked 2026-10-10: the game (`lua/ui/maputil.lua`,
+  informational version, `1.1.0+<sha>`, which the SDK makes from git; a build without `.git` knows no
+  commit and writes `commit unknown`). The version is `Version` in the root `Directory.Build.props` (the
+  map editor's projects only); a `VersionSuffix` there would be `EditorBuild.Stage`, which the window's
+  title (`EditorBuild.WindowName`, `FAF map editor (beta)`) and the name of CI's executable then carry
+  too. Checked 2026-10-10: the game (`lua/ui/maputil.lua`,
   `LoadScenarioInfoFile` runs the file and reads named keys; nothing walks ScenarioInfo's keys; the lobby
   sends the file's path, not the table), the FAF client (`MapService.readMap`, luaj, named keys) and the
   vault's upload check (faf-java-api `MapService.validateScenarioLua`, luaj, named keys; `updateLuaFiles`
@@ -447,7 +447,7 @@ files never hold it, and the map does not change.
   pathing layers with their regions, the pictures, and a footer with the `EditorStamp`. The header's
   badge and the footer link to the build that made the page, as an address only (nothing is fetched,
   the page stays offline): `EditorBuild.ReleaseUrl` is `<repo>/releases/latest` for a version with a
-  stage (`1.0.0-beta`, made on every push) and `<repo>/releases/tag/<version>` for a release;
+  stage (`1.1.0-beta`) and `<repo>/releases/tag/<version>` for a release;
   "built from <sha>" in the footer links `EditorBuild.CommitUrl` when the stamp knows its commit.
   `EditorBuild.Repository` holds the repository's address. The system's
   fonts (Bahnschrift on Windows), so the page works from its folder without a network. Map sizes are
