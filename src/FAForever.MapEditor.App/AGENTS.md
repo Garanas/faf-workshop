@@ -1313,6 +1313,13 @@ every other part).
   three when none is given; the water's cube map is no input, so using it keeps the cube current), and
   `lighting.importSkybox {path?}` (Lighting menu: a skybox preset of the FAF map editor, JSON, into the map's
   sky). `state.skyCube`. Tests: `SkyCubeTest`.
+- **An imported map's own sky** (`MainViewModel.ShowOwnSkyAsync`, after `ImportMapFolderAsync`): a map whose
+  skybox has a look of its own (the library's `Skyboxes.HasOwnLook`: sky objects, or a horizon, zenith or cirrus
+  colour other than the game's default dome) while its sky names one of the game's cube maps
+  (`MainViewModel.HidesOwnSky`; Distortion, `distortion.v0018`, has planets over `skycube_evergreen01a`) gets the
+  sky cube map generated from it right after the import and chosen for the sky alone (the units' and the water's
+  stay), one step of undo (`Use the sky cube map for the sky`) that puts the game's cube map back; the status line
+  says so after the import's text. Opening a project changes nothing.
 
 ## Selection: picking things on the map and changing them
 

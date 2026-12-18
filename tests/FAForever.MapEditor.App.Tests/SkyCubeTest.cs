@@ -4,6 +4,7 @@ using FAForever.MapEditor.App.Commands;
 using FAForever.MapEditor.App.Controls;
 using FAForever.MapEditor.App.Rendering;
 using FAForever.MapEditor.App.ViewModels;
+using FAForever.MapEditor.Project.Editing;
 using FAForever.MapEditor.Project.Files.InMemory;
 using FAForever.MapEditor.Project.Generation;
 using FAForever.MapEditor.Project.Workspaces;
@@ -139,6 +140,58 @@ namespace FAForever.MapEditor.App.Tests
             Assert.AreEqual(path, model.Map.Document.Water.Cubemap);
             Assert.AreNotEqual(path, model.Map.Document.Sky.Cubemap);
             StringAssert.Contains(model.SkyCube.UseLine, "the water");
+        }
+
+        /// <summary>
+        /// HardFFA written as version 60 with a skybox of its own (a planet, a warm dome) over the
+        /// game's sky cube map, as Distortion (distortion.v0018) is: the map folder it exports to.
+        /// </summary>
+        private static async Task<string> ExportWithOwnSkybox()
+        {
+            MainViewModel model = await Open();
+            await Run(model, "map.setScmapVersion", new JsonObject { ["version"] = 60 });
+            model.Map!.Session.Edit("An own skybox", document => document with
+            {
+                Sky = document.Sky with
+                {
+                    Skybox = Skyboxes.GameDefault(document) with
+                    {
+                        HorizonColor = new Vector3(0.24f, 0.16f, 0.1f),
+                        ZenithColor = new Vector3(0.3f, 0.22f, 0.26f),
+                        Planets = [new Planet { Position = new Vector3(100, 300, 100), Scale = new Vector2(40, 40), Uv = new Vector4(0, 0, 1, 1) }],
+                    },
+                },
+            });
+            return await model.ExportAsync(Path.Combine(Root, Guid.NewGuid().ToString("N")));
+        }
+
+        [TestMethod]
+        public async Task AnImportedMapWithASkyboxOfItsOwnShowsItThroughASkyCubeMapMadeFromIt()
+        {
+            string folder = await ExportWithOwnSkybox();
+            MainViewModel model = new MainViewModel(new MainViewModelTest.Answers());
+            await model.ImportMapFolderAsync(folder);
+
+            MapDocument document = model.Map!.Document;
+            Assert.IsTrue(document.Files.ContainsKey(SkyCubeMaps.FilePath));
+            Assert.AreEqual(SkyCubeMaps.GamePath(document), document.Sky.Cubemap, "the sky shows the skybox");
+            Assert.IsFalse(SkyCubeViewModel.UsesOf(document).Environment, "the units reflect what they did");
+            Assert.AreNotEqual(SkyCubeMaps.GamePath(document), document.Water.Cubemap, "the water too");
+            StringAssert.Contains(model.Status, "Its skybox has a look of its own, so the sky cube map was made from it");
+            Assert.IsFalse(MainViewModel.HidesOwnSky(document));
+
+            model.Undo();
+            Assert.IsTrue(MainViewModel.HidesOwnSky(model.Map.Document), "undo puts the game's cube map back");
+        }
+
+        [TestMethod]
+        public async Task AnImportedMapWithoutAnOwnSkyboxKeepsItsSky()
+        {
+            MainViewModel model = new MainViewModel(new MainViewModelTest.Answers());
+            await model.ImportMapFolderAsync(HardFfa);
+
+            Assert.IsFalse(model.Map!.Document.Files.ContainsKey(SkyCubeMaps.FilePath));
+            Assert.IsFalse(model.Map.Session.CanUndo, "nothing was changed");
         }
 
         [TestMethod]

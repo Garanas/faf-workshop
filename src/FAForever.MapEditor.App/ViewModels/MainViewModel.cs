@@ -539,8 +539,20 @@ public sealed partial class MainViewModel : ObservableObject
     public Task LoadProjectAsync(string folder) => BusyAsync("open", $"Opening {folder}...", async () =>
         Attach(await EditedMap.OpenProjectAsync(folder), $"Opened the project {folder}"));
 
-    public Task ImportMapFolderAsync(string folder) => BusyAsync("import", $"Importing {folder}...", async () =>
-        Attach(await EditedMap.ImportMapAsync(folder, Setup.Workspace?.Procedural), $"Imported {folder}; save it as a project to keep it"));
+    /// <summary>
+    /// Imports a map folder of the game; a map whose skybox has a look of its own then gets its sky cube map
+    /// made from it (<see cref="ShowOwnSkyAsync"/>).
+    /// </summary>
+    public async Task ImportMapFolderAsync(string folder)
+    {
+        string status = $"Imported {folder}; save it as a project to keep it";
+        await BusyAsync("import", $"Importing {folder}...", async () =>
+            Attach(await EditedMap.ImportMapAsync(folder, Setup.Workspace?.Procedural), status));
+        if (Map is EditedMap map)
+        {
+            await ShowOwnSkyAsync(map, status);
+        }
+    }
 
     /// <exception cref="OperationVetoedException">A handler of <see cref="EditorEvents.BeforeSave"/> stopped it.</exception>
     public async Task SaveAsync()
