@@ -576,6 +576,24 @@ public sealed partial class AutomationServer(MainWindow window, MainViewModel mo
             },
             ["painting"] = PaintingState.Describe(model),
             ["sketch"] = SketchState.Describe(model, window.MapView, window.View3D),
+            ["render"] = new JsonObject
+            {
+                ["running"] = model.IsRendering,
+                ["phase"] = model.RenderProgress?.Phase,
+                ["tile"] = model.RenderProgress?.Tile,
+                ["tiles"] = model.RenderProgress?.Tiles,
+                ["ready"] = model.MapRenderer?.IsReady ?? false,
+                ["last"] = model.LastRender is { } last
+                    ? new JsonObject
+                    {
+                        ["seconds"] = Math.Round(last.Elapsed.TotalSeconds, 2),
+                        ["tiles"] = last.Tiles,
+                        ["tileSize"] = last.TileSize,
+                        ["settled"] = last.Settled,
+                        ["files"] = new JsonArray([.. last.Files.Select(file => (JsonNode?)file.Path)]),
+                    }
+                    : null,
+            },
             ["zoom"] = window.MapView.Zoom,
             ["tab"] = MapViews.First(view => view.View == model.View).Name,
             ["camera"] = new JsonObject

@@ -352,6 +352,10 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
         double scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         int width = Math.Max(1, (int)(Bounds.Width * scaling));
         int height = Math.Max(1, (int)(Bounds.Height * scaling));
+        if (StepRender(fb, width, height))
+        {
+            return;
+        }
         _gl.BindFramebuffer(FramebufferTarget.Framebuffer, (uint)fb);
         _gl.Viewport(0, 0, (uint)width, (uint)height);
         if (GlVersion.Type != GlProfileType.OpenGLES)
@@ -620,6 +624,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
             _model.Sketch.ChosenChanged += OnDocumentChanged;
             _model.PropertyChanged += OnModelPropertyChanged;
             AttachSkyCube();
+            _model.MapRenderer = this;
         }
         RequestNextFrameRendering();
     }
