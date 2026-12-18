@@ -824,6 +824,7 @@ public sealed partial class AutomationServer(MainWindow window, MainViewModel mo
     private JsonObject ObjectState()
     {
         var state = window.View3D.ObjectState;
+        var shading = window.View3D.ShadingState;
         return new JsonObject
         {
             ["props"] = state.Props,
@@ -838,6 +839,12 @@ public sealed partial class AutomationServer(MainWindow window, MainViewModel mo
             ["modelsLoading"] = state.ModelsLoading,
             ["missingMeshes"] = state.Missing,
             ["triangles"] = state.Triangles,
+            // what the models' shading needs: the textures on the card (albedo, normal and specular maps, the
+            // environment cube), whether the cube they reflect is the map's own or the gradient standing in
+            // for it, and the models' vertex buffers in bytes
+            ["modelTextures"] = shading.Textures,
+            ["environment"] = shading.MapEnvironment ? "map" : "gradient",
+            ["vertexBytes"] = shading.VertexBytes,
         };
     }
 

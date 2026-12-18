@@ -550,7 +550,18 @@ workspace, point `FAF_MAP_EDITOR_SETTINGS` at another settings file.
     are renamed as the engine does, `TMeshAlpha` to `NormalMappedAlpha`, `Simple` and `Team` to
     `Unit`); UEF, Aeon and Cybran units are brightened (the game lights
     their metal with its environment), Seraphim units take their silver from the albedo's blue.
-    There is no team colour, normal map or specular yet. A blueprint the workspace has no model
+    The model program already receives what the game's shading reads, which its pixel shader does
+    not use yet (the shading follows in `ObjectShaders.ModelFragment`): a vertex is 16 floats
+    (`ObjectModels.VertexFloats`: position, normal, tangent, binormal, `Uv0`, `Uv1`, at attribute
+    locations 0, 1, 7, 8, 2, 9), a level has its `Normals` and `Specular` textures (units 2 and 3,
+    a flat normal and black specular where it has none), unit 4 is the environment cube the map
+    names for units (`Sky.EnvironmentCubemaps`, `SkyFields.EnvironmentOf`; a gradient made from
+    `MeshPreview.DefaultEnvironment` while it loads or when there is none), `row2.w` of an
+    instance is its army's index (`ObjectRenderer.ArmyIndexOf`: 0 props, 1 to 16 the armies in
+    order, 17 the civilians) into `uArmyColours` (`ArmyColours`, as the 2D views; a ghost takes its
+    tool's army), plus `uSpecularColor`, `uEye` and `uShader` (the level's `PreviewShader`).
+    `state` has `gpu.objects.modelTextures`, `environment` (`map` or `gradient`) and `vertexBytes`.
+    A blueprint the workspace has no model
     of (or whose model cannot be read, logged once) is a box of one ogrid in the theme's
     `WarningBrush`. A prop the game shows as an effect (its blueprint names the marker mesh
     `marker01_lod0`: steam over lava, blowing sand, mist; `Rendering/EffectProps`) is a small

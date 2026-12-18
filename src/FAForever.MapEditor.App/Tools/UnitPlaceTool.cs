@@ -645,7 +645,7 @@ public sealed partial class UnitPlaceTool : ObservableObject, IMapTool, IAssetDr
         for (int i = 0; i < ghosts.Length; i++)
         {
             UnitPlace place = places[i];
-            ghosts[i] = new UnitGhost(unit.Key, Standing(document, heights, place.X, place.Z, 0, place.Heading), i < verdict.Blocked.Length && verdict.Blocked[i]);
+            ghosts[i] = new UnitGhost(unit.Key, Standing(document, heights, place.X, place.Z, 0, place.Heading), i < verdict.Blocked.Length && verdict.Blocked[i], Army);
         }
         _ghosts = (document, verdict, ghosts);
         return ghosts;
@@ -681,7 +681,7 @@ public sealed partial class UnitPlaceTool : ObservableObject, IMapTool, IAssetDr
                     return;
                 }
                 Vector2 at = middle + new Vector2(unit.Position.X * cos - unit.Position.Z * sin, unit.Position.X * sin + unit.Position.Z * cos);
-                ghosts.Add(new UnitGhost(unit.Blueprint, Standing(document, heights, at.X, at.Y, unit.Position.Y, unit.Orientation.Y + turn), false));
+                ghosts.Add(new UnitGhost(unit.Blueprint, Standing(document, heights, at.X, at.Y, unit.Position.Y, unit.Orientation.Y + turn), false, Army));
             }
             foreach (UnitGroup child in group.Groups)
             {

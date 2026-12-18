@@ -28,6 +28,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- the tests read the renderer's models and army indices -->
+    <InternalsVisibleTo Include="FAForever.MapEditor.App.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\FAForever.MapEditor.Project\FAForever.MapEditor.Project.csproj" />
   </ItemGroup>
 

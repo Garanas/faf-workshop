@@ -10,7 +10,11 @@ internal static class ObjectShaders
     /// A model, drawn once per object: each instance is the object's placement as four rows of a
     /// matrix (a point is <c>x · row0 + y · row1 + z · row2 + row3</c>); the first row's fourth
     /// value is how strongly it is highlighted (0 or 1), the second row's whether it is a wreck
-    /// (user story U-5: 1, drawn grey and dark), both of which a placement leaves 0.
+    /// (user story U-5: 1, drawn grey and dark), both of which a placement leaves 0; the third
+    /// row's fourth value is the army's index for the team colour (0 for none; see
+    /// <see cref="ObjectRenderer.ArmyIndexOf"/>). A vertex has a position, a normal, the first
+    /// texture coordinates, then (after the instance's four rows, at locations 3 to 6) a tangent,
+    /// a binormal and the second texture coordinates.
     /// </summary>
     public static string ModelVertex(bool es) => TerrainShaders.Header(es) + """
         layout(location = 0) in vec3 aPosition;
@@ -20,17 +24,30 @@ internal static class ObjectShaders
         layout(location = 4) in vec4 iRow1;
         layout(location = 5) in vec4 iRow2;
         layout(location = 6) in vec4 iRow3;
+        layout(location = 7) in vec3 aTangent;
+        layout(location = 8) in vec3 aBinormal;
+        layout(location = 9) in vec2 aUv1;
         uniform mat4 uViewProjection;
         out vec3 vNormal;
+        out vec3 vTangent;
+        out vec3 vBinormal;
+        out vec3 vWorld;
         out vec2 vUv;
+        out vec2 vUv1;
         out float vHighlight;
         out float vWreck;
+        flat out int vArmy;
 
         void main()
         {
             vec3 world = aPosition.x * iRow0.xyz + aPosition.y * iRow1.xyz + aPosition.z * iRow2.xyz + iRow3.xyz;
             vNormal = aNormal.x * iRow0.xyz + aNormal.y * iRow1.xyz + aNormal.z * iRow2.xyz;
+            vTangent = aTangent.x * iRow0.xyz + aTangent.y * iRow1.xyz + aTangent.z * iRow2.xyz;
+            vBinormal = aBinormal.x * iRow0.xyz + aBinormal.y * iRow1.xyz + aBinormal.z * iRow2.xyz;
+            vWorld = world;
             vUv = aUv;
+            vUv1 = aUv1;
+            vArmy = int(iRow2.w + 0.5);
             vHighlight = iRow0.w;
             vWreck = iRow1.w;
             gl_Position = uViewProjection * vec4(world, 1.0);
@@ -45,11 +62,27 @@ internal static class ObjectShaders
     /// </summary>
     public static string ModelFragment(bool es) => TerrainShaders.Header(es) + TerrainShaders.Lighting + """
         in vec3 vNormal;
+        in vec3 vTangent;
+        in vec3 vBinormal;
+        in vec3 vWorld;
         in vec2 vUv;
+        in vec2 vUv1;
         in float vHighlight;
         in float vWreck;
+        flat in int vArmy;
         out vec4 outColor;
         uniform sampler2D uAlbedo;
+        // the normal map (unit 2; the game's x in green, y in alpha), the specular map (unit 3; specular
+        // in rgb, the team colour's mask in alpha) and the cube map units reflect (unit 4); a model
+        // without a map is given a flat normal, black specular and the gradient cube
+        uniform sampler2D uNormals;
+        uniform sampler2D uSpecular;
+        uniform samplerCube uEnvironment;
+        // the team colour by the army index of the instance (0 unused: white)
+        uniform vec3 uArmyColours[18];
+        // the map's specular colour (its lighting's) and the camera
+        uniform vec4 uSpecularColor;
+        uniform vec3 uEye;
         // the alpha below which a pixel is cut out; below 0 for none
         uniform float uAlphaTest;
         uniform vec3 uHighlight;
@@ -57,9 +90,9 @@ internal static class ObjectShaders
         uniform float uGhostAlpha;
         // what the albedo is multiplied with: white for a model, the theme's colour for the box of a missing one
         uniform vec3 uColor;
-        // how the albedo reads: 0 as it is (props), 1 the metal of UEF, Aeon and Cybran units, which
-        // the game lights brighter with its environment, 2 Seraphim units (silver from blue and green)
-        uniform int uShading;
+        // how the game shades the level: the value of MeshPreview's PreviewShader (0 VertexNormal, 1
+        // NormalMapped, 2 Uef, 3 Aeon, 4 Cybran, 5 Seraphim)
+        uniform int uShader;
 
         void main()
         {
@@ -91,11 +124,11 @@ internal static class ObjectShaders
                 normal = normalize(normal + vec3(0.0, 1.0, 0.0));
             }
             vec3 base = albedo.rgb;
-            if (uShading == 1)
+            if (uShader >= 2 && uShader <= 4)
             {
                 base = min(base * 1.8, vec3(1.0));
             }
-            else if (uShading == 2)
+            else if (uShader == 5)
             {
                 base = (albedo.bbg + vec3(0.4, 0.43, 0.47)) * 0.8;
             }

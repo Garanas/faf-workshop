@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Numerics;
 using FAForever.FileFormats.Mesh;
+using FAForever.MapEditor.App.Commands;
 using FAForever.MapEditor.App.Diagnostics;
 using FAForever.MapEditor.Project.Files.InMemory;
 using FAForever.MapEditor.Project.Workspaces;
@@ -28,6 +29,9 @@ namespace FAForever.MapEditor.App.Rendering.Gpu;
 /// <param name="HighestDetail">Whether every model is drawn at its first level of detail whatever its depth (renders for print).</param>
 /// <param name="Ghosts">The units the place tool would place, drawn translucent where they would stand (user story U-12); null for none.</param>
 /// <param name="DangerColor">The colour a ghost that breaks a rule is mixed with, from the theme.</param>
+/// <param name="FindCube">The cube map of a game path (<see cref="GameTextures.FindCube"/>), where the models
+/// find the environment they reflect (the map's, <c>Sky.EnvironmentCubemaps</c>); null for none: the
+/// gradient of <see cref="MeshPreview.DefaultEnvironment"/>.</param>
 internal sealed record ObjectFrame(
     AssetCatalog Catalog,
     bool Props,
@@ -44,7 +48,8 @@ internal sealed record ObjectFrame(
     Vector3 EffectColor = default,
     IReadOnlyList<UnitGhost>? Ghosts = null,
     Vector3 DangerColor = default,
-    bool HighestDetail = false)
+    bool HighestDetail = false,
+    Func<string, TextureSource?>? FindCube = null)
 {
     /// <summary>
     /// Whether the thing is drawn: every thing, or only those of the isolated selection.
@@ -84,6 +89,10 @@ internal sealed unsafe class ObjectRenderer : IDisposable
     private readonly TerrainRenderer.Program _marker;
     private readonly uint _sampler;
     private readonly uint _white;
+    private readonly uint _flatNormal;
+    private readonly uint _blackSpecular;
+    private readonly uint _gradientCube;
+    private readonly uint _cubeSampler;
     private readonly GpuMesh _box;
     private readonly GpuMesh _diamond;
     private readonly Dictionary<(string Model, int Lod), GpuMesh> _meshes = [];
@@ -117,6 +126,24 @@ internal sealed unsafe class ObjectRenderer : IDisposable
         gl.ActiveTexture(TextureUnit.Texture1);
         GpuTextureCache.UploadRgba(gl, _white, 1, 1, [255, 255, 255, 255], mipmaps: false);
 
+        // every texture unit of the model program always has a complete texture: a draw whose sampler has
+        // none is skipped without an error. The game's normal map has x in green and y in alpha, flat is half of each
+        _flatNormal = gl.GenTexture();
+        gl.ActiveTexture(TextureUnit.Texture2);
+        GpuTextureCache.UploadRgba(gl, _flatNormal, 1, 1, [128, 128, 255, 128], mipmaps: false);
+        _blackSpecular = gl.GenTexture();
+        gl.ActiveTexture(TextureUnit.Texture3);
+        GpuTextureCache.UploadRgba(gl, _blackSpecular, 1, 1, [0, 0, 0, 0], mipmaps: false);
+        _gradientCube = gl.GenTexture();
+        gl.ActiveTexture(TextureUnit.Texture4);
+        UploadGradientCube(gl, _gradientCube);
+        _cubeSampler = gl.GenSampler();
+        gl.SamplerParameter(_cubeSampler, SamplerParameterI.WrapS, (int)GLEnum.ClampToEdge);
+        gl.SamplerParameter(_cubeSampler, SamplerParameterI.WrapT, (int)GLEnum.ClampToEdge);
+        gl.SamplerParameter(_cubeSampler, SamplerParameterI.WrapR, (int)GLEnum.ClampToEdge);
+        gl.SamplerParameter(_cubeSampler, SamplerParameterI.MinFilter, (int)GLEnum.LinearMipmapLinear);
+        gl.SamplerParameter(_cubeSampler, SamplerParameterI.MagFilter, (int)GLEnum.Linear);
+
         _box = new GpuMesh(gl, BoxVertices(), BoxIndices());
         (float[] diamond, ushort[] diamondIndices) = Diamond();
         _diamond = new GpuMesh(gl, diamond, diamondIndices);
@@ -133,9 +160,19 @@ internal sealed unsafe class ObjectRenderer : IDisposable
     public (int Props, int Units, int Ghosts, int Markers, int Draws, int Meshes, int Missing, long Triangles) State { get; private set; }
 
     /// <summary>
-    /// The models' albedos being read, not on the card yet.
+    /// The models' textures being read, not on the card yet.
     /// </summary>
     public int TexturesLoading => _textures.Loading;
+
+    /// <summary>
+    /// The textures of the models (albedo, normal and specular maps, the environment cube) on the card,
+    /// whether the cube the models reflect is the map's own (else the gradient that stands in for it), and
+    /// the graphics memory in bytes of the models' vertex buffers.
+    /// </summary>
+    public (int Textures, bool MapEnvironment, long VertexBytes) Shading => (_textures.Count, _mapEnvironment, _vertexBytes);
+
+    private bool _mapEnvironment;
+    private long _vertexBytes;
 
     private long _triangles;
 
@@ -149,6 +186,7 @@ internal sealed unsafe class ObjectRenderer : IDisposable
         // uploads bind to the active unit: the albedo's own
         _gl.ActiveTexture(TextureUnit.Texture1);
         _textures.Upload();
+        uint environment = EnvironmentOf(document, frame);
 
         int draws = 0;
         int props = 0;
@@ -159,7 +197,7 @@ internal sealed unsafe class ObjectRenderer : IDisposable
         _model.Set("uViewProjection", viewProjection);
         SetLighting(_model, document);
         _model.Set("uHighlight", frame.HighlightColor.X, frame.HighlightColor.Y, frame.HighlightColor.Z);
-        _model.Set("uAlbedo", 1);
+        SetModelUniforms(document, frame, environment);
         _model.Set("uGhostAlpha", 1f);
 
         if (frame.Props)
@@ -167,7 +205,7 @@ internal sealed unsafe class ObjectRenderer : IDisposable
             using Performance.Span measure = Performance.Measure("3d.draw-props");
             // the thing under the mouse changes as the mouse moves: only a prop under it makes the props again
             _props.Update((document.Props, frame.Highlighted, frame.Hovered is { Kind: ObjectKind.Prop } hoveredProp ? hoveredProp : (ObjectRef?)null, frame.Isolated), () => document.Props.Where(prop => frame.Shows(ObjectRef.Prop(prop.Id))).Select(prop =>
-                (prop.Blueprint, ObjectPlacement.Prop(prop), frame.HighlightOf(ObjectRef.Prop(prop.Id)), 0f)));
+                (prop.Blueprint, ObjectPlacement.Prop(prop), frame.HighlightOf(ObjectRef.Prop(prop.Id)), 0f, 0)));
             _props.Arrange(blueprint => _models.Get(blueprint, frame.Catalog, out _), viewProjection, frame.Eye, _models.Loaded, frame.HighestDetail);
             (int drawn, int runs, int boxes) = DrawRuns(_props, frame);
             props = drawn;
@@ -182,7 +220,8 @@ internal sealed unsafe class ObjectRenderer : IDisposable
                 // wrecks are drawn grey and dark (U-5)
                 ImmutableHashSet<string> wrecks = document.Wrecks();
                 return ObjectPlacement.Units(document).Where(placed => frame.Shows(ObjectRef.Unit(placed.Unit.Name))).Select(placed =>
-                    (placed.Unit.Blueprint, ObjectPlacement.Unit(placed.Unit), frame.HighlightOf(ObjectRef.Unit(placed.Unit.Name)), wrecks.Contains(placed.Unit.Name) ? 1f : 0f));
+                    (placed.Unit.Blueprint, ObjectPlacement.Unit(placed.Unit), frame.HighlightOf(ObjectRef.Unit(placed.Unit.Name)), wrecks.Contains(placed.Unit.Name) ? 1f : 0f,
+                        ArmyIndexOf(document, placed.Army)));
             });
             _units.Arrange(blueprint => _models.Get(blueprint, frame.Catalog, out _), viewProjection, frame.Eye, _models.Loaded, frame.HighestDetail);
             (int drawn, int runs, int boxes) = DrawRuns(_units, frame);
@@ -191,7 +230,7 @@ internal sealed unsafe class ObjectRenderer : IDisposable
             missing += boxes;
         }
         _gl.BindVertexArray(0);
-        _gl.BindSampler(1, 0);
+        UnbindSamplers();
         if (sweep)
         {
             _textures.Sweep();
@@ -219,10 +258,11 @@ internal sealed unsafe class ObjectRenderer : IDisposable
         _model.Set("uViewProjection", viewProjection);
         SetLighting(_model, document);
         _model.Set("uHighlight", frame.DangerColor.X, frame.DangerColor.Y, frame.DangerColor.Z);
-        _model.Set("uAlbedo", 1);
+        SetModelUniforms(document, frame, EnvironmentOf(document, frame));
         _model.Set("uGhostAlpha", GhostAlpha);
-        // the list is the tool's, made anew only when the places change: the instances stay meanwhile
-        _ghosts.Update(ghosts, () => ghosts.Select(ghost => (ghost.Blueprint, ghost.Placement, ghost.Blocked ? 1f : 0f, 0f)));
+        // the list is the tool's, made anew only when the places change (or the armies do): the instances stay meanwhile
+        _ghosts.Update((ghosts, document.Armies), () => ghosts.Select(ghost =>
+            (ghost.Blueprint, ghost.Placement, ghost.Blocked ? 1f : 0f, 0f, ArmyIndexOf(document, ghost.Army))));
         _ghosts.Arrange(blueprint => _models.Get(blueprint, frame.Catalog, out _), viewProjection, frame.Eye, _models.Loaded);
         bool blending = _gl.IsEnabled(EnableCap.Blend);
         _gl.GetInteger(GetPName.BlendSrcRgb, out int sourceRgb);
@@ -240,7 +280,7 @@ internal sealed unsafe class ObjectRenderer : IDisposable
             _gl.Disable(EnableCap.Blend);
         }
         _gl.BindVertexArray(0);
-        _gl.BindSampler(1, 0);
+        UnbindSamplers();
         State = State with { Ghosts = drawn, Draws = State.Draws + runs };
     }
 
@@ -296,13 +336,15 @@ internal sealed unsafe class ObjectRenderer : IDisposable
             }
             GpuMesh mesh;
             uint texture = _white;
+            uint normals = _flatNormal;
+            uint specular = _blackSpecular;
             float alphaTest = -1;
             if (model is { IsEffect: true })
             {
                 // the game shows an effect (steam, sand, mist) where the blueprint stands, not its marker mesh
                 mesh = _diamond;
                 _model.Set("uColor", frame.EffectColor.X, frame.EffectColor.Y, frame.EffectColor.Z);
-                _model.Set("uShading", 0);
+                _model.Set("uShader", (int)PreviewShader.VertexNormal);
             }
             else if (model is not null)
             {
@@ -311,24 +353,25 @@ internal sealed unsafe class ObjectRenderer : IDisposable
                 ObjectModels.Lod lod = model.Lods[level];
                 mesh = MeshOf(model, level);
                 alphaTest = lod.AlphaTest ?? -1;
+                normals = _textures.Get(lod.Normals, _flatNormal);
+                specular = _textures.Get(lod.Specular, _blackSpecular);
                 _model.Set("uColor", 1, 1, 1);
-                _model.Set("uShading", lod.Shader switch
-                {
-                    PreviewShader.Uef or PreviewShader.Aeon or PreviewShader.Cybran => 1,
-                    PreviewShader.Seraphim => 2,
-                    _ => 0,
-                });
+                _model.Set("uShader", (int)lod.Shader);
             }
             else
             {
                 mesh = _box;
                 missing++;
                 _model.Set("uColor", frame.MissingColor.X, frame.MissingColor.Y, frame.MissingColor.Z);
-                _model.Set("uShading", 0);
+                _model.Set("uShader", (int)PreviewShader.VertexNormal);
             }
             _gl.ActiveTexture(TextureUnit.Texture1);
             _gl.BindTexture(TextureTarget.Texture2D, texture);
-            _gl.BindSampler(1, _sampler);
+            _gl.ActiveTexture(TextureUnit.Texture2);
+            _gl.BindTexture(TextureTarget.Texture2D, normals);
+            _gl.ActiveTexture(TextureUnit.Texture3);
+            _gl.BindTexture(TextureTarget.Texture2D, specular);
+            _gl.ActiveTexture(TextureUnit.Texture1);
             _model.Set("uAlphaTest", alphaTest);
 
             mesh.Bind();
@@ -383,7 +426,12 @@ internal sealed unsafe class ObjectRenderer : IDisposable
         if (!_meshes.TryGetValue((model.Key, level), out GpuMesh? mesh) || !ReferenceEquals(mesh.Of, model))
         {
             using Performance.Span measure = Performance.Measure("3d.upload-model");
+            if (mesh is not null)
+            {
+                _vertexBytes -= mesh.VertexBytes;
+            }
             mesh?.Dispose();
+            _vertexBytes += model.Lods[level].Vertices.Length * (long)sizeof(float);
             mesh = new GpuMesh(_gl, model.Lods[level].Vertices, model.Lods[level].Indices) { Of = model };
             _meshes[(model.Key, level)] = mesh;
         }
@@ -411,6 +459,148 @@ internal sealed unsafe class ObjectRenderer : IDisposable
         _gl.BindBuffer(BufferTargetARB.ArrayBuffer, _markerInstances);
         float[] array = data.Count > 0 ? [.. data] : [0f];
         _gl.BufferData<float>(BufferTargetARB.ArrayBuffer, array, BufferUsageARB.StaticDraw);
+    }
+
+    /// <summary>
+    /// The cube map the models reflect: the one the map names for units (<see cref="SkyFields.EnvironmentOf"/>) once
+    /// it is on the card, the gradient meanwhile and when the map or the workspace has none.
+    /// </summary>
+    private uint EnvironmentOf(MapDocument document, ObjectFrame frame)
+    {
+        string path = SkyFields.EnvironmentOf(document.Sky);
+        TextureSource? source = path.Length == 0 ? null : frame.FindCube?.Invoke(path);
+        uint cube = _textures.GetCube(source, _gradientCube);
+        _mapEnvironment = cube != _gradientCube;
+        return cube;
+    }
+
+    /// <summary>
+    /// The uniforms of the model program that hold for a whole frame: the light, the camera, the army colours
+    /// and the texture units (1 albedo, 2 normal map, 3 specular map, 4 the cube map). A program that does not
+    /// use a uniform has no location for it, which setting leaves alone.
+    /// </summary>
+    private void SetModelUniforms(MapDocument document, ObjectFrame frame, uint environment)
+    {
+        SetLighting(_model, document);
+        _model.Set("uHighlight", frame.HighlightColor.X, frame.HighlightColor.Y, frame.HighlightColor.Z);
+        Vector4 specularColor = document.Lighting.SpecularColor;
+        _model.Set("uSpecularColor", specularColor.X, specularColor.Y, specularColor.Z, specularColor.W);
+        _model.Set("uEye", frame.Eye.X, frame.Eye.Y, frame.Eye.Z);
+        _model.SetArray3("uArmyColours", ArmyColoursOf(document));
+        _model.Set("uAlbedo", 1);
+        _model.Set("uNormals", 2);
+        _model.Set("uSpecular", 3);
+        _model.Set("uEnvironment", 4);
+        foreach (uint unit in (ReadOnlySpan<uint>)[1, 2, 3])
+        {
+            _gl.BindSampler(unit, _sampler);
+        }
+        _gl.ActiveTexture(TextureUnit.Texture4);
+        _gl.BindTexture(TextureTarget.TextureCubeMap, environment);
+        _gl.BindSampler(4, _cubeSampler);
+        _gl.ActiveTexture(TextureUnit.Texture1);
+    }
+
+    private void UnbindSamplers()
+    {
+        for (uint unit = 1; unit <= 4; unit++)
+        {
+            _gl.BindSampler(unit, 0);
+        }
+    }
+
+    /// <summary>
+    /// The highest army index: the colours of the armies are those of indices 1 to 16 (a map has at most 16),
+    /// 17 is the civilians'.
+    /// </summary>
+    public const int CivilianArmy = 17;
+
+    private const int MaxArmies = 16;
+
+    /// <summary>
+    /// The index the models' shader finds an army's team colour by: 0 for none (props), 1 to 16 for the
+    /// document's armies in order, <see cref="CivilianArmy"/> for the civilians (<c>NEUTRAL_CIVILIAN</c>).
+    /// </summary>
+    /// <param name="position">The army's place in <see cref="MapDocument.Armies"/>.</param>
+    public static int ArmyIndexOf(MapDocument document, int position) =>
+        position < 0 || position >= document.Armies.Length ? 0
+        : document.Armies[position].Name == "NEUTRAL_CIVILIAN" ? CivilianArmy
+        : position % MaxArmies + 1;
+
+    /// <summary>
+    /// The index of the army called <paramref name="army"/>: 0 for none (null, or one the map does not have).
+    /// </summary>
+    public static int ArmyIndexOf(MapDocument document, string? army) =>
+        army is null ? 0 : ArmyIndexOf(document, document.Armies.ToList().FindIndex(candidate => candidate.Name == army));
+
+    private (ImmutableArray<Army> Armies, float[] Colours)? _armyColours;
+
+    /// <summary>
+    /// The team colour of each army index, three floats each (<see cref="ArmyColours"/>, the colour the 2D views
+    /// give the army); index 0 is white, as for a model without an army.
+    /// </summary>
+    private ReadOnlySpan<float> ArmyColoursOf(MapDocument document)
+    {
+        if (_armyColours is not { } made || made.Armies != document.Armies)
+        {
+            float[] colours = new float[(CivilianArmy + 1) * 3];
+            Array.Fill(colours, 1f);
+            void Set(int index, uint argb)
+            {
+                colours[index * 3] = (argb >> 16 & 0xFF) / 255f;
+                colours[index * 3 + 1] = (argb >> 8 & 0xFF) / 255f;
+                colours[index * 3 + 2] = (argb & 0xFF) / 255f;
+            }
+            // the index of an army is its position in the list, so the colour is looked up by name once per army
+            for (int position = 0; position < Math.Min(document.Armies.Length, MaxArmies); position++)
+            {
+                Set(position + 1, ViewModels.ArmyColours.Of(document, document.Armies[position].Name));
+            }
+            Set(CivilianArmy, ViewModels.ArmyColours.Civilian);
+            made = (document.Armies, colours);
+            _armyColours = made;
+        }
+        return made.Colours;
+    }
+
+    /// <summary>
+    /// Makes the cube map that stands in for the map's environment: <see cref="MeshPreview.DefaultEnvironment"/>
+    /// in each direction, 16 texels a side, with its mipmaps.
+    /// </summary>
+    private static void UploadGradientCube(GL gl, uint texture)
+    {
+        const int size = 16;
+        gl.BindTexture(TextureTarget.TextureCubeMap, texture);
+        byte[] face = new byte[size * size * 4];
+        for (int side = 0; side < 6; side++)
+        {
+            for (int row = 0; row < size; row++)
+            {
+                for (int column = 0; column < size; column++)
+                {
+                    // the face's coordinates, from -1 to 1, as the graphics API's cube map lookup defines them
+                    float s = 2 * (column + 0.5f) / size - 1;
+                    float t = 2 * (row + 0.5f) / size - 1;
+                    Vector3 direction = side switch
+                    {
+                        0 => new Vector3(1, -t, -s),
+                        1 => new Vector3(-1, -t, s),
+                        2 => new Vector3(s, 1, t),
+                        3 => new Vector3(s, -1, -t),
+                        4 => new Vector3(s, -t, 1),
+                        _ => new Vector3(-s, -t, -1),
+                    };
+                    Vector3 color = MeshPreview.DefaultEnvironment(Vector3.Normalize(direction));
+                    int at = (row * size + column) * 4;
+                    face[at] = (byte)Math.Clamp((int)MathF.Round(color.X * 255), 0, 255);
+                    face[at + 1] = (byte)Math.Clamp((int)MathF.Round(color.Y * 255), 0, 255);
+                    face[at + 2] = (byte)Math.Clamp((int)MathF.Round(color.Z * 255), 0, 255);
+                    face[at + 3] = 255;
+                }
+            }
+            gl.TexImage2D(TextureTarget.TextureCubeMapPositiveX + side, 0, InternalFormat.Rgba8, (uint)size, (uint)size, 0, PixelFormat.Rgba, PixelType.UnsignedByte, (ReadOnlySpan<byte>)face);
+        }
+        gl.GenerateMipmap(TextureTarget.TextureCubeMap);
     }
 
     private static Vector3 SunOf(MapDocument document) =>
@@ -443,7 +633,7 @@ internal sealed unsafe class ObjectRenderer : IDisposable
             foreach ((float a, float b) in new[] { (-1f, -1f), (1f, -1f), (1f, 1f), (-1f, 1f) })
             {
                 Vector3 corner = (normal + side * a + other * b) * 0.5f + new Vector3(0, 0.5f, 0);
-                vertices.AddRange([corner.X, corner.Y, corner.Z, normal.X, normal.Y, normal.Z, (a + 1) / 2, (b + 1) / 2]);
+                vertices.AddRange([corner.X, corner.Y, corner.Z, normal.X, normal.Y, normal.Z, 0, 0, 0, 0, 0, 0, (a + 1) / 2, (b + 1) / 2, 0, 0]);
             }
         }
         return [.. vertices];
@@ -485,8 +675,8 @@ internal sealed unsafe class ObjectRenderer : IDisposable
                 }
                 foreach (Vector3 corner in new[] { p, q, r })
                 {
-                    indices.Add((ushort)(vertices.Count / 8));
-                    vertices.AddRange([corner.X, corner.Y, corner.Z, normal.X, normal.Y, normal.Z, 0, 0]);
+                    indices.Add((ushort)(vertices.Count / ObjectModels.VertexFloats));
+                    vertices.AddRange([corner.X, corner.Y, corner.Z, normal.X, normal.Y, normal.Z, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
                 }
             }
         }
@@ -513,6 +703,10 @@ internal sealed unsafe class ObjectRenderer : IDisposable
         _gl.DeleteBuffer(_markerInstances);
         _gl.DeleteSampler(_sampler);
         _gl.DeleteTexture(_white);
+        _gl.DeleteTexture(_flatNormal);
+        _gl.DeleteTexture(_blackSpecular);
+        _gl.DeleteTexture(_gradientCube);
+        _gl.DeleteSampler(_cubeSampler);
     }
 
     /// <summary>
@@ -531,7 +725,8 @@ internal sealed unsafe class ObjectRenderer : IDisposable
         {
             public string Blueprint { get; } = blueprint;
 
-            // sixteen floats a placement: its four rows, the first row's fourth the highlight
+            // sixteen floats a placement: its four rows, the first row's fourth the highlight, the second's
+            // whether it is a wreck, the third's the army's index
             public List<float> Building { get; } = [];
 
             public float[] Rows { get; set; } = [];
@@ -583,8 +778,9 @@ internal sealed unsafe class ObjectRenderer : IDisposable
         public List<Run> Runs { get; } = [];
 
         /// <param name="of">What the instances are made of; they are made again when it changes.</param>
-        /// <param name="objects">Each object's blueprint, placement, highlight and whether it is a wreck (0 or 1).</param>
-        public void Update(object of, Func<IEnumerable<(string Blueprint, Matrix4x4 Placement, float Highlighted, float Wreck)>> objects)
+        /// <param name="objects">Each object's blueprint, placement, highlight, whether it is a wreck (0 or 1) and
+        /// the index of its army (<see cref="ArmyIndexOf(MapDocument, int)"/>).</param>
+        public void Update(object of, Func<IEnumerable<(string Blueprint, Matrix4x4 Placement, float Highlighted, float Wreck, int Army)>> objects)
         {
             if (Equals(of, _of))
             {
@@ -595,7 +791,7 @@ internal sealed unsafe class ObjectRenderer : IDisposable
             using Performance.Span measure = Performance.Measure("3d.update-objects");
             Dictionary<string, Group> byBlueprint = new Dictionary<string, Group>(StringComparer.OrdinalIgnoreCase);
             _groups.Clear();
-            foreach ((string blueprint, Matrix4x4 m, float highlighted, float wreck) in objects())
+            foreach ((string blueprint, Matrix4x4 m, float highlighted, float wreck, int army) in objects())
             {
                 if (!byBlueprint.TryGetValue(blueprint, out Group? group))
                 {
@@ -603,7 +799,7 @@ internal sealed unsafe class ObjectRenderer : IDisposable
                     byBlueprint[blueprint] = group;
                     _groups.Add(group);
                 }
-                group.Building.AddRange([m.M11, m.M12, m.M13, highlighted, m.M21, m.M22, m.M23, wreck, m.M31, m.M32, m.M33, 0, m.M41, m.M42, m.M43, 1]);
+                group.Building.AddRange([m.M11, m.M12, m.M13, highlighted, m.M21, m.M22, m.M23, wreck, m.M31, m.M32, m.M33, army, m.M41, m.M42, m.M43, 1]);
             }
             foreach (Group group in _groups)
             {
@@ -728,8 +924,8 @@ internal sealed unsafe class ObjectRenderer : IDisposable
     }
 
     /// <summary>
-    /// A model on the card: eight floats a vertex (position, normal, texture coordinates) and
-    /// 16-bit indices.
+    /// A model on the card: <see cref="ObjectModels.VertexFloats"/> floats a vertex (position, normal, tangent,
+    /// binormal, two texture coordinates) and 16-bit indices.
     /// </summary>
     private sealed class GpuMesh : IDisposable
     {
@@ -747,13 +943,15 @@ internal sealed unsafe class ObjectRenderer : IDisposable
             gl.BindVertexArray(_vao);
             gl.BindBuffer(BufferTargetARB.ArrayBuffer, _vertices);
             gl.BufferData<float>(BufferTargetARB.ArrayBuffer, vertices, BufferUsageARB.StaticDraw);
-            const uint stride = 8 * sizeof(float);
-            gl.EnableVertexAttribArray(0);
-            gl.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, stride, null);
-            gl.EnableVertexAttribArray(1);
-            gl.VertexAttribPointer(1, 3, VertexAttribPointerType.Float, false, stride, (void*)(3 * sizeof(float)));
-            gl.EnableVertexAttribArray(2);
-            gl.VertexAttribPointer(2, 2, VertexAttribPointerType.Float, false, stride, (void*)(6 * sizeof(float)));
+            const uint stride = ObjectModels.VertexFloats * sizeof(float);
+            // location: floats in, first float
+            (uint Location, int Size, int First)[] attributes = [(0, 3, 0), (1, 3, 3), (7, 3, 6), (8, 3, 9), (2, 2, 12), (9, 2, 14)];
+            foreach ((uint location, int size, int first) in attributes)
+            {
+                gl.EnableVertexAttribArray(location);
+                gl.VertexAttribPointer(location, size, VertexAttribPointerType.Float, false, stride, (void*)(first * sizeof(float)));
+            }
+            VertexBytes = vertices.Length * (long)sizeof(float);
             gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, _indices);
             gl.BufferData<ushort>(BufferTargetARB.ElementArrayBuffer, indices, BufferUsageARB.StaticDraw);
             gl.BindVertexArray(0);
@@ -761,6 +959,11 @@ internal sealed unsafe class ObjectRenderer : IDisposable
         }
 
         public int IndexCount { get; }
+
+        /// <summary>
+        /// The size of its vertex buffer, in bytes.
+        /// </summary>
+        public long VertexBytes { get; }
 
         /// <summary>
         /// The model it was made of.
