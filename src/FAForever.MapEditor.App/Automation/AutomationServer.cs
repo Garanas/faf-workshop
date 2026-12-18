@@ -431,6 +431,9 @@ public sealed partial class AutomationServer(MainWindow window, MainViewModel mo
                 }
                 break;
             }
+            case "3d.probe":
+                await ProbeModelAsync(arguments, result);
+                break;
             case "show":
                 // the overlays' commands, each with whether to show it
                 foreach ((string key, JsonNode? on) in arguments)
