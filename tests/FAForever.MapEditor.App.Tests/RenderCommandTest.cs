@@ -84,14 +84,16 @@ namespace FAForever.MapEditor.App.Tests
             model.View = MapViewTab.Top;
 
             Task<CommandRun> running = model.Commands.TryRunAsync("view.render", new JsonObject { ["size"] = 1024, ["path"] = "out/x" }, interactive: false);
-            for (int wait = 0; wait < 1000 && !model.IsRendering; wait++)
+            // progress reaches the model through the UI thread's queue, after the render has started
+            RenderProgress drawing = new RenderProgress("drawing", 1, 4);
+            for (int wait = 0; wait < 1000 && model.RenderProgress != drawing; wait++)
             {
                 await Task.Delay(10);
             }
 
             Assert.AreEqual(MapViewTab.ThreeD, model.View);
             Assert.IsTrue(model.IsRendering);
-            Assert.AreEqual(new RenderProgress("drawing", 1, 4), model.RenderProgress);
+            Assert.AreEqual(drawing, model.RenderProgress);
             renderer.Release.SetResult();
             CommandRun run = await running;
 
