@@ -270,6 +270,8 @@ namespace FAForever.MapEditor.App.Tests
             Assert.AreEqual(48, sixteenK.Tiles);
             Assert.IsTrue(sixteenK.Bytes is > 150_000_000 and < 250_000_000, sixteenK.Bytes.ToString());
             Assert.AreEqual(0, PreviewPageEstimate.Of([], 4096).Files);
+            Assert.AreEqual(4, PreviewPageEstimate.Of([1.5], 4096).Files, "the PNG and the WebPs 4096, 2048 and 1024: the largest size has both");
+            Assert.AreEqual(3, PreviewPageEstimate.Of([1.5], 2048).Files, "the PNG and the WebPs 2048 and 1024");
         }
 
         [TestMethod]

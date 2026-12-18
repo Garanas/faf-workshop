@@ -7,8 +7,8 @@ namespace FAForever.MapEditor.App.Commands;
 
 /// <summary>
 /// Renders the 3D view as it is now (user story M-12) into a file, as large as <paramref name="Size"/> pixels on
-/// the long side and in the shape of the 3D view: the largest size as a PNG (sRGB, 300 dpi) and every halving
-/// down to 1024 as a WebP beside it (<c>name-4096.png</c>, <c>name-2048.webp</c>). A person is asked for the
+/// the long side and in the shape of the 3D view: the largest size as a PNG (sRGB, 300 dpi) and a WebP for every size
+/// from 1024 up to 8192 (or the largest, when smaller) beside it (<c>name-4096.png</c>, <c>name-4096.webp</c>). A person is asked for the
 /// file in a save dialog, named after the map and the time; the size is the last one used, 4096 at first.
 /// Everything is drawn, over the map's sky. The progress shows over the 3D view and can be cancelled.
 /// </summary>
@@ -71,7 +71,7 @@ public sealed class RenderNowHandler(MainViewModel model, IEditorDialogs dialogs
             if (await dialogs.AskTextAsync(
                     "Render the 3D view",
                     error + $"The picture has the shape of the 3D view. Its long side is 2048, 4096, 8192 or 16384 pixels (any size from 1 to {RenderRequest.MaxLongSide}); "
-                        + "the largest size is a PNG for printing and every halving down to 1024 a WebP beside it.",
+                        + "the largest size is a PNG for printing, and a WebP beside it for every size from 1024 up to 8192 (or the largest, when smaller).",
                     "Long side in pixels",
                     text,
                     ["Choose the file"]) is not (_, string answered))

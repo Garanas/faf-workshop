@@ -65,7 +65,7 @@
               <RadioButton GroupName="PreviewSize" Content="16K · 16384" IsChecked="{Binding PreviewDialog.Is16K}" AutomationProperties.Name="Largest size 16384 pixels" />
             </StackPanel>
             <TextBlock Classes="caption" TextWrapping="Wrap"
-                       Text="The largest size is a PNG for printing; every halving down to 1024 pixels is a WebP for the page, so it opens the size that fits the screen." />
+                       Text="The largest size is a PNG for printing. Every size from 1024 pixels up to 8192 (or the largest, when smaller) is a WebP for the page, so it opens the size that fits the screen." />
           </StackPanel>
         </Border>
         <Border Classes="dialogpart pickerfoot">
