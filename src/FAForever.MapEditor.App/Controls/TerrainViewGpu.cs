@@ -1124,6 +1124,8 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
             ToolInk.Danger => "DangerBrush",
             ToolInk.Skirt => "MapSkirtBrush",
             ToolInk.Letterbox => "MapSnapshotBarsBrush",
+            ToolInk.SnapshotQuiet => "MapSnapshotQuietBrush",
+            ToolInk.SnapshotFootprint => "MapSnapshotFootprintBrush",
             _ => "WarningBrush",
         };
         return ThemeColorWithAlpha(key);

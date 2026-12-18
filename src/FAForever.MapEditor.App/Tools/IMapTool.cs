@@ -255,6 +255,16 @@ public enum ToolInk
     /// The dark bars outside a snapshot's frame over the 3D view (<c>MapSnapshotBarsBrush</c>).
     /// </summary>
     Letterbox,
+
+    /// <summary>
+    /// A snapshot that is not selected: its camera and frame in a quieter ink than the selection's (<c>MapSnapshotQuietBrush</c>).
+    /// </summary>
+    SnapshotQuiet,
+
+    /// <summary>
+    /// What a snapshot's picture covers on the ground, faint under the map's own colours (<c>MapSnapshotFootprintBrush</c>).
+    /// </summary>
+    SnapshotFootprint,
 }
 
 /// <summary>
