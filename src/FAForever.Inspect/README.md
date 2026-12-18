@@ -3,8 +3,8 @@
 Shows what is in a file of the game as the FileFormats libraries read it, whole or one part of it:
 the skybox of a map, the header of a replay, the bones of a mesh, a weapon of a blueprint (`show`);
 where each part lies in the file (`layout`); its bytes with the fields named (`hex`); where a value
-occurs (`find`); one part as a file of its own (`extract`). For reading in a terminal, or as JSON for
-scripts and agents.
+occurs (`find`); one part as a file of its own (`extract`); what differs between two files (`diff`).
+For reading in a terminal, or as JSON for scripts and agents.
 
 ```sh
 dotnet run --project src/FAForever.Inspect -- show <file> [path] [--json] [--depth n] [--items n] [--all] [--format f]
@@ -12,6 +12,7 @@ dotnet run --project src/FAForever.Inspect -- layout <file> [path] [--json] [--d
 dotnet run --project src/FAForever.Inspect -- hex <file> <path | offset[:length]> [--bytes n] [--all] [--space s] [--json]
 dotnet run --project src/FAForever.Inspect -- find <file> <text> | --bytes hex | --float x | --int n [--in path] [-i] [--json]
 dotnet run --project src/FAForever.Inspect -- extract <file> [path] -o <output> [--as raw|png|pgm] [--stretch]
+dotnet run --project src/FAForever.Inspect -- diff <a> <b> [path] [--layout] [--tolerance x] [--items n] [--all] [--json]
 ```
 
 | File | Read with | The model |
@@ -168,3 +169,33 @@ faf-inspect extract theta_passage.scmap heightmap -o height.png             # ex
 faf-inspect extract theta_passage.scmap heightmap -o look.png --stretch     # to look at
 faf-inspect extract theta_passage.scmap terrainTypes -o types.pgm
 ```
+
+## diff
+
+What differs between two files of one format, field by field as the library reads them: a map
+before and after the editor's export, a mesh and the same mesh written back, two blueprints, two
+replays' lobbies.
+
+```
+$ faf-inspect diff theta_passage.scmap exported.scmap
+2 differences between theta_passage.scmap (a) and exported.scmap (b):
+  heightmap.samples[500]: 766 → 767
+  lighting.bloom: 0.08 → 0.25
+```
+
+- A path narrows it down (`diff a.scmap b.scmap lighting`), as `show` takes it.
+- A field only one side has is `only in a` or `only in b`; a list of another length says so, then
+  compares element by element, **by position**: one extra element early in a list (an input of a
+  replay) makes every later one differ.
+- A list of numbers with more than five differing elements is one line: how many differ, by how much
+  at most, and the first five (`heightmap.samples: 66,013 of 66,049 elements differ, by at most
+  1690: [0] 766 → 1146, …`). Raw bytes (a texture) say how many bytes differ and where the first is.
+- `--tolerance 1e-6` counts numbers that differ by at most that much as equal, for floats that went
+  through a conversion.
+- `--layout` compares the bytes of each part as `layout` names them, for a writer that writes the
+  same values in other bytes (`lighting.bloom: 4 bytes at 0x00060590, from byte 0: 0ad7a33d →
+  0000803e`).
+- At most `--items` differences are written (30 by default; `--all` for every one); the first line
+  gives the count. `--json` writes `{"count", "differences": [{"path", "change", "a", "b"}]}`, with a
+  `description` in place of `a` and `b` for a summarised difference. The exit code is 0 whether or
+  not the files differ, 1 when a file or the path is wrong.

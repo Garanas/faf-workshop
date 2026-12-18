@@ -9,6 +9,10 @@ Dependencies point one way: Replay → Blueprints → Lua. Neither library may r
 parser. Both are pure managed code without file access, so they run in WebAssembly; callers supply
 the text.
 
+**Look first with `faf-inspect`** ([its README](../FAForever.Inspect/README.md)): `show
+uel0101_unit.bp UnitBlueprint.Weapon[1] --json` evaluates a blueprint or a map's Lua file as this
+library does; `diff old_unit.bp new_unit.bp` lists what a balance change changed, field by field.
+
 ## Lua (`FAForever.FileFormats.Lua`)
 
 - `LuaData` (`Nil`, `Bool`, `Number`, `String`, `Table`) is the value model shared by replays and

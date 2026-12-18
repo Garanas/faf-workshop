@@ -6,6 +6,14 @@ parser in the browser is in [`../FAForever.Vault.Viewer/AGENTS.md`](../FAForever
 Lua values (`LuaData`), factions, blueprint ids and unit names come from the Lua and Blueprints
 libraries: see [`../FAForever.FileFormats.Blueprints/AGENTS.md`](../FAForever.FileFormats.Blueprints/AGENTS.md).
 
+**Look first with `faf-inspect`** ([its README](../FAForever.Inspect/README.md)) before writing a
+script to read a replay: `show 23225104.fafreplay header.armies` (the body is read only when the path
+goes into it), `show 23225104.fafreplay "body.userInput[type=IssueCommand][sourceId=1][0..9]"`,
+`layout 23225104.fafreplay body[0..30]` (each message by its frame: type, tick, source), `hex
+23225104.fafreplay body[12]` (in the decompressed stream), `find 23225104.fafreplay --int 3 --in
+header`, `extract 23225104.fafreplay stream -o 23225104.scfareplay`. `diff a.fafreplay b.fafreplay
+header` compares two games' lobbies; bodies are compared input by input, by position.
+
 ## Tests and benchmarks
 
 - Parser changes must keep `ReplayFingerprintTest` green: it pins the complete parsed output of every
