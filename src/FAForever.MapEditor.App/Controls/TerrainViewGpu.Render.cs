@@ -347,7 +347,7 @@ public sealed partial class TerrainViewGpu : IMapRenderer
         bool sky = request.Include.HasFlag(RenderLayers.Sky) && job.Opaque;
         _renderer.Render(job.Drawn, viewProjection, job.FindTexture, objects: job.Frame is null ? null : (_objects!, job.Frame),
             decals: (_model.HiddenDecalIds, null, Vector3.One), findCube: job.FindCubeMap, eye: job.Eye, showDecals: job.ShowDecals,
-            sweep: false, drawSky: sky);
+            sweep: false, drawSky: sky, fillWaterAlpha: job.Transparent);
         CheckRenderError(gl, "a tile");
     }
 

@@ -249,6 +249,8 @@ internal static class TerrainShaders
         uniform sampler2D uRamp;
         uniform int uHasRamp;
         uniform vec2 uColorLerp;
+        // 1 for the pass that fills the alpha of a transparent picture: the straight colour, opaque
+        uniform int uFill;
 
         void main()
         {
@@ -283,7 +285,7 @@ internal static class TerrainShaders
                 float strength = clamp(fresnel * uReflect.y, 0.0, 1.0);
                 water = water * (1.0 - strength) + vec4(texture(uReflection, reflected).rgb * strength, strength);
             }
-            outColor = water;
+            outColor = uFill == 1 ? vec4(water.rgb / max(water.a, 0.001), 1.0) : water;
         }
         """;
 
