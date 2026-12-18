@@ -71,6 +71,36 @@ namespace FAForever.FileFormats.Mesh
     }
 
     /// <summary>
+    /// The light of <see cref="MeshPreview"/>: the terms of the game's <c>ComputeLight</c> and of the props'
+    /// highlight (<c>effects/mesh.fx</c>).
+    /// </summary>
+    /// <param name="Multiplier">The light multiplier of the map's lighting.</param>
+    /// <param name="SunDiffuse">The sun's colour, red, green and blue from 0 to 1.</param>
+    /// <param name="SunAmbient">The ambient light of the sun's side, from 0 to 1.</param>
+    /// <param name="ShadowFill">The colour that fills the shadow, from 0 to 1.</param>
+    /// <param name="PhongCoefficient">The colour of the props' additive highlight.</param>
+    public sealed record PreviewLight(float Multiplier, Vector3 SunDiffuse, Vector3 SunAmbient, Vector3 ShadowFill, Vector3 PhongCoefficient);
+
+    /// <summary>
+    /// The camera <see cref="MeshPreview.Render"/> looks through and how it frames a mesh
+    /// (<see cref="MeshPreview.ViewOf"/>): orthographic, so every ray runs along <see cref="ToCamera"/>.
+    /// </summary>
+    /// <param name="ToCamera">The unit vector from the mesh towards the camera, Y up.</param>
+    /// <param name="Right">The unit vector to the camera's right.</param>
+    /// <param name="Up">The unit vector up on the screen.</param>
+    /// <param name="Sun">The unit vector towards the sun.</param>
+    /// <param name="MiddleX">The middle of the framed box along <paramref name="Right"/>, in the mesh's units.</param>
+    /// <param name="MiddleY">The middle of the framed box along <paramref name="Up"/>, in the mesh's units.</param>
+    /// <param name="Extent">The longer side of the framed box, in the mesh's units; it fills the picture less the margins.</param>
+    public sealed record PreviewView(Vector3 ToCamera, Vector3 Right, Vector3 Up, Vector3 Sun, float MiddleX, float MiddleY, float Extent)
+    {
+        /// <summary>
+        /// The margin on each side of the picture, as a fraction of its size.
+        /// </summary>
+        public const float Margin = 0.06f;
+    }
+
+    /// <summary>
     /// How <see cref="MeshPreview.Render"/> draws a mesh.
     /// </summary>
     public sealed record MeshPreviewOptions
@@ -144,7 +174,45 @@ namespace FAForever.FileFormats.Mesh
         private static readonly Vector3 Zenith = new Vector3(0.40f, 0.46f, 0.61f);
         private static readonly Vector3 Horizon = new Vector3(0.55f, 0.62f, 0.79f);
         private static readonly Vector3 Ground = new Vector3(0.12f, 0.125f, 0.135f);
-        private const float Margin = 0.06f;
+
+        /// <summary>
+        /// The light <see cref="Render"/> shades with: the game's map editor's, which many maps keep.
+        /// </summary>
+        public static PreviewLight DefaultLight => new PreviewLight(LightMultiplier, SunDiffuse, SunAmbient, ShadowFill, PhongCoefficient);
+
+        /// <summary>
+        /// Works out the camera <see cref="Render"/> looks through and how it frames positions: an orthographic
+        /// view turned by <paramref name="yaw"/> and <paramref name="pitch"/> (<see cref="MeshPreviewOptions"/>),
+        /// the box around the positions centred in the picture with a margin of <see cref="PreviewView.Margin"/>
+        /// on every side, and the sun above the camera's left shoulder. A renderer on a graphics card uses it to
+        /// draw the same picture.
+        /// </summary>
+        /// <param name="positions">The positions in the mesh's space that must fit (those the triangles use).</param>
+        /// <returns>The view; null when there are no positions or one is not finite.</returns>
+        public static PreviewView? ViewOf(IEnumerable<Vector3> positions, float yaw, float pitch)
+        {
+            float yawRadians = yaw * MathF.PI / 180, pitchRadians = pitch * MathF.PI / 180;
+            Vector3 toCamera = new Vector3(
+                MathF.Sin(yawRadians) * MathF.Cos(pitchRadians),
+                MathF.Sin(pitchRadians),
+                MathF.Cos(yawRadians) * MathF.Cos(pitchRadians));
+            Vector3 right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, toCamera));
+            Vector3 up = Vector3.Cross(toCamera, right);
+            Vector3 sun = Vector3.Normalize(toCamera + 1.2f * up - 0.6f * right);
+            float left = float.MaxValue, top = float.MinValue, rightmost = float.MinValue, bottom = float.MaxValue;
+            foreach (Vector3 position in positions)
+            {
+                float x = Vector3.Dot(position, right), y = Vector3.Dot(position, up);
+                left = MathF.Min(left, x);
+                rightmost = MathF.Max(rightmost, x);
+                bottom = MathF.Min(bottom, y);
+                top = MathF.Max(top, y);
+            }
+            float extent = MathF.Max(rightmost - left, top - bottom);
+            return float.IsFinite(extent)
+                ? new PreviewView(toCamera, right, up, sun, (left + rightmost) / 2, (bottom + top) / 2, extent)
+                : null;
+        }
 
         /// <summary>
         /// The colour of the gradient that stands in for the game's default environment cube map
@@ -182,33 +250,17 @@ namespace FAForever.FileFormats.Mesh
                 throw new ArgumentException("An index is past the last vertex", nameof(mesh));
             }
 
-            // the camera's axes: towards the camera, to its right and up on the screen
-            float yaw = options.Yaw * MathF.PI / 180, pitch = options.Pitch * MathF.PI / 180;
-            Vector3 toCamera = new Vector3(MathF.Sin(yaw) * MathF.Cos(pitch), MathF.Sin(pitch), MathF.Cos(yaw) * MathF.Cos(pitch));
-            Vector3 right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, toCamera));
-            Vector3 up = Vector3.Cross(toCamera, right);
-            Vector3 sun = Vector3.Normalize(toCamera + 1.2f * up - 0.6f * right);
-
-            int size = options.Size * options.Samples;
-            int count = mesh.Vertices.Count;
-            Vector3[] screen = new Vector3[count];
-            float left = float.MaxValue, top = float.MinValue, rightmost = float.MinValue, bottom = float.MaxValue;
-            foreach (ushort index in mesh.Indices)
-            {
-                Vector3 position = mesh.Vertices[index].Position;
-                float x = Vector3.Dot(position, right), y = Vector3.Dot(position, up);
-                left = MathF.Min(left, x);
-                rightmost = MathF.Max(rightmost, x);
-                bottom = MathF.Min(bottom, y);
-                top = MathF.Max(top, y);
-            }
-            float extent = MathF.Max(rightmost - left, top - bottom);
-            if (!float.IsFinite(extent))
+            PreviewView? view = ViewOf(mesh.Indices.Select(index => mesh.Vertices[index].Position), options.Yaw, options.Pitch);
+            if (view is null)
             {
                 return RgbaImage.Transparent(options.Size, options.Size);
             }
-            float scale = extent > 0 ? size * (1 - 2 * Margin) / extent : 1;
-            float middleX = (left + rightmost) / 2, middleY = (bottom + top) / 2;
+            Vector3 toCamera = view.ToCamera, right = view.Right, up = view.Up, sun = view.Sun;
+            int size = options.Size * options.Samples;
+            int count = mesh.Vertices.Count;
+            Vector3[] screen = new Vector3[count];
+            float scale = view.Extent > 0 ? size * (1 - 2 * PreviewView.Margin) / view.Extent : 1;
+            float middleX = view.MiddleX, middleY = view.MiddleY;
             for (int i = 0; i < count; i++)
             {
                 Vector3 position = mesh.Vertices[i].Position;
