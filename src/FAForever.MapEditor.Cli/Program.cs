@@ -121,10 +121,10 @@ namespace FAForever.MapEditor.Cli
     [Verb("dev", HelpText = "Tools for working on the editor's source, e.g. 'dev replace <file> --old-file a.txt --new-file b.txt': replaces text keeping the file's line endings and UTF-8; 'dev scan-units <folders...> --out scan.json': the unit groups of the maps in folders; 'dev unit-templates <picks.json> <folders...> --out <presets>': units presets from groups of those maps; 'dev resolve <map folders...> --workspace <folder> [--out report.json]': whether every texture, decal, prop and unit the maps name resolves to a file of the workspace's assets.")]
     public sealed class DevOptions
     {
-        [Value(0, MetaName = "action", Required = true, HelpText = "replace, scan-units, unit-templates, resolve or compare-probe.")]
+        [Value(0, MetaName = "action", Required = true, HelpText = "replace, scan-units, unit-templates, resolve, probe-fixture or compare-probe.")]
         public string Action { get; set; } = "";
 
-        [Value(1, MetaName = "file", Required = true, HelpText = "replace: the file to change; scan-units: a folder of maps (or one map); unit-templates: the JSON file of picks; resolve: a map folder; compare-probe: a blueprint (unit id or prop path, 'id:lod' for a level).")]
+        [Value(1, MetaName = "file", Required = true, HelpText = "replace: the file to change; scan-units: a folder of maps (or one map); unit-templates: the JSON file of picks; resolve: a map folder; probe-fixture: the assets folder to write; compare-probe: a blueprint (unit id or prop path, 'id:lod' for a level).")]
         public string File { get; set; } = "";
 
         [Value(2, MetaName = "folders", HelpText = "scan-units: more folders of maps; unit-templates: the folders of maps the picks name; resolve: more map folders; compare-probe: more blueprints.")]
@@ -133,7 +133,7 @@ namespace FAForever.MapEditor.Cli
         [Option("workspace", HelpText = "resolve: the workspace whose assets folder to resolve through (it needs no workspace.json; read only).")]
         public string? Workspace { get; set; }
 
-        [Option("out", HelpText = "scan-units: the JSON file to write the scan to; unit-templates: the presets folder to write into (the presets go into its units folder); resolve: a JSON file of every lookup; compare-probe: the folder for the pictures.")]
+        [Option("out", HelpText = "scan-units: the JSON file to write the scan to; unit-templates: the presets folder to write into (the presets go into its units folder); resolve: a JSON file of every lookup; compare-probe: the folder for the pictures; probe-fixture: the Mesh tests' assets/meshes folder.")]
         public string? Out { get; set; }
 
         [Option("old", HelpText = "replace: the text to replace, on one line (--old-file for several lines).")]
@@ -196,6 +196,8 @@ namespace FAForever.MapEditor.Cli
                     return UnitScanCommand.Templates(o.File, [.. o.Folders], o.Out);
                 case "resolve":
                     return ResolveCommand.Run([o.File, .. o.Folders], o.Workspace, o.Out);
+                case "probe-fixture":
+                    return ProbeFixtureCommand.Run(o.File, o.Out ?? throw new ArgumentException("Give --out: the Mesh tests' assets/meshes folder"));
                 case "compare-probe":
                     return ProbeCompareCommand.Run([o.File, .. o.Folders], o.Port, o.Out ?? "probe", o.Threshold, o.Size);
                 case "replace":
