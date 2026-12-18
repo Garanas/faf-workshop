@@ -624,7 +624,7 @@ reads again when it changes; and nothing that generates runs by itself.
 - [x] **V-5 Ruler.** Measure distances and heights: the ruler tool (Terrain mode), the distance in
       ogrids and km, the rise and slope, drawn in the top view and in the status line.
 
-- [ ] **V-6 Snapshots.** A camera on the map for the pictures of the preview page (M-11, M-12). The map
+- [x] **V-6 Snapshots.** A camera on the map for the pictures of the preview page (M-11, M-12). The map
       maker makes one from the 3D view as it is (Ctrl+Shift+N) and it is a thing like a prop: selected
       (click, box, the select toolbars' kinds), moved (the pivot, the ground it looks at, shifts over the
       ground), turned (the yaw changes about the pivot), copied and deleted, one step of undo each, never
