@@ -55,11 +55,15 @@ namespace FAForever.MapEditor.App.Tests
                 progress?.Report(new RenderProgress("drawing", 1, 4));
                 List<RenderFile> files = [];
                 Directory.CreateDirectory(Path.GetDirectoryName(stem)!);
-                foreach (((int width, int height), int index) in RenderSizes.Of(request.Width, request.Height).Select((size, index) => (size, index)))
+                (int largestWidth, int largestHeight) = (request.Width, request.Height);
+                string print = RenderSizes.FileName(stem, largestWidth, largestHeight, print: true);
+                File.WriteAllBytes(print, new byte[100]);
+                files.Add(new RenderFile(print, largestWidth, largestHeight, "png", 100));
+                foreach ((int width, int height) in RenderSizes.WebOf(request.Width, request.Height))
                 {
-                    string path = RenderSizes.FileName(stem, width, height, index == 0);
+                    string path = RenderSizes.FileName(stem, width, height, print: false);
                     File.WriteAllBytes(path, new byte[100]);
-                    files.Add(new RenderFile(path, width, height, index == 0 ? "png" : "webp", 100));
+                    files.Add(new RenderFile(path, width, height, "webp", 100));
                 }
                 if (CancelAfter?.Invoke(Renders.Count) == true)
                 {

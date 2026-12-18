@@ -267,11 +267,13 @@ internal sealed unsafe class TerrainRenderer : IDisposable
     /// <param name="eye">Where the camera is, for the water's reflection.</param>
     /// <param name="showDecals">Whether the decals are drawn (the Decals overlay, user story V-3).</param>
     /// <param name="drawSky">Whether the sky cube map is drawn behind the map (the water still reflects it).</param>
+    /// <param name="fillWaterAlpha">Whether the water takes alpha to 1 where the map itself lies behind it, for a
+    /// picture whose background is transparent.</param>
     /// <param name="sweep">Whether the textures this frame did not use are let go; false for the views of a cube map
     /// (<c>TerrainViewGpu.SkyCube</c>), which share their textures.</param>
     public void Render(MapDocument document, Matrix4x4 viewProjection, Func<string, TextureSource?> findTexture, IReadOnlyList<BrushPreview>? brushes = null, Vector3 brushColor = default, (ObjectRenderer Renderer, ObjectFrame Frame)? objects = null,
         (IReadOnlySet<int>? Hidden, IReadOnlySet<int>? Highlighted, Vector3 Color)? decals = null, TerrainOverlays? overlays = null,
-        Func<string, TextureSource?>? findCube = null, Vector3 eye = default, bool showDecals = true, bool sweep = true, SketchFrame? sketch = null, bool drawSky = true)
+        Func<string, TextureSource?>? findCube = null, Vector3 eye = default, bool showDecals = true, bool sweep = true, SketchFrame? sketch = null, bool drawSky = true, bool fillWaterAlpha = false)
     {
         _hidden = decals?.Hidden;
         _highlighted = decals?.Highlighted;
@@ -346,7 +348,7 @@ internal sealed unsafe class TerrainRenderer : IDisposable
         // the water reflects its own cube map, else the sky's
         uint reflection = findCube is null || !document.Water.HasWater ? 0 : _textures.GetCube(findCube(document.Water.Cubemap), skyCube);
         ReflectionDrawn = reflection != 0;
-        DrawWater(document, viewProjection, reflection, eye, findTexture);
+        DrawWater(document, viewProjection, reflection, eye, findTexture, fillWaterAlpha);
         if (objects is { } shown)
         {
             // the symbols are solid: they hide what is behind them, the brush included
@@ -598,7 +600,7 @@ internal sealed unsafe class TerrainRenderer : IDisposable
         _gl.BindSampler((uint)unit, _cubeSampler);
     }
 
-    private void DrawWater(MapDocument document, Matrix4x4 viewProjection, uint reflection, Vector3 eye, Func<string, TextureSource?> findTexture)
+    private void DrawWater(MapDocument document, Matrix4x4 viewProjection, uint reflection, Vector3 eye, Func<string, TextureSource?> findTexture, bool fillAlpha)
     {
         Water water = document.Water;
         if (!water.HasWater)
@@ -629,6 +631,17 @@ internal sealed unsafe class TerrainRenderer : IDisposable
         program.Set("uColorLerp", water.ColorLerp.X, water.ColorLerp.Y);
         _gl.BlendFunc(BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha);
         _waterQuad.Draw();
+        if (fillAlpha)
+        {
+            // Over a transparent background, water with no terrain behind it (the map's side below the surface,
+            // seen across its edge) would stay as see-through as the water is. A second pass adds the water's
+            // own colour where the first left alpha short of 1 and takes alpha to 1; covered pixels stay as they are.
+            program.Set("uFill", 1);
+            _gl.BlendFunc(BlendingFactor.OneMinusDstAlpha, BlendingFactor.One);
+            _waterQuad.Draw();
+            program.Set("uFill", 0);
+            _gl.BlendFunc(BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha);
+        }
     }
 
     private void DrawOverlays(MapDocument document, Matrix4x4 viewProjection, TerrainOverlays overlays)

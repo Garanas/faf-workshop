@@ -249,6 +249,8 @@ internal static class TerrainShaders
         uniform sampler2D uRamp;
         uniform int uHasRamp;
         uniform vec2 uColorLerp;
+        // 1 for the pass that fills the alpha of a transparent picture: the straight colour, opaque
+        uniform int uFill;
 
         void main()
         {
@@ -283,7 +285,7 @@ internal static class TerrainShaders
                 float strength = clamp(fresnel * uReflect.y, 0.0, 1.0);
                 water = water * (1.0 - strength) + vec4(texture(uReflection, reflected).rgb * strength, strength);
             }
-            outColor = water;
+            outColor = uFill == 1 ? vec4(water.rgb / max(water.a, 0.001), 1.0) : water;
         }
         """;
 
@@ -329,13 +331,18 @@ internal static class TerrainShaders
             }
             else
             {
-                // the horizon's own colour for the first few degrees, then a haze: the sky low above
-                // the horizon in that direction, blurred to its broad colour
-                vec3 horizon = normalize(vec3(direction.x, 0.01, direction.z));
-                vec3 haze = textureLod(uSky, normalize(vec3(direction.x, 0.15, direction.z)), 7.0).rgb;
-                sky = mix(textureLod(uSky, horizon, 0.0).rgb, haze, smoothstep(0.0, 0.05, -direction.y));
+                // the horizon's colour blurred to its broad tint, fading over the first 15 degrees into
+                // a haze of the sky low above the horizon; a sharp sample (clouds, the cube map's
+                // texels) would be one colour per screen column here, since it depends on the azimuth
+                // only, and show as vertical streaks
+                vec3 horizon = textureLod(uSky, normalize(vec3(direction.x, 0.02, direction.z)), 5.0).rgb;
+                vec3 haze = textureLod(uSky, normalize(vec3(direction.x, 0.15, direction.z)), 9.0).rgb;
+                sky = mix(horizon, haze, smoothstep(0.0, 0.25, -direction.y));
             }
-            outColor = vec4(sky, 1.0);
+            // a little noise before the 8-bit write, so that a smooth gradient does not show steps
+            // (interleaved gradient noise, Jimenez 2014), plus or minus one level
+            float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+            outColor = vec4(sky + (noise - 0.5) * (2.0 / 255.0), 1.0);
         }
         """;
 

@@ -7,8 +7,8 @@ namespace FAForever.MapEditor.App.Commands;
 
 /// <summary>
 /// Renders the 3D view as it is now (user story M-12) into a file, as large as <paramref name="Size"/> pixels on
-/// the long side and in the shape of the 3D view: the largest size as a PNG (sRGB, 300 dpi) and every halving
-/// down to 1024 as a WebP beside it (<c>name-4096.png</c>, <c>name-2048.webp</c>). A person is asked for the
+/// the long side and in the shape of the 3D view: the largest size as a PNG (sRGB, 300 dpi) and every size
+/// from 1024 to the largest or 8192 as a WebP beside it (<c>name-4096.png</c>, <c>name-4096.webp</c>, <c>name-2048.webp</c>). A person is asked for the
 /// file in a save dialog, named after the map and the time; the size is the last one used, 4096 at first.
 /// Everything is drawn, over the map's sky. The progress shows over the 3D view and can be cancelled.
 /// </summary>

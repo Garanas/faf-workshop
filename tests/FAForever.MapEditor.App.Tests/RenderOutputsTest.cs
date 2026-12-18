@@ -124,6 +124,19 @@ namespace FAForever.MapEditor.App.Tests
         }
 
         [TestMethod]
+        [DataRow(16384, 10923, "8192x5461 4096x2730 2048x1365 1024x682")]
+        [DataRow(8192, 4096, "8192x4096 4096x2048 2048x1024 1024x512")]
+        [DataRow(4096, 2731, "4096x2731 2048x1365 1024x682")]
+        [DataRow(1024, 683, "1024x683")]
+        [DataRow(1000, 600, "")]
+        public void EverySizeFromOneThousandAndTwentyFourToEightThousandOneHundredAndNinetyTwoHasAWebP(int width, int height, string expected)
+        {
+            string sizes = string.Join(' ', RenderSizes.WebOf(width, height).Select(size => $"{size.Width}x{size.Height}"));
+
+            Assert.AreEqual(expected, sizes);
+        }
+
+        [TestMethod]
         public void FilesAreNamedAfterTheStemAndTheLongSide()
         {
             Assert.AreEqual("d/view-16384.png", RenderSizes.FileName("d/view", 16384, 10923, print: true));
@@ -168,12 +181,16 @@ namespace FAForever.MapEditor.App.Tests
             }
             IReadOnlyList<RenderFile> files = sink.Complete();
 
-            CollectionAssert.AreEqual(new[] { "png:2050x2050", "webp:1025x1025" }, files.Select(file => $"{file.Format}:{file.Width}x{file.Height}").ToArray());
+            CollectionAssert.AreEqual(
+                new[] { "png:2050x2050", "webp:2050x2050", "webp:1025x1025" },
+                files.Select(file => $"{file.Format}:{file.Width}x{file.Height}").ToArray());
             Assert.IsTrue(files.All(file => File.Exists(file.Path) && file.Bytes > 0));
             Assert.IsTrue(files[0].Path.EndsWith("view-2050.png"));
             using MagickImage png = new MagickImage(files[0].Path);
-            using MagickImage web = new MagickImage(files[1].Path);
+            using MagickImage full = new MagickImage(files[1].Path);
+            using MagickImage web = new MagickImage(files[2].Path);
             Assert.AreEqual((2050u, 2050u), (png.Width, png.Height));
+            Assert.AreEqual((2050u, 2050u), (full.Width, full.Height), "the largest size has a WebP too");
             Assert.AreEqual((1025u, 1025u), (web.Width, web.Height));
             Assert.IsTrue(web.HasAlpha);
             using IPixelCollection<ushort> pixels = web.GetPixels();
