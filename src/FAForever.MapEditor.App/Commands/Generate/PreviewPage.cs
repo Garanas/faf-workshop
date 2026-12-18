@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using FAForever.MapEditor.App.ViewModels;
 using FAForever.MapEditor.Project.Files.InMemory;
 using MediatR;
@@ -16,7 +18,8 @@ namespace FAForever.MapEditor.App.Commands;
 /// </para>
 /// </summary>
 /// <param name="Folder">Where the page goes (made when missing).</param>
-/// <param name="Snapshots">The ids of the snapshots to picture, separated by commas; none for no pictures, every one when left out.</param>
+/// <param name="Snapshots">The ids of the snapshots to picture, separated by commas or as a JSON list of numbers; none
+/// for no pictures, every one when left out.</param>
 /// <param name="Include">What the pictures draw besides the terrain: <c>water</c>, <c>decals</c>, <c>mapWideDecals</c>,
 /// <c>props</c>, <c>units</c>, <c>sky</c>, <c>all</c> or <c>none</c>, separated by commas.</param>
 /// <param name="Background"><c>sky</c> (the map's) or <c>transparent</c>.</param>
@@ -24,7 +27,8 @@ namespace FAForever.MapEditor.App.Commands;
 /// <param name="Dialog">Opens the dialog and generates nothing yet.</param>
 /// <returns>The page's file; null when the dialog opened or the generation was cancelled.</returns>
 [EditorCommand("generate.previewPage", "Preview page", Story = "M-11", Needs = Needs.Map | Needs.Idle)]
-public sealed record GeneratePreviewPage(string? Folder = null, string? Snapshots = null, string? Include = null, string? Background = null,
+public sealed record GeneratePreviewPage(string? Folder = null, [property: JsonConverter(typeof(IdListConverter))] string? Snapshots = null,
+    string? Include = null, string? Background = null,
     int? MaxSize = null, bool Dialog = false) : IRequest<string?>;
 
 public sealed class GeneratePreviewPageHandler(MainViewModel model, IEditorDialogs dialogs) : IRequestHandler<GeneratePreviewPage, string?>
@@ -100,4 +104,38 @@ public sealed class GeneratePreviewPageHandler(MainViewModel model, IEditorDialo
         }
         return layers;
     }
+}
+
+/// <summary>
+/// A list of ids that arrives as text (<c>"1,2"</c>) or as a JSON list (<c>[1, 2]</c>, a lone number too) is the text
+/// the command reads, the ids separated by commas.
+/// </summary>
+public sealed class IdListConverter : JsonConverter<string>
+{
+    public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        switch (reader.TokenType)
+        {
+            case JsonTokenType.String:
+                return reader.GetString();
+            case JsonTokenType.Number:
+                return reader.GetInt64().ToString(System.Globalization.CultureInfo.InvariantCulture);
+            case JsonTokenType.StartArray:
+                List<string> ids = [];
+                while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+                {
+                    ids.Add(reader.TokenType switch
+                    {
+                        JsonTokenType.Number => reader.GetInt64().ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        JsonTokenType.String => reader.GetString()!,
+                        _ => throw new JsonException("A list of ids holds numbers"),
+                    });
+                }
+                return string.Join(',', ids);
+            default:
+                throw new JsonException("The ids are a text such as \"1,2\" or a list of numbers");
+        }
+    }
+
+    public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) => writer.WriteStringValue(value);
 }

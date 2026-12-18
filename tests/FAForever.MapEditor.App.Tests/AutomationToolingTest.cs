@@ -159,5 +159,143 @@ namespace FAForever.MapEditor.App.Tests
             Assert.AreEqual(0, await editor.Grid("stratum:1", 220, 128));
             window.Close();
         });
+
+        [TestMethod]
+        public Task AScreenshotOfTheTopViewShowsEverySpawnAndWhatIsDrawnAfterThem() => HeadlessApp.Run(async () =>
+        {
+            (MainWindow window, MainViewModel model, AutomationServer automation) = await Open();
+            await Send(automation, "run", new JsonObject { ["id"] = "markers.mode" });
+            model.View = MapViewTab.Top;
+            Dispatcher.UIThread.RunJobs();
+            string folder = Path.Combine(Path.GetTempPath(), "faf-map-editor-tests", Guid.NewGuid().ToString("N"));
+            try
+            {
+                int outlinesBefore = FAForever.MapEditor.App.Controls.LabelDrawing.OutlinesDrawn;
+                string without = Path.Combine(folder, "without.png");
+                await Send(automation, "screenshot", new JsonObject { ["path"] = without, ["map"] = true });
+
+                // the snapshot is drawn after the spawns and their numbers; not selected, so it does not cover them
+                await Send(automation, "run", new JsonObject { ["id"] = "snapshot.add" });
+                await Send(automation, "run", new JsonObject { ["id"] = "select.none" });
+                string with = Path.Combine(folder, "with.png");
+                await Send(automation, "screenshot", new JsonObject { ["path"] = with, ["map"] = true });
+
+                // the window's own drawing goes on with glyph runs; only the screenshot draws outlines
+                Assert.IsTrue(FAForever.MapEditor.App.Controls.LabelDrawing.OutlinesDrawn > outlinesBefore, "the screenshot drew the army numbers as outlines");
+                Assert.IsFalse(FAForever.MapEditor.App.Controls.LabelDrawing.AsOutlines, "and went back to glyph runs");
+                using Avalonia.Media.Imaging.Bitmap before = new Avalonia.Media.Imaging.Bitmap(without);
+                using Avalonia.Media.Imaging.Bitmap after = new Avalonia.Media.Imaging.Bitmap(with);
+                IReadOnlyList<Spawn> spawns = model.ShownDocument!.Markers.Spawns;
+                Assert.IsTrue(spawns.Count > 0, "a map with a spawn");
+                foreach (Spawn spawn in spawns)
+                {
+                    Point at = window.MapView.MapToControl(spawn.Position.X, spawn.Position.Z);
+                    // somewhere in the circle (radius 10) lies its fill, the spawn's purple
+                    bool purple = false;
+                    for (int dy = -8; dy <= 8 && !purple; dy += 2)
+                    {
+                        for (int dx = -8; dx <= 8 && !purple; dx += 2)
+                        {
+                            Color32 seen = PixelAt(after, (int)at.X + dx, (int)at.Y + dy);
+                            purple = seen.Red > seen.Green + 60 && seen.Blue > seen.Green + 60;
+                        }
+                    }
+                    Assert.IsTrue(purple, $"{spawn.Army} is drawn as a purple circle");
+                }
+
+                int changed = 0;
+                for (int y = 0; y < before.PixelSize.Height; y += 2)
+                {
+                    for (int x = 0; x < before.PixelSize.Width; x += 2)
+                    {
+                        changed += PixelAt(before, x, y) != PixelAt(after, x, y) ? 1 : 0;
+                    }
+                }
+                Assert.IsTrue(changed > 40, $"the snapshot's dashed outline and pivot are drawn after the spawns ({changed} pixels differ)");
+            }
+            finally
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            window.Close();
+        });
+
+        [TestMethod]
+        public Task TheStateShowsThePreviewPageDialogWhileItIsOpenWithItsChoices() => HeadlessApp.Run(async () =>
+        {
+            (MainWindow window, MainViewModel model, AutomationServer automation) = await Open();
+            await Send(automation, "run", new JsonObject { ["id"] = "snapshot.add" });
+            await Send(automation, "run", new JsonObject { ["id"] = "snapshot.add" });
+            Assert.IsNull((await Send(automation, "state"))["dialog"], "nothing is open");
+
+            await Send(automation, "run", new JsonObject { ["id"] = "generate.previewPage", ["dialog"] = true });
+            model.PreviewDialog.TransparentBackground = true;
+            model.PreviewDialog.MaxSize = 8192;
+            model.PreviewDialog.Snapshots[1].IsChosen = false;
+
+            JsonObject dialog = (await Send(automation, "state"))["dialog"]!.AsObject();
+            Assert.AreEqual("previewPage", dialog["kind"]!.GetValue<string>());
+            Assert.AreEqual(2, dialog["snapshots"]!.AsArray().Count);
+            Assert.IsTrue(dialog["snapshots"]![0]!["chosen"]!.GetValue<bool>());
+            Assert.IsFalse(dialog["snapshots"]![1]!["chosen"]!.GetValue<bool>());
+            Assert.AreEqual(1, dialog["chosenCount"]!.GetValue<int>());
+            Assert.AreEqual("transparent", dialog["background"]!.GetValue<string>());
+            Assert.AreEqual(8192, dialog["maxSize"]!.GetValue<int>());
+            Assert.IsTrue(dialog["include"]!["water"]!.GetValue<bool>());
+            Assert.AreEqual(model.PreviewDialog.Estimate, dialog["estimate"]!.GetValue<string>());
+
+            await model.PreviewDialog.GenerateAsync();
+            Assert.AreEqual("Choose the folder the page goes into", (await Send(automation, "state"))["dialog"]!["error"]!.GetValue<string>(), "the error line shows");
+            model.ClosePage();
+            window.Close();
+        });
+
+        [TestMethod]
+        public Task TheSnapshotsChipStandsOnTheViewsRowWhileTheMapHasSnapshots() => HeadlessApp.Run(async () =>
+        {
+            (MainWindow window, MainViewModel model, AutomationServer automation) = await Open();
+            Avalonia.Controls.Control Chip(string name) => UiTree.Find(window, name)!;
+
+            Assert.IsTrue(FAForever.MapEditor.App.Controls.ToolRow.IsInOverflow(Chip("Show Snapshots")), "without snapshots it lies behind More");
+            Assert.IsFalse(FAForever.MapEditor.App.Controls.ToolRow.IsInOverflow(Chip("Show 3D camera")));
+
+            await Send(automation, "run", new JsonObject { ["id"] = "snapshot.add" });
+            Dispatcher.UIThread.RunJobs();
+            Avalonia.Controls.Control chip = Chip("Show Snapshots");
+            Assert.IsFalse(FAForever.MapEditor.App.Controls.ToolRow.IsInOverflow(chip), "with one it stands on the row");
+            Assert.IsFalse(FAForever.MapEditor.App.Controls.ToolRow.IsInOverflow(Chip("Show Sketch")) || FAForever.MapEditor.App.Controls.ToolRow.IsInOverflow(Chip("Show Markers")));
+
+            await Send(automation, "run", new JsonObject { ["id"] = "snapshot.remove" });
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsTrue(FAForever.MapEditor.App.Controls.ToolRow.IsInOverflow(Chip("Show Snapshots")), "and goes back behind More with the last one");
+            window.Close();
+        });
+
+        [TestMethod]
+        public void ThePictureOfAPartIsCutInPixelsAtAnyRenderScaling()
+
+        {
+            Rect part = new Rect(100, 50, 200, 80);
+
+            Assert.AreEqual(part, AutomationServer.PictureRect(part, 1));
+            Assert.AreEqual(new Rect(300, 150, 600, 240), AutomationServer.PictureRect(part, 3), "300 percent: three pixels to a unit");
+            Assert.AreEqual(new Rect(125, 62.5, 250, 100), AutomationServer.PictureRect(part, 1.25));
+        }
+
+        private static Color32 PixelAt(Avalonia.Media.Imaging.Bitmap picture, int x, int y)
+        {
+            // a bitmap reads back as BGRA whatever it was saved as
+            byte[] pixel = new byte[4];
+            System.Runtime.InteropServices.GCHandle pinned = System.Runtime.InteropServices.GCHandle.Alloc(pixel, System.Runtime.InteropServices.GCHandleType.Pinned);
+            try
+            {
+                picture.CopyPixels(new PixelRect(x, y, 1, 1), pinned.AddrOfPinnedObject(), pixel.Length, 4);
+            }
+            finally
+            {
+                pinned.Free();
+            }
+            return new Color32(pixel[3], pixel[2], pixel[1], pixel[0]);
+        }
     }
 }

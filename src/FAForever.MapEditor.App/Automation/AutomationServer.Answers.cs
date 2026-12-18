@@ -107,7 +107,7 @@ public sealed partial class AutomationServer
         ["undo"] = model.Map?.Session.UndoDescription,
         ["redo"] = model.Map?.Session.RedoDescription,
         ["selection"] = new JsonObject { ["count"] = model.Selection.Count, ["kinds"] = model.Selection.Summary },
-        ["dialog"] = model.Question.Describe(),
+        ["dialog"] = DialogState(),
         ["popups"] = PopupsState(),
     };
 

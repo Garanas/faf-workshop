@@ -431,6 +431,14 @@ public sealed partial class AutomationServer
     }
 
     /// <summary>
+    /// A rectangle of a picture in the picture's own pixels, from one in device independent units: a source rectangle
+    /// of <see cref="Avalonia.Media.DrawingContext.DrawImage(Avalonia.Media.IImage, Rect, Rect)"/> counts pixels,
+    /// whatever the picture's dots per inch.
+    /// </summary>
+    public static Rect PictureRect(Rect place, double renderScaling) => new Rect(
+        place.X * renderScaling, place.Y * renderScaling, place.Width * renderScaling, place.Height * renderScaling);
+
+    /// <summary>
     /// The control of a part of the window, for <c>screenshot {part}</c>.
     /// </summary>
     private Control PartOf(string part) => Locator.Region(part);
@@ -459,7 +467,7 @@ public sealed partial class AutomationServer
         double scale = window.RenderScaling;
         Size size = window.Bounds.Size;
         using RenderTargetBitmap whole = new RenderTargetBitmap(new PixelSize(Math.Max(1, (int)(size.Width * scale)), Math.Max(1, (int)(size.Height * scale))), new Vector(96 * scale, 96 * scale));
-        whole.Render(window);
+        RenderForScreenshot(whole, window);
         if (TopLevel.GetTopLevel(control) is Window host && Windows.Contains(host))
         {
             DrawPopups(whole, scale);
@@ -468,7 +476,7 @@ public sealed partial class AutomationServer
         using RenderTargetBitmap cut = new RenderTargetBitmap(pixels, new Vector(96 * scale, 96 * scale));
         using (Avalonia.Media.DrawingContext context = cut.CreateDrawingContext())
         {
-            context.DrawImage(whole, place, new Rect(place.Size));
+            context.DrawImage(whole, PictureRect(place, scale), new Rect(place.Size));
         }
         string full = Path.GetFullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);

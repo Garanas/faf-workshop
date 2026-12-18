@@ -764,7 +764,7 @@ public sealed partial class HeightmapView : Control
                 context.DrawRectangle(null, overlay.Area, rect);
                 // the playable area: the one the scenario names, else the first (user stories M-3, M-5)
                 FormattedText name = new FormattedText(area.Name == playable ? $"{area.Name} (playable area)" : area.Name, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, overlay.LabelFont, overlay.LabelSize, overlay.AreaLabel);
-                context.DrawText(name, rect.TopLeft + new Vector(4, 2));
+                context.DrawLabel(name, overlay.AreaLabel, rect.TopLeft + new Vector(4, 2));
             }
         }
         if (model.ShowProps)
@@ -1030,7 +1030,7 @@ public sealed partial class HeightmapView : Control
                 double top = to.Y + 4 + size.Height <= Bounds.Height ? to.Y + 4 : to.Y - 4 - size.Height;
                 Rect back = new Rect(new Point(Math.Clamp(left, 0, Math.Max(0, Bounds.Width - size.Width)), Math.Clamp(top, 0, Math.Max(0, Bounds.Height - size.Height))), size);
                 context.FillRectangle(overlay.Canvas, back);
-                context.DrawText(text, back.TopLeft + new Vector(3, 1));
+                context.DrawLabel(text, overlay.Strong, back.TopLeft + new Vector(3, 1));
             }
         }
         for (int i = 0; i < marks.Handles.Count; i++)
@@ -1331,7 +1331,7 @@ public sealed partial class HeightmapView : Control
                 context.DrawEllipse(Fill(spawn.Color), overlay.Ring, at, 10, 10);
                 string label = spawn.Army.StartsWith("ARMY_", StringComparison.Ordinal) ? spawn.Army[5..] : spawn.Army;
                 FormattedText text = new FormattedText(label, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, overlay.LabelFont, overlay.LabelSize, overlay.Strong);
-                context.DrawText(text, new Point(at.X - text.Width / 2, at.Y - text.Height / 2));
+                context.DrawLabel(text, overlay.Strong, new Point(at.X - text.Width / 2, at.Y - text.Height / 2));
             }
         }
 

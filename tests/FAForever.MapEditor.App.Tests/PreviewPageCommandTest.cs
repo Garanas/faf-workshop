@@ -167,6 +167,31 @@ namespace FAForever.MapEditor.App.Tests
         }
 
         [TestMethod]
+        public async Task TheSnapshotsAreNamedAsAJsonListToo()
+        {
+            ViewRenderer renderer = new ViewRenderer();
+            MainViewModel model = await OpenWithSnapshotsAsync(renderer);
+            string folder = Path.Combine(Root, Guid.NewGuid().ToString("N"));
+
+            CommandRun list = await model.Commands.TryRunAsync("generate.previewPage", new JsonObject
+            {
+                ["folder"] = folder,
+                ["snapshots"] = new JsonArray(2),
+                ["maxSize"] = 2048,
+            }, false);
+
+            Assert.IsTrue(list.Ran, list.Why);
+            Assert.AreEqual(1, renderer.Renders.Count, "only snapshot 2");
+            Assert.AreEqual(Path.Combine(folder, "assets", "views", "harbour-docks"), renderer.Renders[0].Stem);
+
+            CommandRun none = await model.Commands.TryRunAsync("generate.previewPage", new JsonObject { ["folder"] = folder, ["snapshots"] = new JsonArray() }, false);
+            Assert.IsTrue(none.Ran, none.Why);
+            Assert.AreEqual(1, renderer.Renders.Count, "an empty list: no pictures");
+            CommandRun bad = await model.Commands.TryRunAsync("generate.previewPage", new JsonObject { ["folder"] = folder, ["snapshots"] = new JsonArray(true) }, false);
+            Assert.IsFalse(bad.Ran, "a list of numbers");
+        }
+
+        [TestMethod]
         public async Task CancellingEndsTheWholeGenerationAndLeavesNoViewFileAndNoNewPage()
         {
             ViewRenderer renderer = new ViewRenderer { CancelAfter = count => count == 2 };

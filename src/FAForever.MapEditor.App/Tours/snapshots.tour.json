@@ -1,0 +1,66 @@
+{
+  "id": "snapshots",
+  "title": "Snapshots and the preview page",
+  "summary": "Keep cameras on the map, look through them and make a page with a picture from each.",
+  "order": 17,
+  "needs": ["Map"],
+  "start": [{ "run": "map.mode" }, { "run": "tool.map.select" }, { "run": "snapshot.add" }, { "run": "view.top" }],
+  "steps": [
+    {
+      "id": "welcome",
+      "title": "Snapshots and the preview page",
+      "text": "A snapshot is a camera the map remembers: where it stands, where it looks and how the picture is framed. The preview page shows each one as a picture. This tour made one snapshot for you. Nine steps; Escape ends the tour."
+    },
+    {
+      "id": "new",
+      "target": { "label": "View", "type": "MenuItem" },
+      "title": "View, New snapshot",
+      "text": "View, New snapshot (Ctrl+Shift+N) keeps the 3D camera as it is now. Place the camera first, then take the snapshot. The same menu has Look through, Update from the 3D view and Remove."
+    },
+    {
+      "id": "in-views",
+      "target": { "label": "Top view" },
+      "before": [{ "run": "view.top" }],
+      "title": "A snapshot on the map",
+      "text": "In the top view a snapshot is a camera symbol with a line to the spot it looks at. The shaded area is what the picture shows. Click it to select it; drag it to move it."
+    },
+    {
+      "id": "inspector",
+      "target": { "part": "inspector" },
+      "title": "Its settings",
+      "text": "With a snapshot selected, the inspector holds its name, its distance, pitch and field of view, and the frame of the picture: 3:2, 16:9, A paper size, upright or wide."
+    },
+    {
+      "id": "look",
+      "target": { "label": "Look through the snapshot" },
+      "title": "Look through",
+      "text": "Look through puts the 3D camera where the snapshot is. Dark bars show the frame of the picture. Move the camera and the bars go. Update from the 3D view writes a new camera into the snapshot."
+    },
+    {
+      "id": "chip",
+      "target": { "label": "Show Snapshots" },
+      "title": "Showing the cameras",
+      "text": "This chip shows and hides the snapshots in both views. It stands in this row while the map has snapshots."
+    },
+    {
+      "id": "generate",
+      "target": { "label": "Generate", "type": "MenuItem" },
+      "title": "Generate, Preview page",
+      "text": "Generate, Preview page makes a web page about the map with its pictures, and one picture for each snapshot you choose. The map itself does not change."
+    },
+    {
+      "id": "dialog",
+      "target": { "label": "Snapshots to picture" },
+      "before": [{ "run": "generate.previewPage", "dialog": true }],
+      "title": "The Preview page window",
+      "text": "Tick the snapshots to picture. Below are what the pictures draw, the background (the map's sky or transparent) and the largest size. The folder to write into is at the top."
+    },
+    {
+      "id": "generating",
+      "target": { "label": "Generate preview page" },
+      "before": [{ "run": "generate.previewPage", "dialog": true }],
+      "title": "Generate",
+      "text": "The line above the buttons estimates the files, their size and the drawing time; 16K takes minutes. Generate makes the page. Cancel closes the window and keeps your choices for next time."
+    }
+  ]
+}
