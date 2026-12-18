@@ -33,6 +33,36 @@ namespace FAForever.Inspect
         public FileFormat? Format { get; set; }
     }
 
+    [Verb("layout", HelpText = "Show where each part of a file lies: offset, length and what it holds, as the "
+        + "library reads it: 'layout theta.scmap', 'layout theta.scmap skybox', 'layout 25717491.fafreplay header'.")]
+    internal sealed class LayoutOptions
+    {
+        [Value(0, MetaName = "file", Required = true, HelpText = "The file: .scmap, .scm, .fafreplay, .scfareplay or .zip; "
+            + "a file in an archive as archive.zip!/folder/file.scmap.")]
+        public string File { get; set; } = "";
+
+        [Value(1, MetaName = "path", HelpText = "The part to show, by the names the layout gives: 'skybox', 'decals[3]', "
+            + "'decals[10..20]', 'props[*]'. A replay has two spaces, 'file' and 'stream' (the decompressed replay, "
+            + "where the header and the messages are); a path without one goes into the stream.")]
+        public string? Path { get; set; }
+
+        [Option("json", HelpText = "Write JSON, for scripts and agents.")]
+        public bool Json { get; set; }
+
+        [Option('d', "depth", HelpText = "How many levels of parts to write below the shown one; by default 0 for the "
+            + "whole file and 1 for a selected part.")]
+        public int? Depth { get; set; }
+
+        [Option('n', "items", Default = 20, HelpText = "How many parts of a list to write.")]
+        public int Items { get; set; }
+
+        [Option("all", HelpText = "Write every part below the shown one.")]
+        public bool All { get; set; }
+
+        [Option("format", HelpText = "Read the file as scmap, scm, replay or zip, whatever its name.")]
+        public FileFormat? Format { get; set; }
+    }
+
     internal static class Program
     {
         public static int Main(string[] args)
@@ -43,9 +73,9 @@ namespace FAForever.Inspect
                 settings.CaseInsensitiveEnumValues = true;
                 settings.HelpWriter = Console.Error;
             });
-            // The overload with types reads the first argument as a verb, also while there is only one.
-            return parser.ParseArguments(args, typeof(ShowOptions)).MapResult(
+            return parser.ParseArguments(args, typeof(ShowOptions), typeof(LayoutOptions)).MapResult(
                 (ShowOptions options) => Show(options, Console.Out, Console.Error),
+                (LayoutOptions options) => LayoutCommand.Run(options, Console.Out, Console.Error),
                 _ => 2);
         }
 

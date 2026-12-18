@@ -300,5 +300,58 @@ namespace FAForever.FileFormats.Map.Tests
             Assert.ThrowsException<ArgumentOutOfRangeException>(() => heightmap.GetHeight(3, 0));
             Assert.ThrowsException<ArgumentOutOfRangeException>(() => heightmap.GetHeight(0, -1));
         }
+
+        [TestMethod]
+        [DataRow(ThetaPassage)]
+        [DataRow(HardFfa)]
+        [DataRow(CoopR01)]
+        public void ReadsSectionsThatCoverEveryByte(string map)
+        {
+            byte[] bytes = File.ReadAllBytes(map + ".scmap");
+
+            IReadOnlyList<ScmapSection> sections = ScmapParser.ReadSections(bytes);
+
+            AssertCover(sections, 0, bytes.Length, "the file");
+        }
+
+        [TestMethod]
+        public void NamesTheSectionsAfterTheModel()
+        {
+            byte[] bytes = File.ReadAllBytes(ThetaPassage + ".scmap");
+            Scmap scmap = ScmapParser.Parse(bytes);
+
+            IReadOnlyList<ScmapSection> sections = ScmapParser.ReadSections(bytes);
+
+            CollectionAssert.IsSubsetOf(
+                new[] { "header", "previewHeader", "preview", "version", "heightmap", "lighting", "water", "decals", "skybox", "props" },
+                sections.Select(section => section.Name).ToList());
+            ScmapSection props = sections.Single(section => section.Name == "props");
+            Assert.AreEqual(bytes.Length, props.Offset + props.Length);
+            Assert.AreEqual("count", props.Children[0].Name);
+            Assert.AreEqual(scmap.Props.Count + 1, props.Children.Count);
+            ScmapSection samples = sections.Single(section => section.Name == "heightmap").Children.Single(child => child.Name == "samples");
+            Assert.AreEqual(scmap.Heightmap.Samples.Length * 2, samples.Length);
+        }
+
+        /// <summary>
+        /// Checks that the sections lie one after the other from <paramref name="start"/> to
+        /// <paramref name="end"/>, that each section's children do the same within it, and that the parser
+        /// skips nothing: a map has no byte the parser does not read.
+        /// </summary>
+        private static void AssertCover(IReadOnlyList<ScmapSection> sections, int start, int end, string where)
+        {
+            int position = start;
+            foreach (ScmapSection section in sections)
+            {
+                Assert.AreEqual(position, section.Offset, $"{section.Name} in {where} starts at {section.Offset}, after {position}");
+                Assert.AreNotEqual("(not read)", section.Name, $"{section.Length} bytes in {where} at {section.Offset} are not read");
+                if (section.Children.Count > 0)
+                {
+                    AssertCover(section.Children, section.Offset, section.Offset + section.Length, section.Name);
+                }
+                position += section.Length;
+            }
+            Assert.AreEqual(end, position, $"The sections of {where} end at {position}, not {end}");
+        }
     }
 }

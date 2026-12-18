@@ -91,7 +91,28 @@ namespace FAForever.FileFormats.Mesh
         /// Reads a mesh. The offsets in its header are relative to the first byte.
         /// </summary>
         /// <exception cref="ScmFormatException">As for <see cref="Parse(Stream)"/>.</exception>
-        public static Scm Parse(ReadOnlySpan<byte> bytes)
+        public static Scm Parse(ReadOnlySpan<byte> bytes) => Parse(bytes, null);
+
+        /// <summary>
+        /// Reads where each part of a mesh lies in its bytes, as <see cref="Parse(ReadOnlySpan{byte})"/>
+        /// reads them: the header, the bone names, the bones, the vertices, the indices and the notes in
+        /// file order, the bytes between them (padding and the sections' four-letter names, which the
+        /// engine does not read) as <c>(not read)</c>.
+        /// </summary>
+        /// <exception cref="ScmFormatException">As for <see cref="Parse(Stream)"/>.</exception>
+        public static IReadOnlyList<ScmSection> ReadSections(ReadOnlySpan<byte> bytes)
+        {
+            SectionRecorder sections = new SectionRecorder();
+            Parse(bytes, sections);
+            return sections.Finish<ScmSection>(bytes.Length, (name, offset, length, detail, children) =>
+                new ScmSection(name, (int)offset, (int)length, detail, children));
+        }
+
+        /// <summary>
+        /// Reads a mesh, telling <paramref name="sections"/> where each part lies when it is given. A part is
+        /// named after the property of <see cref="Scm"/> it is read into.
+        /// </summary>
+        private static Scm Parse(ReadOnlySpan<byte> bytes, SectionRecorder? sections)
         {
             if (bytes.Length < 48)
             {
@@ -125,13 +146,16 @@ namespace FAForever.FileFormats.Mesh
             {
                 throw new ScmFormatException($"The number of indices ({indexCount}) is not a multiple of three", 32);
             }
+            sections?.Add("header", 0, header.Position, "MODL, the version, and the offset or size of each section");
 
             // the engine reads the names one after the other from byte 0x40, whatever a bone's offset says
             Reader names = new Reader(bytes, NamesOffset);
             Reader r = Section(bytes, boneOffset, "SKEL");
+            sections?.Begin("bones", r.Position, "SKEL");
             ScmBone[] bones = new ScmBone[boneCount];
             for (int i = 0; i < bones.Length; i++)
             {
+                sections?.Begin($"[{i}]", r.Position);
                 Matrix4x4 restPoseInverse = r.Matrix4x4();
                 Vector3 position = r.Vector3();
                 float w = r.Single();
@@ -144,12 +168,17 @@ namespace FAForever.FileFormats.Mesh
                 }
                 string name = names.String();
                 bones[i] = new ScmBone(name, restPoseInverse, position, rotation, parent, r.Int32(), r.Int32());
+                sections?.End(r.Position);
             }
+            sections?.End(r.Position);
+            sections?.Add("boneNames", NamesOffset, names.Position - NamesOffset, "the names of the bones, NAME");
 
             r = Section(bytes, vertexOffset, "VTXL");
+            sections?.Begin("vertices", r.Position, "VTXL");
             ScmVertex[] vertices = new ScmVertex[vertexCount];
             for (int i = 0; i < vertices.Length; i++)
             {
+                sections?.Begin($"[{i}]", r.Position);
                 vertices[i] = new ScmVertex(
                     Position: r.Vector3(),
                     Normal: r.Vector3(),
@@ -161,9 +190,12 @@ namespace FAForever.FileFormats.Mesh
                     Bone1: r.Byte(),
                     Bone2: r.Byte(),
                     Bone3: r.Byte());
+                sections?.End(r.Position);
             }
+            sections?.End(r.Position);
 
             r = Section(bytes, indexOffset, "TRIS");
+            sections?.Add("indices", r.Position, 2L * indexCount, $"TRIS, {indexCount / 3} triangles");
             ushort[] indices = new ushort[indexCount];
             for (int i = 0; i < indices.Length; i++)
             {
@@ -183,10 +215,14 @@ namespace FAForever.FileFormats.Mesh
                 {
                     throw new ScmFormatException($"The notes end past the end of the file ({informationSize} bytes)", informationOffset);
                 }
+                sections?.Begin("information", r.Position, "INFO");
                 while (r.Position < end)
                 {
+                    sections?.Begin($"[{information.Count}]", r.Position);
                     information.Add(r.String());
+                    sections?.End(r.Position);
                 }
+                sections?.End(r.Position);
             }
 
             return new Scm

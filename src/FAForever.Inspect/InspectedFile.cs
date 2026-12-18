@@ -123,7 +123,7 @@ namespace FAForever.Inspect
         /// <summary>
         /// Reads the bytes of a file, or of a file in an archive (<c>archive.zip!/inner/path</c>).
         /// </summary>
-        private static (string Name, byte[] Bytes) ReadBytes(string argument)
+        public static (string Name, byte[] Bytes) ReadBytes(string argument)
         {
             Match inArchive = ArchivePathPattern().Match(argument);
             if (!inArchive.Success)
