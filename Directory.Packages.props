@@ -26,7 +26,7 @@
     <!-- A Lua 5.2 interpreter in C# (MIT), to run the scripts the map editor exports in its tests -->
     <PackageVersion Include="LuaCSharp" Version="0.5.8" />
     <!-- Images -->
-    <PackageVersion Include="Magick.NET-Q16-AnyCPU" Version="14.17.2" />
+    <PackageVersion Include="Magick.NET-Q16-AnyCPU" Version="15.1.2" />
     <!-- Logging -->
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     <!-- CLI -->

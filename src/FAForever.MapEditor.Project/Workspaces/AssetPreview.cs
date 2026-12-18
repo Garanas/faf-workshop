@@ -39,7 +39,7 @@ namespace FAForever.MapEditor.Project.Workspaces
             {
                 image.Resize((uint)maxWidth, 0);
             }
-            image.Alpha(AlphaOption.Set);
+            image.Alpha(AlphaAction.Set);
             using IPixelCollection<ushort> pixels = image.GetPixels();
             return new RgbaImage((int)image.Width, (int)image.Height, pixels.ToByteArray(PixelMapping.RGBA)!);
         }

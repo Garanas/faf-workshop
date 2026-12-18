@@ -60,7 +60,7 @@ namespace FAForever.MapEditor.Project.Workspaces
             if (IsCubeMap(bytes))
             {
                 using IMagickImage<ushort> strip = Strip(bytes);
-                strip.Alpha(AlphaOption.Set);
+                strip.Alpha(AlphaAction.Set);
                 using IPixelCollection<ushort> pixels = strip.GetPixels();
                 return new DecodedTexture((int)strip.Width, (int)strip.Height, pixels.ToByteArray(PixelMapping.RGBA)!);
             }

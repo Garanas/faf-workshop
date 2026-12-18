@@ -65,7 +65,7 @@ namespace FAForever.MapEditor.Project.Editing
             try
             {
                 using MagickImage image = new MagickImage(bytes);
-                image.Alpha(AlphaOption.Off);
+                image.Alpha(AlphaAction.Off);
                 image.Grayscale();
                 if (image.Width > MaxSide || image.Height > MaxSide)
                 {
