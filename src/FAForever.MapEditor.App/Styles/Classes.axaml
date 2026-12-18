@@ -1145,7 +1145,10 @@
   <Style Selector="ScrollViewer.shortcutslist">
     <Setter Property="MaxHeight" Value="{StaticResource PluginsListHeight}" />
   </Style>
-  <Style Selector="ScrollViewer.workspacesettingslist">
+  <Style Selector="Border.dialog.previewpage">
+    <Setter Property="Width" Value="{StaticResource PluginsDialogWidth}" />
+  </Style>
+  <Style Selector="ScrollViewer.workspacesettingslist, ScrollViewer.previewpagelist">
     <Setter Property="MaxHeight" Value="{StaticResource WorkspaceSettingsListHeight}" />
   </Style>
   <Style Selector="ScrollViewer.workspacesettingslist > StackPanel">
