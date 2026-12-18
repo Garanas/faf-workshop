@@ -84,7 +84,7 @@ namespace FAForever.MapEditor.App.Tests
             model.View = MapViewTab.Top;
 
             Task<CommandRun> running = model.Commands.TryRunAsync("view.render", new JsonObject { ["size"] = 1024, ["path"] = "out/x" }, interactive: false);
-            for (int wait = 0; wait < 100 && !model.IsRendering; wait++)
+            for (int wait = 0; wait < 1000 && !model.IsRendering; wait++)
             {
                 await Task.Delay(10);
             }

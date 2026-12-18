@@ -28,6 +28,9 @@ namespace FAForever.MapEditor.App.Controls;
 /// </summary>
 public sealed partial class TerrainViewGpu : IMapRenderer
 {
+    // what a transparent picture is cleared to, in every channel: alpha 0, so premultiplied colour 0 too
+    private const float Nothing = 0;
+
     // how long a frame spends on tiles before it lets the window answer
     private static readonly TimeSpan RenderSlice = TimeSpan.FromMilliseconds(60);
 
@@ -328,7 +331,7 @@ public sealed partial class TerrainViewGpu : IMapRenderer
         // premultiplied: what the geometry leaves uncovered is alpha 0; an opaque picture has the backdrop
         if (job.Transparent)
         {
-            gl.ClearColor(0, 0, 0, 0);
+            gl.ClearColor(Nothing, Nothing, Nothing, Nothing);
         }
         else
         {
