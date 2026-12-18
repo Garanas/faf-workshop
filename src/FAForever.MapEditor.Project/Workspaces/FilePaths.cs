@@ -4,7 +4,7 @@ namespace FAForever.MapEditor.Project.Workspaces
     /// Finds files whatever the case of their names, as the game does (its file system ignores case)
     /// and as Windows does. On Linux, and on a case-sensitive macOS volume, the game's folders, maps
     /// and workspaces copied from Windows name files in another case than they have
-    /// (<c>gamedata/Env.scd</c>, <c>Plugin.lua</c>, <c>images/Hill.png</c>).
+    /// (<c>gamedata/Env.scd</c>, <c>Hill_Scenario.lua</c>, <c>images/Hill.png</c>).
     /// </summary>
     /// <remarks>
     /// The converted assets need none of this: the conversion writes the game's paths in lower case,

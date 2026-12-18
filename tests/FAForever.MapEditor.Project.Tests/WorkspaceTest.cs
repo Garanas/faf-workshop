@@ -211,6 +211,30 @@ namespace FAForever.MapEditor.Project.Tests
         }
 
         [TestMethod]
+        public void AnOldPluginsPartOfTheSettingsIsIgnoredAndTheRestStaysReadable()
+        {
+            UserSettings settings = new UserSettings(Path.Combine(ProjectFolders.New("settings"), "settings.json"));
+            Directory.CreateDirectory(Path.GetDirectoryName(settings.File)!);
+            File.WriteAllText(settings.File, """
+                {
+                  "workspace": "D:/maps/workspace",
+                  "plugins": { "off": ["scatter-rocks"], "values": { "plateau-brush": { "radius": "12" } }, "toolModes": { "plateau-brush": "terrain" } },
+                  "telemetry": { "send": true }
+                }
+                """);
+
+            Assert.AreEqual("D:/maps/workspace", settings.Workspace);
+            Assert.IsTrue(settings.Telemetry.Send, "the other parts are read");
+            Assert.IsNull(settings.Problem, "the old part is no problem");
+
+            settings.SetRegenerateOnTheirOwn(false);
+
+            Assert.IsFalse(settings.RegenerateOnTheirOwn, "saving works");
+            Assert.AreEqual("D:/maps/workspace", settings.Workspace, "the other parts stay");
+            Assert.IsTrue(settings.Telemetry.Send);
+        }
+
+        [TestMethod]
         public void ASettingsFileThatIsNotJsonIsNeverWrittenOver()
         {
             UserSettings settings = new UserSettings(Path.Combine(ProjectFolders.New("settings"), "settings.json"));

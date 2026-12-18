@@ -1,10 +1,10 @@
 namespace FAForever.MapEditor.Project.Editing
 {
     /// <summary>
-    /// Steps of an <see cref="EditSession"/> that become one step when committed, such as a plugin
-    /// run that edits the map and runs commands that are each a step (<see cref="EditSession.BeginGroup"/>).
+    /// Steps of an <see cref="EditSession"/> that become one step when committed, such as a command
+    /// that edits the map and runs commands that are each a step (<see cref="EditSession.BeginGroup"/>).
     /// Disposing it without <see cref="Commit"/> undoes its steps and forgets them, so a failing
-    /// plugin changes nothing.
+    /// command changes nothing.
     /// </summary>
     /// <remarks>
     /// Unlike a transaction, a group lets each step be made as usual (an edit, a transaction of a
