@@ -147,6 +147,23 @@ namespace FAForever.FileFormats.Mesh
         private const float Margin = 0.06f;
 
         /// <summary>
+        /// The colour of the gradient that stands in for the game's default environment cube map
+        /// (<c>textures/environment/DefaultEnvCube.dds</c>) in a direction: light blue at the horizon,
+        /// darker up high, dark grey below the horizon and black straight down. A renderer with a
+        /// graphics card makes its own cube map from it, to shade as <see cref="Render"/> does.
+        /// </summary>
+        /// <param name="direction">A unit vector, Y up.</param>
+        public static Vector3 DefaultEnvironment(Vector3 direction)
+        {
+            float y = Math.Clamp(direction.Y, -1, 1);
+            Vector3 above = Vector3.Lerp(Horizon, Zenith, y);
+            Vector3 below = Vector3.Lerp(Ground, Vector3.Zero, -y);
+            // the horizon is soft: blurred, as the shaders read the cube for rough surfaces
+            float t = Saturate(y / 0.2f + 0.5f);
+            return Vector3.Lerp(below, above, t * t * (3 - 2 * t));
+        }
+
+        /// <summary>
         /// Draws the mesh with its textures (light grey without an albedo).
         /// </summary>
         /// <returns>A square picture of <see cref="MeshPreviewOptions.Size"/> pixels; fully transparent
@@ -483,15 +500,7 @@ namespace FAForever.FileFormats.Mesh
             /// The default environment cube by the height of a direction: its means above and below
             /// the horizon, straight up and straight down.
             /// </summary>
-            private static Vector3 Environment(Vector3 direction)
-            {
-                float y = Math.Clamp(direction.Y, -1, 1);
-                Vector3 above = Vector3.Lerp(Horizon, Zenith, y);
-                Vector3 below = Vector3.Lerp(Ground, Vector3.Zero, -y);
-                // the horizon is soft: blurred, as the shaders read the cube for rough surfaces
-                float t = Saturate(y / 0.2f + 0.5f);
-                return Vector3.Lerp(below, above, t * t * (3 - 2 * t));
-            }
+            private static Vector3 Environment(Vector3 direction) => DefaultEnvironment(direction);
 
             /// <summary>
             /// The scale and bias of the reflected light by the angle and roughness: Karis' analytic

@@ -1,6 +1,10 @@
 using System.Numerics;
 using System.Text.Json;
+using FAForever.FileFormats.Mesh;
 using FAForever.MapEditor.App.Rendering;
+using FAForever.MapEditor.App.Rendering.Gpu;
+using FAForever.MapEditor.Project.Files.InMemory;
+using FAForever.MapEditor.Project.Workspaces;
 
 namespace FAForever.MapEditor.App.Tests
 {
@@ -54,6 +58,78 @@ namespace FAForever.MapEditor.App.Tests
             using JsonDocument json = JsonDocument.Parse(lod);
 
             Assert.AreEqual(cutoff, ObjectLods.CutoffOf(json.RootElement));
+        }
+
+        [TestMethod]
+        public void AVertexHasSixteenFloatsInTheOrderTheShaderReadsThem()
+        {
+            Scm mesh = new Scm
+            {
+                Bones = [],
+                Vertices =
+                [
+                    new ScmVertex(new Vector3(1, 2, 3), new Vector3(0, 2, 0), new Vector3(4, 5, 6), new Vector3(7, 8, 9), new Vector2(0.1f, 0.2f), new Vector2(0.3f, 0.4f), 0),
+                    new ScmVertex(new Vector3(-1, 0, 0), Vector3.Zero, Vector3.Zero, Vector3.Zero, Vector2.Zero, Vector2.Zero, 0),
+                ],
+                Indices = [0, 1, 0],
+                Information = [],
+            };
+
+            (float[] vertices, ObjectBounds bounds) = ObjectModels.VerticesOf(mesh, 0.5f);
+
+            Assert.AreEqual(2 * ObjectModels.VertexFloats, vertices.Length);
+            CollectionAssert.AreEqual(
+                new float[] { 0.5f, 1, 1.5f, 0, 1, 0, 4, 5, 6, 7, 8, 9, 0.1f, 0.2f, 0.3f, 0.4f },
+                vertices[..16], "position scaled, normal normalized, tangent and binormal as they are, both texture coordinates");
+            CollectionAssert.AreEqual(new float[] { 0, 0, 0 }, vertices[22..25], "a zero tangent stays zero: the shader uses the normal there");
+            Assert.AreEqual(new Vector3(-0.5f, 0, 0), bounds.Min);
+        }
+
+        [TestMethod]
+        public async Task EveryLevelHasItsOwnNormalAndSpecularMaps()
+        {
+            AssetCatalog catalog = TestAssets.Catalog(unitModel: true);
+            ObjectModels models = new ObjectModels(() => { });
+            ObjectModels.Model? model = null;
+            for (int wait = 0; wait < 200 && model is null; wait++)
+            {
+                model = models.Get("uec1901", catalog, out bool missing);
+                Assert.IsFalse(missing);
+                await Task.Delay(25);
+            }
+
+            Assert.IsNotNull(model, models.LastError);
+            Assert.AreEqual(2, model.Lods.Length);
+            ObjectModels.Lod first = model.Lods[0];
+            ObjectModels.Lod far = model.Lods[1];
+            Assert.AreEqual(PreviewShader.Uef, first.Shader);
+            Assert.IsTrue(first.Normals?.Key.EndsWith("uec1901_normalsts.png") == true, first.Normals?.Key);
+            Assert.IsTrue(first.Specular?.Key.EndsWith("uec1901_specteam.png") == true, first.Specular?.Key);
+            Assert.IsNotNull(first.Albedo);
+            Assert.AreEqual(PreviewShader.VertexNormal, far.Shader);
+            Assert.IsNotNull(far.Albedo);
+            Assert.IsNull(far.Normals, "a level without maps has none: the renderer binds a flat normal");
+            Assert.IsNull(far.Specular);
+            Assert.AreEqual(0, first.Vertices.Length % ObjectModels.VertexFloats);
+            Assert.AreEqual(24 * ObjectModels.VertexFloats, first.Vertices.Length, "a box is 24 vertices");
+            Assert.AreEqual(1f, first.Vertices[6] * first.Vertices[6] + first.Vertices[7] * first.Vertices[7] + first.Vertices[8] * first.Vertices[8], 1e-5f,
+                "the box's tangent comes through");
+        }
+
+        [TestMethod]
+        public void TheShaderFindsAnArmyByItsPlaceInTheMapsList()
+        {
+            Army Named(string name) => new Army { Name = name, Units = new UnitGroup { Name = name } };
+            MapDocument document = TestMaps.Slope() with { Armies = [Named("ARMY_1"), Named("ARMY_2"), Named("NEUTRAL_CIVILIAN")] };
+
+            Assert.AreEqual(1, ObjectRenderer.ArmyIndexOf(document, 0));
+            Assert.AreEqual(2, ObjectRenderer.ArmyIndexOf(document, 1));
+            Assert.AreEqual(17, ObjectRenderer.ArmyIndexOf(document, 2), "the civilians have their own");
+            Assert.AreEqual(0, ObjectRenderer.ArmyIndexOf(document, 3), "no such army");
+            Assert.AreEqual(2, ObjectRenderer.ArmyIndexOf(document, "ARMY_2"));
+            Assert.AreEqual(17, ObjectRenderer.ArmyIndexOf(document, "NEUTRAL_CIVILIAN"));
+            Assert.AreEqual(0, ObjectRenderer.ArmyIndexOf(document, (string?)null), "a prop, or a ghost without an army");
+            Assert.AreEqual(0, ObjectRenderer.ArmyIndexOf(document, "ARMY_9"));
         }
 
         [TestMethod]
