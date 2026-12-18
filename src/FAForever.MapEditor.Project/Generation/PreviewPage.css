@@ -45,7 +45,8 @@ h3 { font-size: 20px; font-weight: 600; }
 .strip { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between;
   border-bottom: 1px solid var(--line); padding-bottom: 14px; }
 .strip .folder { font: 400 13px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
-.badge { font: 500 12px var(--mono); border: 1px solid var(--line-strong); border-radius: 999px; padding: 4px 10px; color: var(--muted); }
+.badge { font: 500 12px var(--mono); border: 1px solid var(--line-strong); border-radius: 999px; padding: 4px 10px; color: var(--muted); }
+a.badge { text-decoration: none; }
 
 /* hero */
 .hero { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); gap: 40px; align-items: start; }

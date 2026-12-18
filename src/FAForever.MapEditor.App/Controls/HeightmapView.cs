@@ -355,6 +355,7 @@ public sealed partial class HeightmapView : Control
                 DrawThings(context, overlay, document, _model);
                 _markers.Render(context, overlay, _model.DrawnMarkers(document), _model.ShownMarkerKinds, _zoom, _offset);
                 DrawGeneratedPathNodes(context, overlay);
+                DrawSnapshots(context, overlay, document, _model);
                 DrawSelection(context, overlay, document, _model.Selection.Items);
                 DrawSketch(context, document, _model);
                 // the projected images over the sketch (N-2)
@@ -610,6 +611,7 @@ public sealed partial class HeightmapView : Control
         [ToolInk.Sun] = Token<IBrush>("WarningBrush"),
         [ToolInk.Danger] = Token<IBrush>("DangerBrush"),
         [ToolInk.Skirt] = Token<IBrush>("MapSkirtBrush"),
+        [ToolInk.Letterbox] = Token<IBrush>("MapSnapshotBarsBrush"),
     })[ink];
 
     /// <summary>
@@ -1085,7 +1087,7 @@ public sealed partial class HeightmapView : Control
                 Point at = MapToControl(place.X, place.Z);
                 if (shown.Contains(at))
                 {
-                    double radius = document.Find(thing) is Spawn ? 13 : 8;
+                    double radius = document.Find(thing) is Spawn ? 13 : document.Find(thing) is Snapshot ? SnapshotSymbolSize + 5 : 8;
                     context.DrawEllipse(null, overlay.Selection, at, radius, radius);
                 }
             }

@@ -186,6 +186,11 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
             _model.HiddenDecalIds,
             _model.ShownMarkerKinds,
             _model.Isolated is null ? null : _model.IsPickable);
+        // a snapshot's camera is drawn over everything at a fixed size: it wins where the mouse is on it
+        if (chosen.HasFlag(ObjectKinds.Snapshots) && SnapshotAt(at, document) is ObjectRef snapshot)
+        {
+            return snapshot;
+        }
         return ObjectPicking.Pick(document, origin, direction, shown, _models.BoundsOf, terrain);
     }
 
@@ -916,6 +921,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
         using Performance.Span measure = Performance.Measure("3d.tool-shapes");
         ToolView view = ToolViewOf();
         List<ToolShape> shapes = [];
+        SnapshotShapes(document, view, shapes);
         if ((_model.ShownMarkerKinds & MarkerKinds.PathNodes) != 0)
         {
             PathLinks(document, view, shapes);
@@ -1112,6 +1118,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
             ToolInk.Handle => "MapSketchHandleBrush",
             ToolInk.Danger => "DangerBrush",
             ToolInk.Skirt => "MapSkirtBrush",
+            ToolInk.Letterbox => "MapSnapshotBarsBrush",
             _ => "WarningBrush",
         };
         return ThemeColorWithAlpha(key);

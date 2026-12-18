@@ -185,6 +185,7 @@ public sealed partial class SelectionInspector : ObservableObject
         Decal decal => decal.Textures.IsDefaultOrEmpty ? $"Decal {decal.Id}" : Path.GetFileNameWithoutExtension(decal.Textures[0]),
         PlacedUnit unit => $"{unit.Unit.Name} ({unit.Unit.Blueprint})",
         Area area => area.Name,
+        Snapshot snapshot => snapshot.Name,
         _ => thing.ToString(),
     };
 
@@ -329,6 +330,7 @@ public abstract partial class SelectionSection : ObservableObject
             ObjectKind.Prop => new PropSelection(),
             ObjectKind.Decal => new DecalSelection(),
             ObjectKind.Unit => new UnitSelection(run),
+            ObjectKind.Snapshot => new SnapshotSelection(run),
             _ => new AreaSelection(run),
         };
         section.Run = run;
@@ -919,4 +921,68 @@ public sealed partial class AreaSelection : SelectionSection
 
     protected override IEnumerable<string> LinesOf(MapDocument document, IReadOnlyList<ObjectRef> things) =>
         things.Select(document.Find).OfType<Area>().Select(area => string.Create(CultureInfo.InvariantCulture, $"{area.Name}: {area.X0:0.#}, {area.Z0:0.#} to {area.X1:0.#}, {area.Z1:0.#}"));
+}
+
+/// <summary>
+/// The selected snapshots (user story V-6): their names and frames, and one snapshot alone has fields
+/// for its name, pitch, distance, field of view, frame and orientation, which change it through
+/// <c>snapshot.set</c>. Its pivot and yaw are the inspector's X, Z and heading.
+/// </summary>
+public sealed partial class SnapshotSelection : SelectionSection
+{
+    private int _id;
+
+    public SnapshotSelection(Func<string, JsonObject, Task> run)
+    {
+        const string command = "snapshot.set";
+        JsonObject Fixed() => new JsonObject { ["id"] = _id };
+        Snapshot Of(MapDocument d) => d.FindSnapshot(_id) ?? new Snapshot { Id = _id, Name = "" };
+        Fields = new SettingGroup("Snapshot",
+        [
+            new TextSetting("Name", command, "name", d => Of(d).Name, run, Fixed) { Help = "The preview page names the snapshot's pictures after it" },
+            new NumberSetting("Pitch", command, "pitch", d => Of(d).Pitch, run, Fixed)
+            {
+                Minimum = Snapshot.MinPitch, Maximum = Snapshot.MaxPitch, HasSlider = true,
+                Help = "How steeply the camera looks down, in degrees: 10 to 90 (straight down)",
+            },
+            new NumberSetting("Distance", command, "distance", d => Of(d).Distance, run, Fixed) { Help = "From the pivot to the camera, in ogrids" },
+            new NumberSetting("Field of view", command, "fieldOfView", d => Of(d).FieldOfView, run, Fixed)
+            {
+                Minimum = Snapshot.MinFieldOfView, Maximum = Snapshot.MaxFieldOfView, HasSlider = true,
+                Help = "The vertical angle of the picture, in degrees: 60 is the 3D view's; a narrow one gives the flat look of a long lens",
+            },
+            new ChoiceSetting("Frame", command, "frame", [.. SnapshotFrames.All.Select(SnapshotFrames.Text)], d => SnapshotFrames.Text(Of(d).Frame), run, Fixed)
+            {
+                Help = "The shape of the picture: 3:2, 4:3, 16:9, 2:1, 1:1 or A (the A paper sizes)",
+            },
+            new BoolSetting("Portrait", command, "portrait", d => Of(d).Portrait, run, Fixed) { Help = "The frame stands up instead of lying" },
+        ]);
+    }
+
+    public override ObjectKind Kind => ObjectKind.Snapshot;
+
+    /// <summary>
+    /// The fields of the one selected snapshot.
+    /// </summary>
+    public SettingGroup Fields { get; }
+
+    /// <summary>
+    /// Whether one snapshot is selected, whose fields show.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsSingle { get; private set; }
+
+    public override void Refresh(MapDocument document, IReadOnlyList<ObjectRef> things)
+    {
+        base.Refresh(document, things);
+        IsSingle = things.Count == 1 && document.Find(things[0]) is Snapshot;
+        if (IsSingle && document.Find(things[0]) is Snapshot snapshot)
+        {
+            _id = snapshot.Id;
+            Fields.Refresh(document);
+        }
+    }
+
+    protected override IEnumerable<string> LinesOf(MapDocument document, IReadOnlyList<ObjectRef> things) =>
+        things.Select(document.Find).OfType<Snapshot>().Select(snapshot => $"{snapshot.Name}: {SnapshotFrames.Text(snapshot.Frame)}{(snapshot.Portrait ? " portrait" : "")}, pitch {snapshot.Pitch:0.#}\u00B0");
 }

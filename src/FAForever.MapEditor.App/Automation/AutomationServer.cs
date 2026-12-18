@@ -712,6 +712,7 @@ public sealed partial class AutomationServer(MainWindow window, MainViewModel mo
             ["workspaceSettings"] = model.WorkspaceSettings.Describe(),
             ["inspector"] = model.DescribeInspector(),
             ["images"] = ImagesState(),
+            ["snapshots"] = SnapshotsState(),
         };
     }
 

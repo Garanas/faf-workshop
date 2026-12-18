@@ -250,6 +250,11 @@ public enum ToolInk
     /// The ground a placed structure reserves, its skirt, dashed around it in the Units mode (<c>MapSkirtBrush</c>).
     /// </summary>
     Skirt,
+
+    /// <summary>
+    /// The dark bars outside a snapshot's frame over the 3D view (<c>MapSnapshotBarsBrush</c>).
+    /// </summary>
+    Letterbox,
 }
 
 /// <summary>

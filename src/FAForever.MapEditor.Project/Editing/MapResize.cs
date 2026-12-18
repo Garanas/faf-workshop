@@ -187,6 +187,8 @@ namespace FAForever.MapEditor.Project.Editing
                 Sketch = SketchEdits.Moved(document.Sketch, dx, dz),
                 // the projected images (N-2) lie over the terrain they were placed on: they move with it
                 Images = [.. document.Images.Select(image => image with { CentreX = image.CentreX + dx, CentreZ = image.CentreZ + dz })],
+                // the snapshots (V-6) look at the ground they were made over: their pivots move with it
+                Snapshots = SnapshotEdits.Moved(document.Snapshots, dx, dz),
                 // the height layers (T-5) at the heightmap's corners: an absolute layer continues its
                 // edge, an adding one adds nothing where the map gains; a curve's points move along
                 HeightStack = document.HeightStack with { Layers = [.. document.HeightStack.Layers.Select(ResizedLayer)] },

@@ -35,7 +35,7 @@ namespace FAForever.MapEditor.Project.Checks
                 yield break;
             }
             List<(ObjectRef Thing, string Group, string Kind)> grouped = [];
-            foreach (ObjectRef thing in document.All(ObjectKinds.All & ~ObjectKinds.Areas))
+            foreach (ObjectRef thing in document.All(ObjectKinds.All & ~ObjectKinds.Areas & ~ObjectKinds.Snapshots))
             {
                 object? found = document.Find(thing);
                 if (found is null || SymmetryEdits.LikenessOf(found) is null || document.PlaceOf(thing) is not Vector3 place)

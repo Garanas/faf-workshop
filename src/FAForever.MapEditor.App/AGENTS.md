@@ -1399,6 +1399,36 @@ that moves stays selected. Another map clears it. The core's side is
   dragging with a select tool turns the selection as the mouse goes round its middle (about the
   handles' pivot; shift snaps to 15 degrees, structures in quarter turns), one step of undo.
 
+## Snapshots: cameras on the map (V-6)
+
+A snapshot is a camera the map keeps (`Project/AGENTS.md`, "Snapshots"): a pivot on the ground, a
+distance, a yaw and pitch, a field of view and a frame. The App makes it a thing of the map and draws it.
+
+- **Commands** (`Commands/Snapshots/Snapshots.cs`): `snapshot.add` (Ctrl+Shift+N; the camera as it is,
+  the frame last chosen in the session, 3:2 first; selects the new one), `snapshot.set` (every field;
+  out-of-range values throw, the file reader clamps; one undo step, merged per snapshot and field),
+  `snapshot.look` (puts the 3D camera there; Enter or a double click on a selected snapshot does too),
+  `snapshot.fromView` (the camera into the snapshot) and `snapshot.remove`. An id left out means the
+  one selected snapshot. Through automation `id` is also the command's name (`run id=...`), so a
+  command with an `id` argument cannot be run from `faf-map editor run`: select the snapshot and leave
+  it out. They are in the View menu; `snapshot.set` is for the inspector and automation.
+- **Selection**: `ObjectKind.Snapshot` (`snapshot:<id>`). Move, rotate (about the pivot or the group's
+  centre; the yaw turns the other way, since the yaw counts counterclockwise), place, heading, delete,
+  copy and paste all go through `ObjectEdits`. Snapshots have no symmetry partner and are not in
+  selection presets. Only the generic select tools take them (Map mode's Select and the Plugins mode),
+  so the Markers, Props, Decals and Units tools never pick a camera by accident.
+- **Overlay** `snapshots` (on by default): `MainViewModel.ShowSnapshots` shows, picks and isolates them.
+- **Top view** (`HeightmapView.Snapshots.cs`): the footprint outline (dashed; solid when selected) and a
+  camera symbol at the pivot pointing along the yaw. **3D view** (`TerrainViewGpu.Snapshots.cs`): a camera
+  at the eye, the four edges of the view down to the ground outline and a ray to the pivot, as tool
+  shapes of fixed screen size; the eye and the pivot can be picked. While the 3D camera equals the
+  snapshot's (`MainViewModel.LookedSnapshot`, computed, not stored) the frame shows as dark bars
+  (`ToolInk.Letterbox`, token `MapSnapshotBarsBrush`).
+- **Inspector**: `SnapshotSelection` (name, pitch, distance, field of view, frame, portrait) and the
+  buttons Look through and Update from the 3D view.
+- **Automation**: `state.snapshots` (items with the pivot's and camera's pixels in both views, `shown`,
+  `drawnTop`, `drawn3d`, `bars`, `lastFrame`, `looking`). Tests: `SnapshotsTest`.
+
 ## Decals: placing, scaling, order and groups
 
 User stories D-1 and D-2, the Decals mode (F8); the edits are the library's `DecalEdits`.

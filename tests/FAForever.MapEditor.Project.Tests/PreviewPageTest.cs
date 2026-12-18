@@ -57,6 +57,35 @@ namespace FAForever.MapEditor.Project.Tests
         }
 
         [TestMethod]
+        [DataRow("1.0.0-beta", "eb63fd8", "releases/latest", "commit/eb63fd8")]
+        [DataRow("1.0.0-beta", null, "releases/latest", null)]
+        [DataRow("1.0.0", null, "releases/tag/1.0.0", null)]
+        [DataRow("1.0.0", "eb63fd8", "releases/tag/1.0.0", "commit/eb63fd8")]
+        public void LinksTheBadgeAndTheFooterToTheBuild(string version, string? commit, string release, string? commitPath)
+        {
+            MapDocument document = MapImporter.ImportFolder(ProjectFolders.ThetaPassage);
+            EditorStamp stamp = new EditorStamp(EditorStamp.EditorName, version, commit, 1, DateTimeOffset.UnixEpoch);
+
+            string page = PageOf(PreviewPageFiles.Render(document, null, null, stamp));
+
+            StringAssert.Contains(page, $"<a class=\"badge\" href=\"{EditorBuild.Repository}/{release}\">");
+            StringAssert.Contains(page, $"with <a href=\"{EditorBuild.Repository}/{release}\">");
+            Assert.AreEqual(commitPath is null ? 0 : 1, Regex.Matches(page, $"built from <a href=\"{EditorBuild.Repository}/commit/").Count);
+            if (commitPath is not null)
+            {
+                StringAssert.Contains(page, $"href=\"{EditorBuild.Repository}/{commitPath}\">{commit}</a>");
+            }
+            Assert.IsFalse(page.Contains("<script", StringComparison.OrdinalIgnoreCase));
+        }
+
+        [TestMethod]
+        public void EncodesTheAddressOfABuild()
+        {
+            Assert.AreEqual($"{EditorBuild.Repository}/commit/a%22%3Eb", EditorBuild.CommitUrl("a\">b"));
+            Assert.AreEqual($"{EditorBuild.Repository}/releases/tag/1.2.3", EditorBuild.ReleaseUrl("1.2.3"));
+        }
+
+        [TestMethod]
         public void EveryPictureThePageNamesIsWritten()
         {
             MapDocument document = MapImporter.ImportFolder(ProjectFolders.ThetaPassage);
