@@ -50,6 +50,7 @@ product in the solution folders `FileFormats`, `Vault` and `MapEditor`.
 | `src/FAForever.MapEditor.Project` | The map editor's model of a map, its project format (JSON + PNG) and the import and export of the game's files. References Map, Blueprints and Mesh; desktop only (Magick.NET). |
 | `src/FAForever.MapEditor.Cli` | `faf-map`: unpack a map folder into a project, pack a project into a map folder (`--watch` to repack on every change), send commands to a running editor (`editor`). |
 | `src/FAForever.MapEditor.App` | `faf-map-editor`: the map editor's window (Avalonia 12), with an automation server (`--automation <port>`). |
+| `src/FAForever.Inspect` | `faf-inspect show <file> [path]`: a file of any of the libraries' formats (`.scmap`, `.scm`, replays, `.lua`, `.bp`, a vault `.zip`) as its library reads it, whole or one part (`skybox`, `header.armies[0]`), as text or JSON. References Map, Mesh, Replay and Blueprints. |
 | `src/FAForever.Vault.Server` | Minimal ASP.NET Core host: serves the Viewer's static files, proxies the OAuth token exchange **and** fills in link previews for replay, unit and About pages. |
 | `tests/FAForever.FileFormats.*.Tests` | MSTest suites, one per library, with real assets under `assets/`. |
 | `benchmarks/FAForever.FileFormats.Replay.Benchmarks` | BenchmarkDotNet harness. |
@@ -69,6 +70,7 @@ dotnet build FAForever.sln                              # build everything
 dotnet test FAForever.sln                               # run every test project
 dotnet pack src/FAForever.FileFormats.Replay -c Release -o packages   # a library as a NuGet package (every library: see "Packages")
 dotnet watch --project src/FAForever.Vault.Server       # run the hosted app on http://127.0.0.1:5080
+dotnet run --project src/FAForever.Inspect -- show <file> [path] [--json]   # what a game file holds (see its README)
 dotnet run --project src/FAForever.MapEditor.App -- [folder] [--automation 5371]   # the map editor
 faf-map guide build --out docs/guide --port 5399 --settings <scratch settings>   # the editor's guide from its tours (check, render too)
 tools/tailwindcss.exe -i Styles/app.css -o wwwroot/css/app.css --watch   # from src/FAForever.Vault.Viewer/
@@ -223,6 +225,14 @@ warning (CS1591) and a package without them has no IntelliSense.
   (`lua/system/Blueprints.lua`), so it can be re-checked after a game update.
 - An overload or override that adds nothing to what it inherits says so with `<inheritdoc/>`.
 - A generated file (`*.g.cs`) gets its doc comments from its generator, so a regeneration keeps them.
+
+## Looking into a file
+
+To learn what a map, replay, mesh, blueprint or Lua file holds, ask `faf-inspect` before writing a
+script: `show theta.scmap skybox`, `show 23225104.fafreplay header` (the body is read only when the
+path goes into it), `show uel0101_unit.bp UnitBlueprint.Weapon[1] --json`. It reads with the
+libraries themselves, so what it shows is what the code sees. Paths, limits and the JSON shape are in
+[`src/FAForever.Inspect/README.md`](src/FAForever.Inspect/README.md).
 
 ## Gotchas
 
