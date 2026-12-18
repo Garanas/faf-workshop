@@ -4,11 +4,11 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Server -->
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.3" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
     <!-- Blazor WASM -->
-    <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.3" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.3" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.3" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" />
     <!-- Compression -->
     <PackageVersion Include="SharpZipLib" Version="1.4.2" />
     <PackageVersion Include="ZstdSharp.Port" Version="0.8.1" />
@@ -21,14 +21,14 @@
     <PackageVersion Include="Avalonia.Headless" Version="12.1.3" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="MediatR" Version="14.2.0" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.3" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
     <PackageVersion Include="Silk.NET.OpenGL" Version="2.22.0" />
     <!-- Lua plugins of the map editor: a Lua 5.2 interpreter in C# (MIT) -->
     <PackageVersion Include="LuaCSharp" Version="0.5.7" />
     <!-- Images -->
     <PackageVersion Include="Magick.NET-Q16-AnyCPU" Version="14.17.2" />
     <!-- Logging -->
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.3" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     <!-- CLI -->
     <PackageVersion Include="CommandLineParser" Version="2.9.1" />
     <!-- Testing -->
