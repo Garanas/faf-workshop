@@ -32,7 +32,8 @@
 body { margin: 0; background: var(--bg); color: var(--fg); font: 400 15px/1.55 var(--body); }
 img { max-width: 100%; }
 a { color: var(--accent); text-underline-offset: 2px; }
-.page { max-width: 1240px; margin: 0 auto; padding: 20px 20px 56px; display: grid; gap: 56px; }
+/* the map's labels may overhang the plate near an edge; they are cut at the page, which never scrolls sideways */
+.page { max-width: 1240px; margin: 0 auto; padding: 20px 20px 56px; display: grid; gap: 56px; overflow-x: clip; }
 .num, td, .fact dd { font-variant-numeric: tabular-nums; }
 h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: .01em; }
 h2 { font-size: 30px; font-weight: 600; line-height: 1.1; }

@@ -87,6 +87,20 @@ namespace FAForever.MapEditor.Project.Tests
         }
 
         [TestMethod]
+        public void AStandingFirstViewIsSizedByItsShapeAndThePageNeverScrollsSideways()
+        {
+            MapDocument document = MapImporter.ImportFolder(ProjectFolders.ThetaPassage);
+            PreviewView standing = new PreviewView("Tall", [new PreviewViewFile("assets/views/tall-4096.png", 3072, 4096, 9_000_000), new PreviewViewFile("assets/views/tall-1024.webp", 768, 1024, 50_000)]);
+
+            string page = PageOf(PreviewPageFiles.Render(document, null, views: [standing, FakeView("Wide", "wide")]));
+
+            StringAssert.Contains(page, "sizes=\"min(96vw, calc(90vh * 0.75))\"", "a standing picture is no wider than 90 % of the height allows");
+            StringAssert.Contains(page, "(min-width: 1240px) 590px", "the others keep their columns");
+            StringAssert.Contains(page, ".view-first img { width: auto; max-width: 100%; max-height: 90vh;");
+            StringAssert.Contains(page, "overflow-x: clip");
+        }
+
+        [TestMethod]
         public void WithoutViewsThePageHasNoViewsSection()
         {
             MapDocument document = MapImporter.ImportFolder(ProjectFolders.ThetaPassage);
