@@ -95,13 +95,12 @@ public sealed class SetSnapshotHandler(MainViewModel model) : IRequestHandler<Se
             Frame = frame ?? snapshot.Frame,
             Portrait = request.Portrait ?? snapshot.Portrait,
         }), $"snapshot.set:{request.Id}:{fields}");
-        if (frame is not null)
+        // a new snapshot takes the shape of the one whose shape was chosen last, as a whole: the frame typed
+        // for a snapshot that stands is its frame standing, not the last portrait flag chosen for another
+        if ((frame is not null || request.Portrait is not null) && model.ShownDocument?.FindSnapshot(request.Id) is Snapshot changed)
         {
-            model.LastSnapshotFrame = frame.Value;
-        }
-        if (request.Portrait is bool portrait)
-        {
-            model.LastSnapshotPortrait = portrait;
+            model.LastSnapshotFrame = changed.Frame;
+            model.LastSnapshotPortrait = changed.Portrait;
         }
         return Task.CompletedTask;
     }
