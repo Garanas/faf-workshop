@@ -13,7 +13,7 @@
     <PackageVersion Include="SharpZipLib" Version="1.4.2" />
     <PackageVersion Include="ZstdSharp.Port" Version="0.9.1" />
     <!-- Benchmarking -->
-    <PackageVersion Include="BenchmarkDotNet" Version="0.14.0" />
+    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <!-- Map editor -->
     <PackageVersion Include="Avalonia" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
