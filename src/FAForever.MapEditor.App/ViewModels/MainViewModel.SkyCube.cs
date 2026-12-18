@@ -5,6 +5,7 @@ using FAForever.MapEditor.Project;
 using FAForever.MapEditor.Project.Editing;
 using FAForever.MapEditor.Project.Files.InMemory;
 using FAForever.MapEditor.Project.Generation;
+using Microsoft.Extensions.Logging;
 
 namespace FAForever.MapEditor.App.ViewModels;
 
@@ -126,6 +127,50 @@ public sealed partial class MainViewModel
             };
         });
         return what;
+    }
+
+    /// <summary>
+    /// Whether the 3D view would show the game's sky cube map where the map's skybox has a look of its
+    /// own (<see cref="Skyboxes.HasOwnLook"/>): the sky names one of the game's cube maps, not one of
+    /// the map's files. Distortion (distortion.v0018) has planets and a warm dome over
+    /// <c>skycube_evergreen01a</c>.
+    /// </summary>
+    public static bool HidesOwnSky(MapDocument document) =>
+        Skyboxes.HasOwnLook(document) && Project.Workspaces.MapOwnAssets.InFolder(document.Sky.Cubemap) is null;
+
+    /// <summary>
+    /// Generates the sky cube map from a map just imported whose own sky the 3D view would hide
+    /// (<see cref="HidesOwnSky"/>) and makes it the sky's, one step of undo that puts the game's cube
+    /// map back; the units' and the water's cube maps stay. The status line says so after the
+    /// import's own text. A failure leaves the map as imported and says how to do it by hand.
+    /// </summary>
+    internal async Task ShowOwnSkyAsync(EditedMap map, string imported)
+    {
+        if (!HidesOwnSky(map.Document))
+        {
+            return;
+        }
+        ILogger log = Logger("Editor");
+        Status = $"{imported}; making the sky cube map from the map's own skybox...";
+        try
+        {
+            await GenerateAsync(SkyCubeGenerator.GeneratorId);
+            if (Map != map)
+            {
+                return;
+            }
+            UseSkyCube(sky: true, environment: false, water: false);
+            Status = $"{imported}. Its skybox has a look of its own, so the sky cube map was made from it and is now the sky's (undo puts the game's cube map back)";
+            log.LogInformation("Made the sky cube map of the imported map from its skybox and chose it for the sky");
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            if (Map == map)
+            {
+                Status = $"{imported}. Its skybox has a look of its own, but making the sky cube map from it failed ({exception.Message}): use Generate, Sky cube map";
+            }
+            log.LogWarning(exception, "Making the sky cube map of the imported map failed: {Reason}", exception.Message);
+        }
     }
 
     /// <summary>
