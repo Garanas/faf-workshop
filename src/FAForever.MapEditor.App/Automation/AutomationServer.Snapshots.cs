@@ -55,6 +55,7 @@ public sealed partial class AutomationServer
             ["bars"] = window.View3D.SnapshotsDrawn.Bars,
             ["lastFrame"] = SnapshotFrames.Text(model.LastSnapshotFrame) + (model.LastSnapshotPortrait ? " portrait" : ""),
             ["looking"] = model.LookedSnapshot?.Id,
+            ["viewFieldOfView"] = Math.Round(model.Camera.ViewFieldOfView, 2),
             ["items"] = list,
         };
     }

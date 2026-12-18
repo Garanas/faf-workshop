@@ -378,6 +378,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
         {
             EditorCamera camera = _model!.Camera;
             camera.Aspect = (float)width / height;
+            _model.SyncLookFieldOfView();
             TimeSpan now = _clock.Elapsed;
             float seconds = (float)Math.Min(0.1, (now - _lastFrame).TotalSeconds);
             _lastFrame = now;
@@ -862,7 +863,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
     private ToolInput InputAt(Vector3 place, KeyModifiers modifiers)
     {
         float distance = _model is null ? 1 : Vector3.Distance(_model.Camera.Eye, place);
-        float ogridsPerPixel = 2 * distance * MathF.Tan(EditorCamera.FieldOfView / 2) / (float)Math.Max(1, Bounds.Height);
+        float ogridsPerPixel = 2 * distance * MathF.Tan((_model?.Camera.FieldOfViewNow ?? EditorCamera.FieldOfView) / 2) / (float)Math.Max(1, Bounds.Height);
         return new ToolInput(HeightmapView.ModifiersOf(modifiers) | _axes, ogridsPerPixel, View: ToolViewOf());
     }
 
@@ -907,7 +908,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
                 : new Vector2((clip.X / clip.W + 1) / 2 * width, (1 - clip.Y / clip.W) / 2 * (float)size.Height);
         }
         return new ToolView(false, mouse, ToScreen,
-            place => 2 * Vector3.Distance(camera.Eye, place) * MathF.Tan(EditorCamera.FieldOfView / 2) / height,
+            place => 2 * Vector3.Distance(camera.Eye, place) * MathF.Tan(camera.FieldOfViewNow / 2) / height,
             camera.RayAt(InView(_mouse)), camera.Eye);
     }
 
@@ -1211,7 +1212,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
         TerrainOverlays overlays = new TerrainOverlays(walkOf, walk, walkWidth, walkHeight, painted, shownGrid?.Palette, ThemeColorWithAlpha("MapMaskBrush"),
             areas, states, guides, ThemeColorWithAlpha("MapAreaBrush"), ThemeColorWithAlpha("MapSelectionBrush"), hover,
             ThemeColorWithAlpha("MapOutsidePlayableBrush"), ThemeColorWithAlpha("OverlayStrokeBrush"), ThemeColorWithAlpha("OverlayShadowBrush"),
-            model.Camera.Eye, 2 * MathF.Tan(EditorCamera.FieldOfView / 2) / (float)Math.Max(1, Bounds.Height),
+            model.Camera.Eye, 2 * MathF.Tan(model.Camera.FieldOfViewNow / 2) / (float)Math.Max(1, Bounds.Height),
             model.ShowGrid ? model.GridSpacing : 0, ThemeColorWithAlpha("MapGridLineBrush"), symmetry ? model.Symmetry.GuidePoint(document) : null);
         return overlays.IsEmpty ? null : overlays;
     }

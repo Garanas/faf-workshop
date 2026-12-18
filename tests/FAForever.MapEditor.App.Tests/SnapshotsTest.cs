@@ -112,6 +112,27 @@ namespace FAForever.MapEditor.App.Tests
         }
 
         [TestMethod]
+        public async Task LookingThroughUsesTheSnapshotsFieldOfViewUntilTheCameraMoves()
+        {
+            MainViewModel model = await Open();
+            await Run(model, "snapshot.add", new JsonObject { ["frame"] = "2:1" });
+            await Run(model, "snapshot.set", new JsonObject { ["id"] = 1, ["fieldOfView"] = 30 });
+            model.Camera.Aspect = 2;
+
+            await Run(model, "snapshot.look");
+            model.SyncLookFieldOfView();
+
+            Assert.AreEqual(30, model.Camera.ViewFieldOfView, 1e-3, "a view as wide as the frame has the snapshot's field of view");
+            model.Camera.Aspect = 1;
+            model.SyncLookFieldOfView();
+            Assert.AreEqual(2 * Math.Atan(Math.Tan(Math.PI * 30 / 360) * 2) * 180 / Math.PI, model.Camera.ViewFieldOfView, 1e-3,
+                "a narrower view shows the frame's whole width");
+            model.Camera.Look(x: 5);
+            model.SyncLookFieldOfView();
+            Assert.AreEqual(60, model.Camera.ViewFieldOfView, "back to 60 once the camera moved away");
+        }
+
+        [TestMethod]
         public async Task UpdatingFromTheViewWritesTheCameraIntoTheSnapshotAndKeepsItsFrame()
         {
             MainViewModel model = await Open();
