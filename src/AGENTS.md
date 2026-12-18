@@ -15,7 +15,7 @@ the table names each project's guide, read it before working in that project:
 | `FAForever.Vault.Server` | the root guide | Static host, OAuth token proxy, link previews |
 | `FAForever.MapEditor.Project` | [its guide](FAForever.MapEditor.Project/AGENTS.md) | The map editor's model, its project format (JSON + PNG) and the export to the game's files |
 | `FAForever.MapEditor.Cli` | the editor's guide | `faf-map unpack` / `pack [--version N] [--watch]` / `preview` / `workspace init\|convert\|status` / `editor <command>` |
-| `FAForever.Inspect` | [its README](FAForever.Inspect/README.md) | `faf-inspect show <file> [path]`: any format of the libraries, whole or one part, as text or JSON; `layout`, `hex`, `find`, `extract`: its bytes, by part and field |
+| `FAForever.Inspect` | [its README](FAForever.Inspect/README.md) | `faf-inspect show <file> [path]`: any format of the libraries, whole or one part, as text or JSON; `layout`, `hex`, `find`, `extract`: its bytes, by part and field; `diff`: two files compared |
 | `FAForever.MapEditor.App` | [its guide](FAForever.MapEditor.App/AGENTS.md) | The map editor's window (Avalonia), its automation server |
 
 ## Dependencies point one way

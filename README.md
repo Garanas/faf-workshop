@@ -108,6 +108,7 @@ faf-inspect layout theta_passage.scmap                      # the offset and len
 faf-inspect hex theta_passage.scmap lighting                # its bytes, each field named
 faf-inspect find theta_passage.scmap --float 17.5           # where a value occurs, and in which field
 faf-inspect extract theta_passage.scmap preview -o p.dds    # one part as a file of its own
+faf-inspect diff theta_passage.scmap exported.scmap         # what differs, field by field
 ```
 
 [AGENTS.md](AGENTS.md) and the guides in each project hold the architecture, conventions and the

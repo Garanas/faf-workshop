@@ -11,6 +11,12 @@ workspace and the game's assets") and draws them in its 3D view
 ([`../FAForever.MapEditor.App/AGENTS.md`](../FAForever.MapEditor.App/AGENTS.md), "Props, units and
 markers").
 
+**Look first with `faf-inspect`** ([its README](../FAForever.Inspect/README.md)) before writing a
+script to read a mesh: `show uel0001_lod0.scm bones[0]`, `layout uel0001_lod0.scm` (the header's
+twelve numbers, each bone and vertex by field, the padding), `hex uel0001_lod0.scm vertices[0]`. To
+check the writer or a glTF round trip, `diff original.scm written.scm` (by field, `--tolerance` for
+floats) and `--layout` (by bytes).
+
 ## Where the knowledge comes from
 
 - **The engine**: [Draiget/faf-re](https://github.com/Draiget/faf-re), a C++20 reconstruction of the

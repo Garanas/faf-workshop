@@ -10,6 +10,7 @@
     <None Include="..\FAForever.FileFormats.Map.Tests\assets\maps\theta_passage_-_faf_version.v0001\*" LinkBase="assets\maps\theta_passage_-_faf_version.v0001" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\FAForever.FileFormats.Replay.Tests\assets\faforever\23225104.fafreplay" LinkBase="assets\replays" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\FAForever.FileFormats.Replay.Tests\assets\scfa\22338092.scfareplay" LinkBase="assets\replays" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\FAForever.FileFormats.Replay.Tests\assets\faforever\zstd\22338092.fafreplay" LinkBase="assets\replays" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\FAForever.FileFormats.Mesh.Tests\assets\meshes\faf\xsa0402_lod1.scm" LinkBase="assets\meshes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\FAForever.FileFormats.Blueprints.Tests\assets\blueprints\units\DAA0206\DAA0206_unit.bp" LinkBase="assets\blueprints" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

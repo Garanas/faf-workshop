@@ -11,6 +11,13 @@ The files of a map folder in the vault (`/maps/<name>.v<version>/`). The reposit
 | `<name>_save.lua` | `MapSaveParser.Parse(text)`, written by `MapSaveWriter.Write` | `MapSave`: markers, areas, chains, armies with their unit groups |
 | `<name>_scenario.lua` | `MapScenarioParser.Parse(text)`, written by `MapScenarioWriter.Write` | `MapScenario`: name, size, file paths, configurations with teams and armies |
 
+**Look first with `faf-inspect`** ([its README](../FAForever.Inspect/README.md)) before writing a
+script to read a map: `show theta.scmap water`, `layout theta.scmap` (where each block lies, by
+field), `hex theta.scmap skybox`, `find theta.scmap --float 17.5`, `extract theta.scmap heightmap -o
+h.png`. To check a change to the writer or the editor's export, compare a map before and after:
+`diff original.scmap exported.scmap` (by field; `--tolerance 1e-6` for floats that went through a
+conversion) and `--layout` (by bytes, for the same values written differently).
+
 ## The binary format
 
 The source is the engine's reader as reconstructed in [Draiget/faf-re](https://github.com/Draiget/faf-re)

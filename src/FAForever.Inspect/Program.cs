@@ -156,6 +156,41 @@ namespace FAForever.Inspect
         public FileFormat? Format { get; set; }
     }
 
+    [Verb("diff", HelpText = "Show what differs between two files of one format, field by field as the library "
+        + "reads them: 'diff a.scmap b.scmap', 'diff a.scmap b.scmap lighting', 'diff a.scmap b.scmap --layout' (by bytes).")]
+    internal sealed class DiffOptions
+    {
+        [Value(0, MetaName = "a", Required = true, HelpText = "The first file; a file in an archive as archive.zip!/folder/file.scmap.")]
+        public string A { get; set; } = "";
+
+        [Value(1, MetaName = "b", Required = true, HelpText = "The second file, of the same format.")]
+        public string B { get; set; } = "";
+
+        [Value(2, MetaName = "path", HelpText = "Compare only this part: a path as show takes it ('lighting', "
+            + "'props[0..9]', 'header.armies'), or with --layout as layout names it.")]
+        public string? Path { get; set; }
+
+        [Option("layout", HelpText = "Compare the bytes of each part as layout names them, not the values read: "
+            + "for a writer that writes the same values in other bytes.")]
+        public bool Layout { get; set; }
+
+        [Option('t', "tolerance", Default = 0.0, HelpText = "Numbers that differ by at most this much count as equal: "
+            + "'1e-6' for floats that went through a conversion.")]
+        public double Tolerance { get; set; }
+
+        [Option('n', "items", Default = 30, HelpText = "How many differences to write.")]
+        public int Items { get; set; }
+
+        [Option("all", HelpText = "Write every difference.")]
+        public bool All { get; set; }
+
+        [Option("json", HelpText = "Write JSON: the count, and per difference its path, change and both sides.")]
+        public bool Json { get; set; }
+
+        [Option("format", HelpText = "Read both files as scmap, scm, replay, lua or zip, whatever their names.")]
+        public FileFormat? Format { get; set; }
+    }
+
     internal static class Program
     {
         public static int Main(string[] args)
@@ -167,13 +202,15 @@ namespace FAForever.Inspect
                 settings.HelpWriter = Console.Error;
             });
             return parser.ParseArguments(
-                    args, typeof(ShowOptions), typeof(LayoutOptions), typeof(HexOptions), typeof(FindOptions), typeof(ExtractOptions))
+                    args, typeof(ShowOptions), typeof(LayoutOptions), typeof(HexOptions), typeof(FindOptions), typeof(ExtractOptions),
+                    typeof(DiffOptions))
                 .MapResult(
                     (ShowOptions options) => Show(options, Console.Out, Console.Error),
                     (LayoutOptions options) => LayoutCommand.Run(options, Console.Out, Console.Error),
                     (HexOptions options) => HexCommand.Run(options, Console.Out, Console.Error),
                     (FindOptions options) => FindCommand.Run(options, Console.Out, Console.Error),
                     (ExtractOptions options) => ExtractCommand.Run(options, Console.Out, Console.Error),
+                    (DiffOptions options) => DiffCommand.Run(options, Console.Out, Console.Error),
                     _ => 2);
         }
 
