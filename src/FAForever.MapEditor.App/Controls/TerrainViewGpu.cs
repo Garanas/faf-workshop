@@ -166,6 +166,12 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
     public (int Textures, bool MapEnvironment, long VertexBytes) ShadingState => _objects?.Shading ?? default;
 
     /// <summary>
+    /// Which shading program the models use (<c>game</c> or <c>fallback</c>, empty before the view has a card)
+    /// and the card's log when the game's did not build.
+    /// </summary>
+    public (string Program, string Log) ShadingProgramState => (_objects?.ShadingProgram ?? "", _objects?.ShadingLog ?? "");
+
+    /// <summary>
     /// The object under a point of the view (in its own coordinates, as the mouse's), among the
     /// kinds it shows, or null: the nearest prop, unit or marker the ray from the camera meets in
     /// front of the terrain, else the decal on top there (<see cref="ObjectPicking"/>).
@@ -309,6 +315,10 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
             }
             _renderer = new TerrainRenderer(_gl, es, () => Dispatcher.UIThread.Post(RequestNextFrameRendering));
             _objects = new ObjectRenderer(_gl, es, _models, () => Dispatcher.UIThread.Post(RequestNextFrameRendering));
+            if (_objects.ShadingProgram == "fallback")
+            {
+                Log.LogWarning("The models' shading did not build on this card, they are drawn in the simple look: {Log}", _objects.ShadingLog);
+            }
             _shapes = new ShapeRenderer(_gl, es);
             _timer = new GpuTimer(_gl, GpuTimer.Offered(_gl, es, GlVersion.Major, GlVersion.Minor), es);
             Log.LogInformation("The 3D view times frames on the card with {Method}", _timer.HasQueries ? "timer queries" : "glFinish (no timer queries)");

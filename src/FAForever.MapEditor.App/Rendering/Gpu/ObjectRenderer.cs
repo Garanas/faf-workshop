@@ -86,6 +86,17 @@ internal sealed unsafe class ObjectRenderer : IDisposable
     private readonly ObjectModels _models;
     private readonly GpuTextureCache _textures;
     private readonly TerrainRenderer.Program _model;
+
+    /// <summary>
+    /// Whether the models are shaded as the game shades them (<c>game</c>) or, because that program did not compile
+    /// or link on this card, in the simpler look of <see cref="ObjectShaders.ModelFragmentFallback"/> (<c>fallback</c>).
+    /// </summary>
+    public string ShadingProgram { get; }
+
+    /// <summary>
+    /// What the card said when the game's shading did not compile or link; empty when it did.
+    /// </summary>
+    public string ShadingLog { get; } = "";
     private readonly TerrainRenderer.Program _marker;
     private readonly uint _sampler;
     private readonly uint _white;
@@ -114,7 +125,18 @@ internal sealed unsafe class ObjectRenderer : IDisposable
         _gl = gl;
         _models = models;
         _textures = new GpuTextureCache(gl, textureLoaded);
-        _model = new TerrainRenderer.Program(gl, ObjectShaders.ModelVertex(es), ObjectShaders.ModelFragment(es));
+        try
+        {
+            _model = new TerrainRenderer.Program(gl, ObjectShaders.ModelVertex(es), ObjectShaders.ModelFragment(es));
+            ShadingProgram = "game";
+        }
+        catch (InvalidOperationException failure)
+        {
+            // a card that cannot build the game's shading still shows the models, lit by the sun alone
+            ShadingLog = failure.Message;
+            _model = new TerrainRenderer.Program(gl, ObjectShaders.ModelVertex(es), ObjectShaders.ModelFragmentFallback(es));
+            ShadingProgram = "fallback";
+        }
         _marker = new TerrainRenderer.Program(gl, ObjectShaders.MarkerVertex(es), ObjectShaders.MarkerFragment(es));
 
         _sampler = gl.GenSampler();
