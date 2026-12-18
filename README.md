@@ -35,7 +35,7 @@ Replay, map and unit pages work signed out; searching the vault and the Players 
 
 ![The map editor with Project Tabula: the terrain from above and in 3D, side by side](docs/images/map-editor.webp)
 
-The map editor (beta) keeps a map as a project of JSON and PNG files, so terrain tools, image editors
+The map editor keeps a map as a project of JSON and PNG files, so terrain tools, image editors
 and git can work on it too, and writes the game's files when you export or upload it.
 
 - **Sketch** a layout first: pencil strokes, symbols, labels and a picture to trace, on sheets.
