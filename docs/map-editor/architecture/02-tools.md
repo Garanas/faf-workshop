@@ -97,7 +97,7 @@ tool that held it.
 
 - A tool registry, factory or descriptor system: `EditorModes` already lists the tools.
 - A generic options editor built from descriptions of the settings. A `DataTemplate` per tool is
-  plainer. Lua needs the generic one (file 06); build it then, and move built-in tools to it only
+  plainer. Build a generic one when something needs it, and move built-in tools to it only
   if it turns out simpler.
 - A base class `BrushTool` that later tools have to fit into.
 

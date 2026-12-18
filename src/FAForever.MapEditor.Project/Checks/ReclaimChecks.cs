@@ -24,6 +24,7 @@ namespace FAForever.MapEditor.Project.Checks
     /// </summary>
     public static class ReclaimChecks
     {
+        /// <summary>The id of the check, as the Problems tab and automation name it.</summary>
         public const string Id = "uneven-reclaim";
 
         /// <summary>
@@ -38,6 +39,10 @@ namespace FAForever.MapEditor.Project.Checks
         /// </summary>
         public const double LeastDifference = 50;
 
+        /// <summary>
+        /// The check for the Problems tab: warns for an army whose mass is too far from the average
+        /// (<see cref="Uneven"/>); nothing without an asset catalogue.
+        /// </summary>
         public static readonly IProblemCheck Check = new ProblemCheck(Id, "Uneven reclaim between armies", context =>
             context.Catalog is AssetCatalog catalog ? Uneven(PerArmy(context.Document, catalog)) : []);
 

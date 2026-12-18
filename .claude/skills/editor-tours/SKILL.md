@@ -14,8 +14,7 @@ example: it has every kind of step.
 ## Where a tour lives
 
 - **The editor's own tours**: `src/FAForever.MapEditor.App/Tours/<id>.tour.json`, embedded by a
-  wildcard (nothing to register). When a workspace opens they are written into its `tours/` folder,
-  as the example plugins are into `plugins/`.
+  wildcard (nothing to register). When a workspace opens they are written into its `tours/` folder.
 - **A map maker's tour**: any `*.tour.json` in the workspace's `tours/`. The editor reads the folder
   again when a file changes; a file it cannot use shows with its error on Help, Tours and in
   `state.tour.errors`.
@@ -108,7 +107,7 @@ takes its arguments in `"args": { ... }`. They run without a person, so they ask
 arguments a picker would ask for). Never allowed (`Tours/TourRefusals.cs`; the file is refused when
 read): `file.*` (open, import, new, save, export, upload, push, commit), `workspace.*`,
 `diagnostics.*`, `help.reportProblem`, `help.tour*`, the Help folders, `assets.brushesFolder`,
-`plugin.*` and the plugins' reload, enable, fields, checks and folder. A tour about export or upload
+`problems.check`. A tour about export or upload
 rings the control and explains it; the person presses it. `faf-map editor commands` lists the ids and
 arguments.
 

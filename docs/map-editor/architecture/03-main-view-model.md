@@ -78,7 +78,7 @@ used by both.
 - An interface per view model; they have one implementation.
 - CommunityToolkit's `WeakReferenceMessenger` or another message bus: it hides who listens.
 - Splitting the core into "services" before a second user needs them. A separate class for the
-  open map and its operations is worth it when plugins need it without the window (file 06), not
+  open map and its operations is worth it when something other than the window needs it, not
   before.
 
 ## Done when

@@ -14,7 +14,7 @@ redo, and never while a slider moves (`MainWindowTest`, `MainViewModelTest` coun
 *As built*, beyond the plan: starting and ending a stroke change what the commands need
 (`Needs.NoStroke`), so `StartStroke` and `EndStroke` raise `CanRunChanged` too. (A closed menu
 reads `CanExecute` again when it opens, so the menus would show it right without; a shortcut's
-or a plugin's button would not.) Switching tools raises `CursorChanged` (the brush around the
+or a button would not.) Switching tools raises `CursorChanged` (the brush around the
 mouse); the top view's picture is drawn again only when the shown mask changes with it.
 
 ## Today

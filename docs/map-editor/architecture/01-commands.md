@@ -80,9 +80,9 @@ public sealed class OpenProjectHandler(MainViewModel model, IEditorDialogs dialo
 ```
 
 - **The arguments are the record.** Automation's JSON deserializes into it with
-  `System.Text.Json`, and later a Lua table the same way. No conversion per argument type.
+  `System.Text.Json`. No conversion per argument type.
 - **A missing argument is asked for.** The menu sends `new OpenProject()` and gets the dialog;
-  automation, the CLI and Lua give the folder. The seven `RelayCommand`s and their
+  automation and the CLI give the folder. The seven `RelayCommand`s and their
   `NotifyCanExecuteChanged` calls go. Where the menu and automation should differ (automation's
   `close` does not ask about unsaved changes), that is an argument too (`Force`).
 - **Handlers call the view model, never the mediator.** An operation that needs another one calls
@@ -111,11 +111,10 @@ the arguments, checks `Needs`, and sends it.
 
 Commands made while the editor runs are entries whose request has a parameter: `tool.terrain.sculpt`
 sends `new ChooseTool("terrain.sculpt")`, `terrain.mode` sends `new ChooseMode("terrain")`, an
-overlay's command `new ToggleOverlay("markers")` (file 04), a plugin's command
-`new RunPluginCommand(...)` (file 06). The container is built once at start; these need no
+overlay's command `new ToggleOverlay("markers")` (file 04). The container is built once at start; these need no
 handler of their own.
 
-**Everything sends through the registry**: menus, shortcuts, palette, automation, Lua. No view or
+**Everything sends through the registry**: menus, shortcuts, palette, automation. No view or
 handler calls the mediator itself, so every route gets the same checks.
 
 ### Where a command shows: the menu layout in one file
@@ -127,7 +126,7 @@ every id in the layout exists; a command in no menu is still in the palette and 
 
 ### Run without a person
 
-**As built**: `RunAsync(id, arguments, interactive)`. Automation (and later Lua) runs with
+**As built**: `RunAsync(id, arguments, interactive)`. Automation runs with
 `interactive: false`, and the dialogs the handlers and the view model ask through (`DialogGuard`)
 refuse a question while it does, saying which argument to give. So "a request with its arguments
 asks nothing" holds for every command without each handler checking it.
@@ -155,7 +154,7 @@ Three behaviours were planned: measuring, busy, and one undo step.
   command, and must still mark the editor busy and reload what changed meanwhile.
 
 A behaviour is worth adding for what belongs to the request's type and holds for every route to
-it; the next is likely the plugins' (file 06).
+it.
 
 ### One undo step, with the attribute
 
@@ -238,8 +237,8 @@ else asks the container for anything; the view models stay made by hand.
 - Sending requests from anywhere but the registry.
 - The mediator's notifications for the model's events (`DocumentChanged`, `CameraMoved`): C#
   events say who listens.
-- A query for every read. Automation's reads stay in automation; a query is worth adding when Lua
-  needs the same read (file 06).
+- A query for every read. Automation's reads stay in automation; a query is worth adding when a second route
+  needs the same read.
 - Arrays and objects as arguments, until a command needs one. `stroke` stays in automation.
 
 ## Done when
