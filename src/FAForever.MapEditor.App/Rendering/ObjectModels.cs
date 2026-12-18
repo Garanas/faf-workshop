@@ -63,7 +63,19 @@ internal sealed class ObjectModels(Action loaded)
         TextureSource? Normals,
         TextureSource? Specular,
         float? AlphaTest,
-        PreviewShader Shader);
+        PreviewShader Shader)
+    {
+        /// <summary>
+        /// The files the level was read from, for checks that draw it another way (<see cref="ModelProbeRequest"/>).
+        /// </summary>
+        public LodFiles? Files { get; init; }
+    }
+
+    /// <summary>
+    /// The files of a level of detail, as on disk (their case kept; a texture the workspace lacks is null).
+    /// </summary>
+    /// <param name="ShaderName">The blueprint's shader name for the level, as the converted blueprint holds it.</param>
+    public sealed record LodFiles(string Mesh, string? Albedo, string? Normals, string? Specular, string? ShaderName);
 
     /// <summary>
     /// The floats of a vertex of <see cref="Lod.Vertices"/>: position (3), normal (3), tangent (3),
@@ -225,7 +237,11 @@ internal sealed class ObjectModels(Action loaded)
             TextureSource? normals = TextureOf(normalsFile);
             TextureSource? specular = TextureOf(specularFile);
             (PreviewShader shader, float? alphaTest) = MeshPreview.ShaderOf(shaderName);
-            read.Add(new Lod(cutoff, vertices, mesh.Indices, albedo, normals, specular, alphaTest, shader));
+            read.Add(new Lod(cutoff, vertices, mesh.Indices, albedo, normals, specular, alphaTest, shader)
+            {
+                Files = new LodFiles(meshFile, albedo is null ? null : albedoFile, normals is null ? null : normalsFile,
+                    specular is null ? null : specularFile, shaderName),
+            });
         }
         if (read.Count == 0)
         {

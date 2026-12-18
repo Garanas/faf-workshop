@@ -566,6 +566,28 @@ workspace, point `FAF_MAP_EDITOR_SETTINGS` at another settings file.
     order, 17 the civilians) into `uArmyColours` (`ArmyColours`, as the 2D views; a ghost takes its
     tool's army), plus `uSpecularColor`, `uEye` and `uShader` (the level's `PreviewShader`).
     `state` has `gpu.objects.modelTextures`, `environment` (`map` or `gradient`) and `vertexBytes`.
+    **The model probe** (`3d.probe {blueprint, army?, yaw?, pitch?, size?, lod?, path}`, 3D tab showing;
+    `ObjectRenderer.Probe.cs`, `TerrainViewGpu.Probe.cs`, `AutomationServer.Probe.cs`, span `3d.probe`): draws one
+    level of one model alone with the model program into a framebuffer of its own, in `MeshPreview`'s camera
+    (`MeshPreview.ViewOf`: its framing, yaw -35 and pitch 30 by default, orthographic; `ModelProbeCamera`), its
+    light (`MeshPreview.DefaultLight`), the gradient environment cube and `MeshPreview`'s team colour (the army's
+    colour with `army`), on a transparent background with no overlay, twice the size averaged down, and writes the
+    PNG. It waits (at most 60 s) until the model and the textures of the level are on the card, one frame at a
+    time, so it answers after a cold start too. The answer names what was drawn (`lod`, `lods`, `shader`,
+    `alphaTest`, the level's `mesh`, `albedo`, `normals`, `specular` files and `shaderName`, `vertices`,
+    `triangles`), so another renderer can draw the same level. The `uSpecularColor` it sets is `MeshPreview`'s
+    Phong coefficient, which a prop's real shading takes from the map's lighting. `faf-map dev compare-probe
+    <blueprints...> --port N --out <folder> [--threshold 6 --size 256]` (a blueprint is a unit id or a prop's
+    blueprint path, `:1` for the level) asks the editor for the probe and draws `MeshPreview.Render` from the same
+    files (`AssetPreview.Render(meshFile, ...)`), writes `<name>-probe.png`, `-preview.png` and `-diff.png` (the
+    difference times four), and prints the mean absolute difference per colour channel, 0 to 255, over the pixels
+    both pictures cover and that lie 2 pixels or more from an edge; it exits 1 when a blueprint's worst channel is
+    above the threshold or one cannot be drawn. `faf-map dev probe-fixture <assets> --out <Mesh tests' meshes>`
+    writes seven models of the Mesh tests' meshes with synthetic textures (one per shader family: the four
+    factions' units, a normal-mapped rock, an alpha-tested tree, a vertex-normal rock) into a workspace's assets,
+    since CI has no game files: `tools/editor-smoke-3d.sh` runs both when `FAF_MAP_CLI` names a `faf-map`
+    (the map-editor workflow builds it), and a difference above `FAF_PROBE_THRESHOLD` fails the step only with
+    `FAF_PROBE_BLOCKING=1`. Tests: `ModelProbeTest` (the camera), `ProbeCompareTest` (the measure, the fixture).
     A blueprint the workspace has no model
     of (or whose model cannot be read, logged once) is a box of one ogrid in the theme's
     `WarningBrush`. A prop the game shows as an effect (its blueprint names the marker mesh

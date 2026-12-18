@@ -37,6 +37,21 @@ namespace FAForever.FileFormats.Mesh.Tests
         private static MeshPreviewOptions Front => new MeshPreviewOptions { Size = 32, Yaw = 0, Pitch = 0 };
 
         [TestMethod]
+        public void TheViewFramesTheBoxAndPutsTheSunAboveTheLeftShoulder()
+        {
+            PreviewView? view = MeshPreview.ViewOf([new System.Numerics.Vector3(-1, 0, 0), new System.Numerics.Vector3(3, 2, 0)], 0, 0);
+
+            Assert.IsNotNull(view);
+            Assert.AreEqual(System.Numerics.Vector3.UnitZ, view.ToCamera);
+            Assert.AreEqual(4, view.Extent, 1e-5);
+            Assert.AreEqual(1, view.MiddleX, 1e-5);
+            Assert.AreEqual(1, view.MiddleY, 1e-5);
+            Assert.IsTrue(System.Numerics.Vector3.Dot(view.Sun, view.Up) > 0 && System.Numerics.Vector3.Dot(view.Sun, view.Right) < 0);
+            Assert.IsNull(MeshPreview.ViewOf([], 0, 0));
+            Assert.AreEqual(1.5f, MeshPreview.DefaultLight.Multiplier);
+        }
+
+        [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
         public void FillsThePictureWithTheMeshFromEitherSide(bool clockwise)

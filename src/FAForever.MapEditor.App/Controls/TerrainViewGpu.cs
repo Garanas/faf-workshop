@@ -372,6 +372,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
         {
             return;
         }
+        StepProbe();
         _gl.BindFramebuffer(FramebufferTarget.Framebuffer, (uint)fb);
         _gl.Viewport(0, 0, (uint)width, (uint)height);
         if (GlVersion.Type != GlProfileType.OpenGLES)

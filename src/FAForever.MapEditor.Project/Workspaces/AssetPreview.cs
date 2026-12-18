@@ -18,13 +18,25 @@ namespace FAForever.MapEditor.Project.Workspaces
         /// <exception cref="IOException">The mesh cannot be read from disk.</exception>
         /// <exception cref="GlbFormatException">The mesh is no glTF file.</exception>
         /// <exception cref="MagickException">A texture is no picture.</exception>
-        public static RgbaImage Render(AssetModel model, int size)
+        public static RgbaImage Render(AssetModel model, int size) =>
+            Render(model.Mesh, model.Albedo, model.Normals, model.Specular, model.Shader, new MeshPreviewOptions { Size = size });
+
+        /// <summary>
+        /// Draws a mesh file with the textures of one level of detail as <see cref="Render(AssetModel, int)"/>
+        /// does, from <paramref name="options"/>'s camera (its shader and alpha test come from
+        /// <paramref name="shaderName"/>, the blueprint's <c>ShaderName</c>; null is the game's <c>Unit</c>).
+        /// </summary>
+        /// <exception cref="IOException">The mesh cannot be read from disk.</exception>
+        /// <exception cref="GlbFormatException">The mesh is no glTF file.</exception>
+        /// <exception cref="MagickException">A texture is no picture.</exception>
+        public static RgbaImage Render(string meshFile, string? albedoFile, string? normalsFile, string? specularFile,
+            string? shaderName, MeshPreviewOptions options)
         {
-            Scm mesh = GlbReader.Read(File.ReadAllBytes(model.Mesh));
-            int width = Math.Max(64, 2 * size);
-            PreviewTextures textures = new PreviewTextures(Read(model.Albedo, width), Read(model.Normals, width), Read(model.Specular, width));
-            (PreviewShader shader, float? alphaTest) = MeshPreview.ShaderOf(model.Shader);
-            return MeshPreview.Render(mesh, textures, new MeshPreviewOptions { Size = size, Shader = shader, AlphaTest = alphaTest });
+            Scm mesh = GlbReader.Read(File.ReadAllBytes(meshFile));
+            int width = Math.Max(64, 2 * options.Size);
+            PreviewTextures textures = new PreviewTextures(Read(albedoFile, width), Read(normalsFile, width), Read(specularFile, width));
+            (PreviewShader shader, float? alphaTest) = MeshPreview.ShaderOf(shaderName);
+            return MeshPreview.Render(mesh, textures, options with { Shader = shader, AlphaTest = alphaTest });
         }
 
         private static RgbaImage? Read(string? file, int maxWidth)

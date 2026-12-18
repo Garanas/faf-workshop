@@ -74,7 +74,7 @@ internal sealed record ObjectFrame(
 /// only when the objects (or what is highlighted) change; the models and their albedo textures are
 /// read on threads of the pool and go on the card with the next frame.
 /// </summary>
-internal sealed unsafe class ObjectRenderer : IDisposable
+internal sealed unsafe partial class ObjectRenderer : IDisposable
 {
     // four rows of a placement: sixteen floats an instance
     private const int ModelStride = 16 * sizeof(float);
