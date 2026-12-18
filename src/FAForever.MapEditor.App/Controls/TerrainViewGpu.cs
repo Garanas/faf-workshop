@@ -160,6 +160,12 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
     }
 
     /// <summary>
+    /// The textures of the models on the card (their maps and the environment cube), whether the cube they reflect
+    /// is the map's own (else the gradient that stands in for it), and the bytes of the models' vertex buffers.
+    /// </summary>
+    public (int Textures, bool MapEnvironment, long VertexBytes) ShadingState => _objects?.Shading ?? default;
+
+    /// <summary>
     /// The object under a point of the view (in its own coordinates, as the mouse's), among the
     /// kinds it shows, or null: the nearest prop, unit or marker the ray from the camera meets in
     /// front of the terrain, else the decal on top there (<see cref="ObjectPicking"/>).
@@ -399,7 +405,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
                 {
                     using Performance.Span lookup = Performance.Measure("3d.find-texture");
                     return _model.WideDecals.TextureOf(path) ?? FindTexture(path, document, workspace);
-                }, BrushUnderMouse(document), BrushColor(), Objects(camera), Decals(), Overlays(document),
+                }, BrushUnderMouse(document), BrushColor(), Objects(camera, path => FindCube(path, document, workspace)), Decals(), Overlays(document),
                     path => FindCube(path, document, workspace), camera.Eye, _model.ShowDecals, sketch: SketchFrameOf(document));
                 _shapes?.Draw(ToolShapes(document), new Vector2((float)Bounds.Width, (float)Bounds.Height), Ink);
             }
@@ -533,7 +539,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
     /// The objects to draw with the terrain and what of them shows (the overlays); null when the
     /// renderer could not start or the workspace's assets are not read yet.
     /// </summary>
-    private (ObjectRenderer, ObjectFrame)? Objects(EditorCamera camera)
+    private (ObjectRenderer, ObjectFrame)? Objects(EditorCamera camera, Func<string, TextureSource?> findCube)
     {
         if (_objects is null || _model is null)
         {
@@ -544,7 +550,8 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
             ThemeColor("MapEffectPropBrush"),
             // the ghosts of the units the place tool would place (U-12)
             Ghosts: _model.ActiveTool?.Tool is UnitPlaceTool place && _model.ShownDocument is MapDocument shown ? place.Ghosts(shown) : null,
-            DangerColor: ThemeColor("DangerBrush"));
+            DangerColor: ThemeColor("DangerBrush"),
+            FindCube: findCube);
         return (_objects, frame);
     }
 
