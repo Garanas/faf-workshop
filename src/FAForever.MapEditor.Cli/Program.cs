@@ -229,6 +229,11 @@ namespace FAForever.MapEditor.Cli
             AssetCatalog? catalog = workspace is null ? null : AssetCatalog.Load(workspace);
             string page = FAForever.MapEditor.Project.Generation.PreviewPageFiles.Write(map.Document, o.OutputFolder, workspace, catalog, EditorStamp.Now());
             Console.WriteLine($"Generated the preview page {page}" + (catalog is null ? " (no workspace: no reclaim)" : ""));
+            if (!map.Document.Snapshots.IsEmpty)
+            {
+                // the pictures are drawn by the 3D view's graphics context, which this tool has not
+                Console.WriteLine($"The map has {map.Document.Snapshots.Length} snapshot(s), left out of the page: pictures of them need the editor (Generate, Preview page)");
+            }
         }
 
         private static void Pack(PackOptions o)
