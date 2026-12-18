@@ -6,10 +6,15 @@ namespace FAForever.FileFormats.Mesh
     /// A picture as 8-bit red, green, blue and alpha per pixel, rows from the top, the alpha not
     /// multiplied in.
     /// </summary>
+    /// <param name="Width">The width in pixels.</param>
+    /// <param name="Height">The height in pixels.</param>
+    /// <param name="Pixels"><c>Width * Height * 4</c> bytes: red, green, blue, alpha of each pixel,
+    /// row by row from the top.</param>
     public sealed record RgbaImage(int Width, int Height, byte[] Pixels)
     {
         /// <summary>
-        /// An image of <paramref name="width"/> by <paramref name="height"/>, every pixel transparent.
+        /// Creates an image of <paramref name="width"/> by <paramref name="height"/> pixels, every pixel
+        /// transparent black.
         /// </summary>
         public static RgbaImage Transparent(int width, int height) => new RgbaImage(width, height, new byte[width * height * 4]);
     }
@@ -86,6 +91,9 @@ namespace FAForever.FileFormats.Mesh
         /// </summary>
         public float Pitch { get; init; } = 30;
 
+        /// <summary>
+        /// The shading formula, usually chosen with <see cref="MeshPreview.ShaderOf"/>.
+        /// </summary>
         public PreviewShader Shader { get; init; } = PreviewShader.VertexNormal;
 
         /// <summary>
@@ -95,7 +103,7 @@ namespace FAForever.FileFormats.Mesh
         public float? AlphaTest { get; init; }
 
         /// <summary>
-        /// The army's colour, where the textures mark the team colour.
+        /// The army's colour as red, green and blue from 0 to 1, where the textures mark the team colour.
         /// </summary>
         public Vector3 TeamColour { get; init; } = new Vector3(0.18f, 0.38f, 0.85f);
 
@@ -141,6 +149,8 @@ namespace FAForever.FileFormats.Mesh
         /// <summary>
         /// Draws the mesh with its textures (light grey without an albedo).
         /// </summary>
+        /// <returns>A square picture of <see cref="MeshPreviewOptions.Size"/> pixels; fully transparent
+        /// where the mesh is not, and entirely so for a mesh without usable triangles.</returns>
         /// <exception cref="ArgumentException">The size or samples are less than 1, or an index points
         /// past the last vertex.</exception>
         public static RgbaImage Render(Scm mesh, PreviewTextures textures, MeshPreviewOptions? options = null)
@@ -227,7 +237,7 @@ namespace FAForever.FileFormats.Mesh
         };
 
         /// <summary>
-        /// The technique of <c>effects/mesh.fx</c> the engine draws a level of detail with, from the
+        /// Resolves the technique of <c>effects/mesh.fx</c> the engine draws a level of detail with, from the
         /// <c>ShaderName</c> its blueprint gives: no name (or an empty one) is <c>Unit</c>, a legacy
         /// name is renamed (<c>TMeshAlpha</c> is <c>NormalMappedAlpha</c>, <c>Simple</c> and <c>Team</c>
         /// are <c>Unit</c>, ...), any other name stays as it is (<c>ResolveShaderAnnotationName</c> in
@@ -238,8 +248,8 @@ namespace FAForever.FileFormats.Mesh
             string.IsNullOrEmpty(name) ? "Unit" : LegacyShaders.TryGetValue(name, out string? renamed) ? renamed : name;
 
         /// <summary>
-        /// How the game shades a blueprint's level of detail by its shader's name (resolved as the
-        /// engine does by <see cref="ShaderName"/>), and the alpha its albedo must exceed (the
+        /// Chooses how the game shades a blueprint's level of detail by its shader's name (resolved as
+        /// the engine does by <see cref="ShaderName"/>), and the alpha its albedo must exceed (the
         /// techniques of <c>effects/mesh.fx</c>: <c>AlphaRef = 0x80</c> for the
         /// <c>...NormalMappedAlpha</c> ones, <c>0x23</c> for <c>VertexNormal</c>, <c>0x03</c> for
         /// clutter).

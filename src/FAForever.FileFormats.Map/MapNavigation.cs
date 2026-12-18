@@ -8,9 +8,16 @@ namespace FAForever.FileFormats.Map
     /// </summary>
     public enum NavLayer
     {
+        /// <summary>Land units.</summary>
         Land,
+
+        /// <summary>Naval units.</summary>
         Water,
+
+        /// <summary>Hovering units, which cross land and water.</summary>
         Hover,
+
+        /// <summary>Amphibious units, which cross land and water that is not too deep.</summary>
         Amphibious,
     }
 
@@ -22,8 +29,16 @@ namespace FAForever.FileFormats.Map
     /// amphibious layers are the land layer, as in the game.</param>
     /// <param name="CompressionThreshold">The size in ogrids below which the game stops subdividing
     /// its quadtrees: 1, 2 from 20 km and 4 from 40 km.</param>
+    /// <param name="Land">The layer of land units.</param>
+    /// <param name="Water">The layer of naval units.</param>
+    /// <param name="Hover">The layer of hovering units; <paramref name="Land"/> without water.</param>
+    /// <param name="Amphibious">The layer of amphibious units; <paramref name="Land"/> without water.</param>
     public sealed record MapNavigation(bool HasWater, int CompressionThreshold, NavGrid Land, NavGrid Water, NavGrid Hover, NavGrid Amphibious)
     {
+        /// <summary>
+        /// The grid of a layer.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="layer"/> is not a <see cref="NavLayer"/>.</exception>
         public NavGrid this[NavLayer layer] => layer switch
         {
             NavLayer.Land => Land,
@@ -34,8 +49,8 @@ namespace FAForever.FileFormats.Map
         };
 
         /// <summary>
-        /// The first layer of land, amphibious and hover over which units can path between all of
-        /// these positions, e.g. the start positions; null when only air units can.
+        /// Finds the first layer of land, amphibious and hover over which units can path between all
+        /// of these positions, e.g. the start positions; null when only air units can.
         /// </summary>
         public NavLayer? FindConnectingLayer(IReadOnlyList<Vector3> positions)
         {
@@ -56,12 +71,15 @@ namespace FAForever.FileFormats.Map
     /// One layer of the navigational mesh: the label of every ogrid, row by row
     /// (<see cref="Width"/> by <see cref="Height"/>), and the labels themselves.
     /// </summary>
+    /// <param name="Layer">The layer this grid is of.</param>
+    /// <param name="Width">The width in ogrids.</param>
+    /// <param name="Height">The height in ogrids.</param>
     /// <param name="Cells">The label of each ogrid; -1 where units of this layer cannot go.</param>
     /// <param name="Labels">The regions, by id: <c>Labels[id - 1]</c>.</param>
     public sealed record NavGrid(NavLayer Layer, int Width, int Height, int[] Cells, IReadOnlyList<NavLabel> Labels)
     {
         /// <summary>
-        /// The label of the ogrid at a position, or null where units of this layer cannot go or
+        /// Looks up the label of the ogrid at a position: null where units of this layer cannot go or
         /// the position is outside the map.
         /// </summary>
         public NavLabel? GetLabel(Vector3 position)
@@ -77,12 +95,12 @@ namespace FAForever.FileFormats.Map
         }
 
         /// <summary>
-        /// The grid in blocks of <paramref name="block"/> by <paramref name="block"/> ogrids: a block has
+        /// Divides the grid into blocks of <paramref name="block"/> by <paramref name="block"/> ogrids: a block has
         /// the label its ogrids share, and none when they are mixed, as the game's quadtrees treat
         /// blocks of their compression threshold. Positions on it are positions on the map divided by
         /// the block size; <see cref="Labels"/> stay those of this grid.
         /// </summary>
-        public NavGrid Coarsen(int block)
+        internal NavGrid Coarsen(int block)
         {
             if (block <= 1)
             {
@@ -127,7 +145,10 @@ namespace FAForever.FileFormats.Map
     /// </summary>
     /// <param name="Id">The label's number in its layer, from 1 in the order of the ogrids; the game
     /// numbers its labels in another order.</param>
+    /// <param name="Layer">The layer the region is in.</param>
     /// <param name="Cells">The number of ogrids.</param>
+    /// <param name="Extractors">The mass markers inside the region.</param>
+    /// <param name="Hydrocarbons">The hydrocarbon markers inside the region.</param>
     public sealed record NavLabel(int Id, NavLayer Layer, int Cells, IReadOnlyList<MapMarker> Extractors, IReadOnlyList<MapMarker> Hydrocarbons)
     {
         /// <summary>

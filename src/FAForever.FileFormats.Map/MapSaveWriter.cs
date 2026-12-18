@@ -24,6 +24,9 @@ namespace FAForever.FileFormats.Map
     /// </remarks>
     public static class MapSaveWriter
     {
+        /// <summary>
+        /// Writes the text of the <c>_save.lua</c> of a save.
+        /// </summary>
         public static string Write(MapSave save)
         {
             LuaSourceWriter w = new LuaSourceWriter();

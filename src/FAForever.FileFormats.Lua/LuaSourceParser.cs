@@ -6,14 +6,22 @@ namespace FAForever.FileFormats.Lua
     /// <summary>
     /// A function that Lua source can call by name, e.g. <c>Sound { Bank = 'UEL', ... }</c>.
     /// </summary>
+    /// <param name="arguments">
+    /// The evaluated arguments in call order. <c>f{ ... }</c> and <c>f'text'</c> pass one argument,
+    /// the table or the string.
+    /// </param>
+    /// <returns>The value of the call expression. The result of a top-level call is discarded.</returns>
     public delegate LuaData LuaFunction(IReadOnlyList<LuaData> arguments);
 
     /// <summary>
-    /// Thrown when Lua source cannot be parsed or evaluated.
+    /// The exception thrown for Lua source that cannot be parsed or evaluated. The message starts with the line.
     /// </summary>
     public sealed class LuaSyntaxException(string message, int line)
         : FormatException($"Line {line}: {message}")
     {
+        /// <summary>
+        /// The line of the source where the error was found, counted from 1.
+        /// </summary>
         public int Line { get; } = line;
     }
 
@@ -54,9 +62,12 @@ namespace FAForever.FileFormats.Lua
         /// <summary>
         /// Runs a chunk of Lua source: every top-level call invokes the matching function.
         /// </summary>
+        /// <param name="source">The Lua source text of the chunk.</param>
+        /// <param name="functions">The functions the chunk can call by name, a dotted name such as <c>math.sqrt</c> included.</param>
         /// <param name="globals">Variables the chunk can read before it assigns them, such as the
         /// game's <c>categories</c>.</param>
-        /// <returns>The global variables the chunk assigned.</returns>
+        /// <returns>The global variables the chunk assigned, by name; one assigned nil is absent.</returns>
+        /// <exception cref="LuaSyntaxException">The source is not in the supported subset, or a call names an unknown function.</exception>
         public static IReadOnlyDictionary<string, LuaData> Execute(
             string source,
             IReadOnlyDictionary<string, LuaFunction> functions,
@@ -72,6 +83,9 @@ namespace FAForever.FileFormats.Lua
         /// <summary>
         /// Evaluates a single expression, e.g. <c>{ 1, 2, Name = 'x' }</c>.
         /// </summary>
+        /// <param name="source">The Lua text of one expression.</param>
+        /// <param name="functions">The functions the expression can call; null for none.</param>
+        /// <exception cref="LuaSyntaxException">The text is not one expression in the supported subset.</exception>
         public static LuaData ParseExpression(string source, IReadOnlyDictionary<string, LuaFunction>? functions = null)
         {
             LuaSourceParser parser = new LuaSourceParser(source, functions ?? new Dictionary<string, LuaFunction>());
@@ -230,7 +244,7 @@ namespace FAForever.FileFormats.Lua
         /// </summary>
         private bool TryParseCall(Token name, out LuaData result)
         {
-            // look ahead for `a.b.c` followed by call arguments, without consuming a field access
+            // Look ahead for `a.b.c` followed by call arguments, without consuming a field access.
             string path = name.Text;
             int fields = 0;
             while (_lexer.Ahead(fields * 2).Is(".") && _lexer.Ahead(fields * 2 + 1).Kind == TokenKind.Name)
@@ -533,7 +547,7 @@ namespace FAForever.FileFormats.Lua
             public Lexer(string source)
             {
                 _source = source;
-                // skip a byte order mark
+                // Skip a byte order mark.
                 if (_source.StartsWith('﻿'))
                 {
                     _position = 1;
@@ -691,7 +705,7 @@ namespace FAForever.FileFormats.Lua
                 int startLine = _line;
                 _position += level + 2;
 
-                // a newline directly after the opening bracket is not part of the string
+                // A newline directly after the opening bracket is not part of the string.
                 if (At(0) == '\r') _position++;
                 if (At(0) == '\n') { _position++; _line++; }
 
@@ -760,7 +774,7 @@ namespace FAForever.FileFormats.Lua
                         default:
                             if (char.IsAsciiDigit(escape))
                             {
-                                // \ddd: up to three decimal digits
+                                // \ddd: up to three decimal digits.
                                 int value = escape - '0';
                                 for (int i = 0; i < 2 && char.IsAsciiDigit(At(0)); i++)
                                 {
@@ -770,7 +784,7 @@ namespace FAForever.FileFormats.Lua
                             }
                             else
                             {
-                                // \\, \", \' and any other character stand for themselves
+                                // \\, \", \' and any other character stand for themselves.
                                 builder.Append(escape);
                             }
                             break;

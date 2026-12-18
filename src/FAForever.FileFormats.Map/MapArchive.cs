@@ -9,6 +9,8 @@ namespace FAForever.FileFormats.Map
     /// </summary>
     /// <param name="Name">The path in the archive, e.g. <c>theta_passage.v0001/theta_passage_save.lua</c>.</param>
     /// <param name="Method">The compression: 0 stored, 8 deflated.</param>
+    /// <param name="CompressedSize">The size of the file's data in the archive.</param>
+    /// <param name="UncompressedSize">The size of the file once unpacked.</param>
     /// <param name="LocalHeaderOffset">Where the file's local header starts in the archive.</param>
     public sealed record MapArchiveEntry(string Name, int Method, long CompressedSize, long UncompressedSize, long LocalHeaderOffset)
     {
@@ -28,7 +30,7 @@ namespace FAForever.FileFormats.Map
     public static class MapArchive
     {
         /// <summary>The size of a local file header before its name and extra field.</summary>
-        public const int LocalHeaderSize = 30;
+        internal const int LocalHeaderSize = 30;
 
         /// <summary>
         /// How much of the end of an archive to read to find its directory: the end record (22 bytes
@@ -102,6 +104,7 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         /// <param name="local">The archive's bytes from <see cref="MapArchiveEntry.LocalHeaderOffset"/> on, at
         /// least the header and the compressed data.</param>
+        /// <param name="entry">The file's entry from <see cref="ReadDirectory"/>.</param>
         public static byte[] ReadEntry(ReadOnlySpan<byte> local, MapArchiveEntry entry)
         {
             if (local.Length < LocalHeaderSize || BinaryPrimitives.ReadUInt32LittleEndian(local) != LocalHeaderSignature)

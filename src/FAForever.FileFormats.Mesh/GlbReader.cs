@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace FAForever.FileFormats.Mesh
 {
     /// <summary>
-    /// Thrown when the bytes are not a glTF file this reader understands.
+    /// The exception <see cref="GlbReader"/> throws for bytes that are not a glTF file it can turn into a mesh.
     /// </summary>
     public sealed class GlbFormatException(string message) : FormatException(message);
 
@@ -39,7 +39,7 @@ namespace FAForever.FileFormats.Mesh
         private const int UnsignedShort = 5123;
 
         /// <summary>
-        /// Reads a mesh.
+        /// Reads the mesh of a <c>.glb</c> file held in memory.
         /// </summary>
         /// <exception cref="GlbFormatException">The bytes are no glTF file, or one with what a mesh of
         /// the game cannot hold (no triangles, 32-bit indices, an index past the last vertex).</exception>
@@ -157,8 +157,8 @@ namespace FAForever.FileFormats.Mesh
         }
 
         /// <summary>
-        /// The four bones of a vertex: the joint with the largest weight first, then the other three in
-        /// the file's order.
+        /// Picks the four bones of a vertex: the joint with the largest weight first, then the other
+        /// three in the file's order.
         /// </summary>
         private static (byte, byte, byte, byte) BonesOf(int[] joints, float[]? weights, int vertex)
         {
@@ -193,7 +193,7 @@ namespace FAForever.FileFormats.Mesh
             attributes.TryGetProperty(name, out JsonElement accessor) ? gltf.Floats(accessor.GetInt32(), type) : null;
 
         /// <summary>
-        /// The skin's joints as bones, in the skin's order, with their parents among them.
+        /// Reads the skin's joints as bones, in the skin's order, with their parents among them.
         /// </summary>
         private static List<ScmBone> Bones(Gltf gltf)
         {
@@ -274,7 +274,7 @@ namespace FAForever.FileFormats.Mesh
             }
 
             /// <summary>
-            /// The joints of the vertices, four each, stored as 8 or 16 bits.
+            /// Reads the joints of the vertices, four each, stored as 8 or 16 bits.
             /// </summary>
             public int[] Joints(int accessor)
             {
@@ -289,7 +289,7 @@ namespace FAForever.FileFormats.Mesh
             }
 
             /// <summary>
-            /// The weights of the vertices, four each, stored as floats or as normalised 8 or 16 bits.
+            /// Reads the weights of the vertices, four each, stored as floats or as normalised 8 or 16 bits.
             /// </summary>
             public float[] Weights(int accessor)
             {
@@ -321,7 +321,8 @@ namespace FAForever.FileFormats.Mesh
             }
 
             /// <summary>
-            /// The bytes of an accessor of the given component and type, packed (no stride).
+            /// Returns the bytes of an accessor of the given component and type, which must be packed
+            /// (no stride).
             /// </summary>
             private ReadOnlySpan<byte> Data(int index, int componentType, string type, out int count)
             {

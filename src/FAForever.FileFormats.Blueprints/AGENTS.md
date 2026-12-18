@@ -13,7 +13,9 @@ the text.
 
 - `LuaData` (`Nil`, `Bool`, `Number`, `String`, `Table`) is the value model shared by replays and
   blueprints. Table keys are strings: positional entries get "1", "2", ... (like tables read from a
-  replay), a boolean key becomes "true"/"false". `LuaDataFormatter` prints values as Lua.
+  replay), a boolean key becomes "true"/"false". `LuaDataFormatter` renders a value for reading
+  (cut short at a depth, an entry count and a string length; strings not escaped);
+  `LuaSourceWriter` writes Lua source that parses back.
 - `LuaSourceParser` evaluates the data-only Lua subset (tables, constant expressions, named calls to
   functions the caller supplies; no function definitions or control flow) and throws
   `LuaSyntaxException` with a line number.

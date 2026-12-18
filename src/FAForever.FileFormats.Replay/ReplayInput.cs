@@ -1,5 +1,4 @@
-﻿
-using FAForever.FileFormats.Lua;
+﻿using FAForever.FileFormats.Lua;
 
 namespace FAForever.FileFormats.Replay
 {
@@ -19,54 +18,62 @@ namespace FAForever.FileFormats.Replay
         public record CommandSourceTerminated(int Tick, int SourceId) : ReplayInput(Tick, SourceId);
 
         /// <summary>
-        /// Created by the User global `SessionRequestPause` to request a pause
+        /// Created by the User global `SessionRequestPause` to request a pause.
         /// </summary>
         public record RequestPause(int Tick, int SourceId) : ReplayInput(Tick, SourceId);
 
         /// <summary>
-        /// Created by the User global `SessionResume` to request a resume
+        /// Created by the User global `SessionResume` to request a resume.
         /// </summary>
         public record RequestResume(int Tick, int SourceId) : ReplayInput(Tick, SourceId);
 
         /// <summary>
-        /// Created by the console command `wld_SingleStep` while the game is paused
+        /// Created by the console command `wld_SingleStep` while the game is paused.
         /// </summary>
         public record SingleStep(int Tick, int SourceId) : ReplayInput(Tick, SourceId);
 
         /// <summary>
         /// Created by the console command `CreateUnit`; the simulation runs it only with cheats.
         /// </summary>
-        /// <param name="ArmyId">The army the unit is created for.</param>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
+        /// <param name="ArmyId">The army the unit is created for: the army index, as in the index of an entity id (<see cref="ReplayEntityId.GetIndex"/>).</param>
         /// <param name="BlueprintId">The blueprint id of the unit.</param>
-        /// <param name="X">In world coordinates</param>
-        /// <param name="Z">In world coordinates</param>
-        /// <param name="Heading">The heading of the unit.</param>
+        /// <param name="X">The world coordinate to the right.</param>
+        /// <param name="Z">The world coordinate downwards.</param>
+        /// <param name="Heading">The heading of the unit, as the engine stores it.</param>
         public record CreateUnit(int Tick, int SourceId, int ArmyId, string BlueprintId, float X, float Z, float Heading) : ReplayInput(Tick, SourceId);
 
         /// <summary>
         /// Created by the console command `CreateProp`; the simulation runs it only with cheats.
         /// </summary>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
         /// <param name="BlueprintId">The blueprint path of the prop.</param>
-        /// <param name="X">In world coordinates</param>
-        /// <param name="Y">In world coordinates</param>
-        /// <param name="Z">In world coordinates</param>
+        /// <param name="X">The world coordinate to the right.</param>
+        /// <param name="Y">The height.</param>
+        /// <param name="Z">The world coordinate downwards.</param>
         public record CreateProp(int Tick, int SourceId, string BlueprintId, float X, float Y, float Z) : ReplayInput(Tick, SourceId);
 
         /// <summary>
-        /// Created by the console commands `DestroySelectedUnits` and `DestroySelectedUnits`
+        /// Created by the console command `DestroySelectedUnits`.
         /// </summary>
-        /// <param name="EntityId"></param>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
+        /// <param name="EntityId">The entity that is destroyed (<see cref="ReplayEntityId"/>).</param>
         public record DestroyEntity(int Tick, int SourceId, int EntityId) : ReplayInput(Tick, SourceId);
 
         /// <summary>
         /// Created by the console command `TeleportSelectedUnits`: the entity moves to a new place
         /// and orientation (a <c>VTransform</c> in the engine). The simulation runs it only with cheats.
         /// </summary>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
         /// <param name="EntityId">The entity that moves.</param>
         /// <param name="Orientation">Its new orientation.</param>
-        /// <param name="X">In world coordinates</param>
-        /// <param name="Y">In world coordinates</param>
-        /// <param name="Z">In world coordinates</param>
+        /// <param name="X">The new world coordinate to the right.</param>
+        /// <param name="Y">The new height.</param>
+        /// <param name="Z">The new world coordinate downwards.</param>
         public record WarpEntity(int Tick, int SourceId, int EntityId, ReplayOrientation Orientation, float X, float Y, float Z) : ReplayInput(Tick, SourceId);
 
         /// <summary>
@@ -75,51 +82,65 @@ namespace FAForever.FileFormats.Replay
         /// SetAutoSurfaceMode, SetRepeatQueue, SetPaused, SiloBuildTactical and SiloBuildNuke (value
         /// "add"), CustomName, ToggleScriptBit, PlayNoStagingPlatformsVO and PlayBusyStagingPlatformsVO.
         /// </summary>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
         /// <param name="EntityId">The unit the pair applies to.</param>
         /// <param name="Name">The key.</param>
         /// <param name="Value">The value, as text.</param>
         public record ProcessInfoPair(int Tick, int SourceId, int EntityId, String Name, String Value) : ReplayInput(Tick, SourceId);
 
         /// <summary>
-        /// Created by the engine when the user creates a command by clicking
+        /// Created by the engine when the user creates a command by clicking.
         /// </summary>
-        /// <param name="Units"></param>
-        /// <param name="Data"></param>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
+        /// <param name="Units">The selected units the order goes to.</param>
+        /// <param name="Data">The order.</param>
         public record IssueCommand(int Tick, int SourceId, CommandUnits Units, CommandData Data) : ReplayInput(Tick, SourceId);
 
         /// <summary>
-        /// Created by the User global function `IssueBlueprintCommand`
+        /// Created by the User global function `IssueBlueprintCommand`.
         /// </summary>
-        /// <param name="Factories"></param>
-        /// <param name="Data"></param>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
+        /// <param name="Factories">The selected factories the order goes to.</param>
+        /// <param name="Data">The order.</param>
         public record IssueFactoryCommand(int Tick, int SourceId, CommandUnits Factories, CommandData Data) : ReplayInput(Tick, SourceId);
 
         /// <summary>
-        /// Created by the User global function `IncreaseBuildCountInQueue`
+        /// Created by the User global function `IncreaseBuildCountInQueue`.
         /// </summary>
-        /// <param name="CommandId"></param>
-        /// <param name="Delta"></param>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
+        /// <param name="CommandId">The order whose count goes up (<see cref="CommandData.Identifier"/>).</param>
+        /// <param name="Delta">How much the count goes up by.</param>
         public record IncreaseCommandCount(int Tick, int SourceId, int CommandId, int Delta) : ReplayInput(Tick, SourceId);
 
         /// <summary>
-        /// Created by the user global function `DecreaseBuildCountInQueue`
+        /// Created by the user global function `DecreaseBuildCountInQueue`.
         /// </summary>
-        /// <param name="CommandId"></param>
-        /// <param name="Delta"></param>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
+        /// <param name="CommandId">The order whose count goes down (<see cref="CommandData.Identifier"/>).</param>
+        /// <param name="Delta">How much the count goes down by.</param>
         public record DecreaseCommandCount(int Tick, int SourceId, int CommandId, int Delta) : ReplayInput(Tick, SourceId);
 
         /// <summary>
-        /// Created by the engine when updating the target (entity or position) of a command
+        /// Created by the engine when updating the target (entity or position) of a command.
         /// </summary>
-        /// <param name="CommandId"></param>
-        /// <param name="Target"></param>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
+        /// <param name="CommandId">The order that gets a new target (<see cref="CommandData.Identifier"/>).</param>
+        /// <param name="Target">The new target.</param>
         public record UpdateCommandTarget(int Tick, int SourceId, int CommandId, CommandTarget Target) : ReplayInput(Tick, SourceId);
 
         /// <summary>
-        /// Created by the engine when transforming the command (move to patrol)
+        /// Created by the engine when transforming the command (move to patrol).
         /// </summary>
-        /// <param name="CommandId"></param>
-        /// <param name="Type"></param>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
+        /// <param name="CommandId">The order that changes type (<see cref="CommandData.Identifier"/>).</param>
+        /// <param name="Type">The new type.</param>
         public record UpdateCommandType(int Tick, int SourceId, int CommandId, CommandType Type) : ReplayInput(Tick, SourceId);
 
         /// <summary>
@@ -127,29 +148,35 @@ namespace FAForever.FileFormats.Replay
         /// (<c>SetCommandCells</c> in the engine). No user interface or Lua code of the game is known
         /// to send it.
         /// </summary>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
         /// <param name="CommandId">The command that changes.</param>
         /// <param name="Cells">Its new cells.</param>
-        /// <param name="X">The new target, in world coordinates</param>
-        /// <param name="Y">The new target, in world coordinates</param>
-        /// <param name="Z">The new target, in world coordinates</param>
+        /// <param name="X">The new target's world coordinate to the right.</param>
+        /// <param name="Y">The new target's height.</param>
+        /// <param name="Z">The new target's world coordinate downwards.</param>
         public record SetCommandCells(int Tick, int SourceId, int CommandId, IReadOnlyList<CommandCell> Cells, float X, float Y, float Z) : ReplayInput(Tick, SourceId);
 
         /// <summary>
-        /// Created by the User global function `DeleteCommand`
+        /// Created by the User global function `DeleteCommand`.
         /// </summary>
-        /// <param name="CommandId"></param>
-        /// <param name="EntityId"></param>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
+        /// <param name="CommandId">The order that is removed (<see cref="CommandData.Identifier"/>).</param>
+        /// <param name="EntityId">The unit whose queue it is removed from.</param>
         public record RemoveCommandFromQueue(int Tick, int SourceId, int CommandId, int EntityId) : ReplayInput(Tick, SourceId);
 
         /// <summary>
-        /// Created by debug related console commands such as `SallyShears`
+        /// Created by debug related console commands such as `SallyShears`.
         /// </summary>
-        /// <param name="Command"></param>
-        /// <param name="X"></param>
-        /// <param name="Y"></param>
-        /// <param name="Z"></param>
-        /// <param name="FocusArmy"></param>
-        /// <param name="Units"></param>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
+        /// <param name="Command">The name of the debug command.</param>
+        /// <param name="X">The world coordinate to the right.</param>
+        /// <param name="Y">The height.</param>
+        /// <param name="Z">The world coordinate downwards.</param>
+        /// <param name="FocusArmy">The focus army byte of the engine's debug command.</param>
+        /// <param name="Units">The selected units.</param>
         public record DebugCommand(int Tick, int SourceId, String Command, float X, float Y, float Z, byte FocusArmy, CommandUnits Units) : ReplayInput(Tick, SourceId);
 
         /// <summary>
@@ -157,20 +184,26 @@ namespace FAForever.FileFormats.Replay
         /// lua/debug/ArmyStats.lua use. The message is recorded whatever the cheat setting; the
         /// simulation calls the function only with cheats.
         /// </summary>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
         /// <param name="FunctionName">The name of the sim function to call.</param>
         /// <param name="Arguments">The argument it is called with.</param>
         public record ExecuteLuaInSim(int Tick, int SourceId, String FunctionName, LuaData Arguments) : ReplayInput(Tick, SourceId);
 
         /// <summary>
-        /// Created by the user global function `SimCallback`
+        /// Created by the user global function `SimCallback`: the user interface asks the simulation to
+        /// run a function of <c>/lua/SimCallbacks.lua</c>. Chat, pings, drawings, resource transfers
+        /// and the game statistics all travel this way.
         /// </summary>
-        /// <param name="func"></param>
-        /// <param name="LuaParameters"></param>
-        /// <param name="Units"></param>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
+        /// <param name="Endpoint">The name of the callback, such as "GiveResourcesToPlayer" or "SpawnPing".</param>
+        /// <param name="LuaParameters">The argument of the callback; <see cref="LuaData.Nil"/> when it has none.</param>
+        /// <param name="Units">The selected units the callback applies to.</param>
         public record SimCallback(int Tick, int SourceId, String Endpoint, LuaData LuaParameters, CommandUnits Units) : ReplayInput(Tick, SourceId);
 
         /// <summary>
-        /// Created by the User global function `SessionEndGame`
+        /// Created by the User global function `SessionEndGame`.
         /// </summary>
         public record EndGame(int Tick, int SourceId) : ReplayInput(Tick, SourceId);
 
@@ -178,6 +211,8 @@ namespace FAForever.FileFormats.Replay
         /// A message of a type the parser does not know (the engine knows types 0 to 23). The
         /// loader steps over it by its length.
         /// </summary>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
         /// <param name="Type">The type byte of the message.</param>
         /// <param name="Data">The content of the message, without its type and length.</param>
         public record Unknown(int Tick, int SourceId, ReplayInputType Type, byte[] Data) : ReplayInput(Tick, SourceId);
@@ -188,6 +223,8 @@ namespace FAForever.FileFormats.Replay
         /// and reads on; the message has no other effect (an Advance in error does not advance
         /// <see cref="ReplayInput.Tick"/>).
         /// </summary>
+        /// <param name="Tick">The beat of the message, see <see cref="ReplayInput.Tick"/>.</param>
+        /// <param name="SourceId">The command source of the message, see <see cref="ReplayInput.SourceId"/>.</param>
         /// <param name="Type">The type byte of the message.</param>
         /// <param name="Exception">What went wrong.</param>
         /// <param name="Data">The content of the message, without its type and length.</param>

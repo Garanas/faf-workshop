@@ -1,7 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <Description>Reads Supreme Commander: Forged Alliance blueprint files (.bp) into typed records, decodes blueprint ids, names units and compares unit data between game versions.</Description>
+    <PackageTags>supreme-commander;forged-alliance;faforever;blueprints</PackageTags>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\FAForever.FileFormats.Lua\FAForever.FileFormats.Lua.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FAForever.FileFormats.Blueprints.Tests" />
   </ItemGroup>
 
 </Project>

@@ -44,7 +44,13 @@ MapEditor.Cli ──┘
 - **Mirror the game, and say where from.** When code reproduces game behaviour or data, the doc
   comment names the source in the FA repository (e.g. `lua/system/Blueprints.lua`), so it can be
   re-checked after a game update.
-- **Document public members** with XML doc comments, as the existing code does.
+- **Document every public member** with an XML doc comment, in the style of the root guide's
+  "Writing style: code and comments". The libraries build with `GenerateDocumentationFile`, so a
+  missing one is warning CS1591, and the comments ship in the packages as IntelliSense.
+- **They are published packages** (nuget.org, see the root guide, "Packages"). A public member is a
+  contract: renaming or removing one is a breaking change that bumps the major version. New API is
+  added with care, and an implementation detail stays `internal` (`InternalsVisibleTo` for the
+  library's test project when the tests need it).
 - Every behaviour change needs a test in the matching `tests/` project (see `../tests/AGENTS.md`).
 
 ## Conventions
@@ -54,12 +60,18 @@ MapEditor.Cli ──┘
 - Libraries use block-scoped namespaces (`namespace X { ... }`), the Viewer file-scoped ones.
   Match the file you are in.
 - Build settings shared by all projects (target framework, nullable, implicit usings) live in
-  `../Directory.Build.props`; a csproj only lists its packages and references. Package versions
-  live only in `../Directory.Packages.props`.
+  `../Directory.Build.props`. `Directory.Build.props` in this folder makes the FileFormats
+  libraries NuGet packages (one version for all, the licence, the README, the documentation file)
+  and marks the apps not packable. A csproj lists its packages and references, and a library's
+  csproj its one-sentence `Description` and its `PackageTags`. Package versions live only in
+  `../Directory.Packages.props`.
 
 ## Adding a library
 
-1. `src/FAForever.FileFormats.<Name>/FAForever.FileFormats.<Name>.csproj` with only its references.
+1. `src/FAForever.FileFormats.<Name>/FAForever.FileFormats.<Name>.csproj` with its references, a
+   one-sentence `Description` and `PackageTags`, and a `README.md` next to it: the package's page on
+   nuget.org (what it reads and writes, `dotnet add package`, a short example, a link to the
+   repository, the licence). The publish workflow packs every `src/FAForever.FileFormats.*/`.
 2. `dotnet sln FAForever.sln add --solution-folder FileFormats <csproj>`.
 3. A test project in `tests/` (see its guide) and, if it has non-obvious rules, an `AGENTS.md` here
    with a `CLAUDE.md` containing `@AGENTS.md` next to it.

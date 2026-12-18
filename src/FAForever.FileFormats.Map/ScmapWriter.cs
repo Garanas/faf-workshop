@@ -136,7 +136,7 @@ namespace FAForever.FileFormats.Map
 
             if (version >= 54)
             {
-                // ten albedo textures, then nine normal maps: the top layer has none
+                // Ten albedo textures come first, then nine normal maps: the top layer has none.
                 foreach (ScmapTerrainLayer layer in scmap.Layers)
                 {
                     w.String(layer.Albedo);
@@ -351,7 +351,7 @@ namespace FAForever.FileFormats.Map
             w.String(water.Cubemap);
             w.String(water.WaterRamp);
 
-            // the four repeats come first, then the movement and texture of each layer
+            // The four repeats come first, then the movement and texture of each layer.
             foreach (ScmapWaveTexture wave in water.WaveTextures)
             {
                 w.Single(wave.NormalRepeat);

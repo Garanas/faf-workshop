@@ -1,7 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <Description>Reads and writes the files of a Supreme Commander: Forged Alliance map: the binary .scmap (versions 53, 56 and 60), _save.lua and _scenario.lua, and generates the navigational mesh.</Description>
+    <PackageTags>supreme-commander;forged-alliance;faforever;scmap;maps</PackageTags>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\FAForever.FileFormats.Lua\FAForever.FileFormats.Lua.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FAForever.FileFormats.Map.Tests" />
   </ItemGroup>
 
 </Project>

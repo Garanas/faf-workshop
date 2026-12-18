@@ -1,8 +1,13 @@
-﻿
-namespace FAForever.FileFormats.Replay
+﻿namespace FAForever.FileFormats.Replay
 {
+    /// <summary>
+    /// The formation an order is given in: <see cref="NoFormation"/> or <see cref="Formation"/>.
+    /// </summary>
     public interface CommandFormation
     {
+        /// <summary>
+        /// An order without a formation: the wire stores a script index of -1.
+        /// </summary>
         public record NoFormation() : CommandFormation;
 
         /// <summary>

@@ -78,5 +78,23 @@
   trigger it by hand once (Actions → Update unit data → Run workflow) to check it.
 - [x] ~~Settle the map editor's MediatR licence~~: the community licence of Lucky Penny Software
   is accepted (2026-10-09) for MediatR 14 (`src/FAForever.MapEditor.App/Commands/CommandServices.cs`).
+- [ ] **Publish the libraries to nuget.org** (`.github/workflows/packages.yml` packs the five
+  FileFormats libraries and publishes them when a tag `libraries/<version>` is pushed; prepared
+  2026-10-18). It needs: (1) a nuget.org account, with its profile name (not the e-mail address)
+  in the repository secret `NUGET_USER`; (2) on nuget.org, under the account's "Trusted
+  Publishing", a policy for the repository owner `Garanas`, the repository `faf-workshop` and the
+  workflow file `packages.yml`, with no environment, so the workflow needs no stored API key;
+  (3) a read of the five package pages (`src/FAForever.FileFormats.*/README.md`) and the
+  descriptions in their csproj files, written by agents. Then run the workflow by hand once
+  (Actions → Publish packages → Run workflow): without a tag it only packs and keeps the packages
+  as an artifact to inspect. Releasing is `git tag libraries/1.0.0 && git push origin
+  libraries/1.0.0`; the tag must match the version in `src/Directory.Build.props`. Optional: ask
+  the NuGet team to reserve the id prefix `FAForever.FileFormats.` for the account, so nobody else
+  can publish under it. Doc comments the agents wrote from a member's name alone, worth a check
+  against the game before the first publish: Blueprints (the emitter, trail and beam fields of
+  `BlueprintEffects.cs`, `BlueprintFootprint`, `BlueprintProjectileGeneral`, and `ShieldSize`, kept
+  as a diameter where the FA annotation says radius); Map (the water shader parameters, the wave
+  generators, the skybox's planets and cirrus layers, `norushradius`, the scenario's `preview`);
+  Replay (`CommandType`'s cheat and special actions, `ReplayMetadata.game_type`, `state`, `version`).
   A key, if one is issued, goes in the environment as `MEDIATR_LICENSE_KEY`, not in the
   repository; the editor runs without one.

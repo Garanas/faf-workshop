@@ -13,6 +13,9 @@ namespace FAForever.FileFormats.Map
     /// </remarks>
     public static class MapScenarioWriter
     {
+        /// <summary>
+        /// Writes the text of the <c>_scenario.lua</c> of a scenario.
+        /// </summary>
         public static string Write(MapScenario scenario)
         {
             LuaSourceWriter w = new LuaSourceWriter();

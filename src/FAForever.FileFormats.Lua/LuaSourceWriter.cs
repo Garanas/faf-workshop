@@ -8,6 +8,7 @@ namespace FAForever.FileFormats.Lua
     /// knows how to write (e.g. <c>VECTOR3( 1, 2, 3 )</c> for a tagged table), or null to write it
     /// as plain Lua.
     /// </summary>
+    /// <param name="value">The value about to be written, at any depth.</param>
     public delegate string? LuaInlineFormatter(LuaData value);
 
     /// <summary>
@@ -38,6 +39,7 @@ namespace FAForever.FileFormats.Lua
         /// <summary>
         /// Writes a line at the current indentation.
         /// </summary>
+        /// <param name="text">The line without its end; an empty text writes an empty line without indentation.</param>
         public LuaSourceWriter Line(string text = "")
         {
             if (text.Length > 0)
@@ -64,6 +66,7 @@ namespace FAForever.FileFormats.Lua
         /// <summary>
         /// Ends the indentation of <see cref="Open"/> and writes the line that closes the table.
         /// </summary>
+        /// <exception cref="InvalidOperationException">No <see cref="Open"/> is waiting to be closed.</exception>
         public LuaSourceWriter Close(string text = "},")
         {
             if (_depth == 0)
@@ -77,6 +80,8 @@ namespace FAForever.FileFormats.Lua
         /// <summary>
         /// Opens a table entry: <c>key = {</c>.
         /// </summary>
+        /// <param name="key">The name of the entry, written as <see cref="Key"/> writes it.</param>
+        /// <param name="prefix">Written between <c>=</c> and the brace, e.g. a function name: <c>key = Sound {</c>.</param>
         public LuaSourceWriter OpenField(string key, string prefix = "") => Open($"{Key(key)} = {prefix}{{");
 
         /// <summary>
@@ -87,7 +92,9 @@ namespace FAForever.FileFormats.Lua
         /// <summary>
         /// Writes <c>key = value,</c>; a table is spread over lines.
         /// </summary>
-        /// <param name="inline">Writes the values it knows, at every depth.</param>
+        /// <param name="key">The name of the entry, written as <see cref="Key"/> writes it.</param>
+        /// <param name="value">The value to write.</param>
+        /// <param name="inline">Writes the values it knows in its own form, at every depth.</param>
         public LuaSourceWriter Field(string key, LuaData value, LuaInlineFormatter? inline = null)
         {
             WriteValue($"{Key(key)} = ", value, ",", inline);
@@ -95,7 +102,8 @@ namespace FAForever.FileFormats.Lua
         }
 
         /// <summary>
-        /// Writes the entries of a table, without its braces.
+        /// Writes the entries of a table, without its braces: the positional entries first, then the
+        /// others in the table's order.
         /// </summary>
         public LuaSourceWriter Fields(LuaData.Table table, LuaInlineFormatter? inline = null)
         {
@@ -115,12 +123,12 @@ namespace FAForever.FileFormats.Lua
         }
 
         /// <summary>
-        /// The source written so far.
+        /// Returns the source written so far.
         /// </summary>
         public override string ToString() => _builder.ToString();
 
         /// <summary>
-        /// A value as a Lua expression; a table that holds tables is spread over lines.
+        /// Formats a value as a Lua expression; a table that holds tables is spread over lines.
         /// </summary>
         public static string Format(LuaData value, LuaInlineFormatter? inline = null)
         {
@@ -130,7 +138,7 @@ namespace FAForever.FileFormats.Lua
         }
 
         /// <summary>
-        /// A string in single quotes. Backslashes, quotes and control characters are escaped; other
+        /// Formats a string in single quotes. Backslashes, quotes and control characters are escaped; other
         /// characters are written as they are.
         /// </summary>
         public static string Literal(string value)
@@ -146,7 +154,7 @@ namespace FAForever.FileFormats.Lua
                     case '\r': builder.Append(@"\r"); break;
                     case '\t': builder.Append(@"\t"); break;
                     case < ' ' or '\x7f':
-                        // three digits, so that a digit after it is not read as part of the escape
+                        // Three digits, so that a digit after the escape is not read as part of it.
                         builder.Append('\\').Append(((int)c).ToString("000", CultureInfo.InvariantCulture));
                         break;
                     default: builder.Append(c); break;
@@ -156,7 +164,7 @@ namespace FAForever.FileFormats.Lua
         }
 
         /// <summary>
-        /// The shortest number that reads back to the same double.
+        /// Formats the shortest number that reads back to the same double.
         /// </summary>
         /// <exception cref="ArgumentException">The number is not finite: Lua has no literal for it.</exception>
         public static string Literal(double value) => double.IsFinite(value)
@@ -164,7 +172,7 @@ namespace FAForever.FileFormats.Lua
             : throw new ArgumentException($"Lua has no literal for {value}", nameof(value));
 
         /// <summary>
-        /// The shortest number that reads back to the same float, e.g. <c>2.70329</c> where the double
+        /// Formats the shortest number that reads back to the same float, e.g. <c>2.70329</c> where the double
         /// would be <c>2.7032899856567383</c>.
         /// </summary>
         /// <exception cref="ArgumentException">The number is not finite: Lua has no literal for it.</exception>
@@ -172,10 +180,13 @@ namespace FAForever.FileFormats.Lua
             ? value.ToString("R", CultureInfo.InvariantCulture)
             : throw new ArgumentException($"Lua has no literal for {value}", nameof(value));
 
+        /// <summary>
+        /// Formats a boolean as <c>true</c> or <c>false</c>.
+        /// </summary>
         public static string Literal(bool value) => value ? "true" : "false";
 
         /// <summary>
-        /// A scalar value as a literal: nil, a boolean, a number or a string.
+        /// Formats a scalar value as a literal: nil, a boolean, a number or a string.
         /// </summary>
         /// <exception cref="ArgumentException">The value is a table.</exception>
         public static string Literal(LuaData value) => value switch
@@ -188,7 +199,7 @@ namespace FAForever.FileFormats.Lua
         };
 
         /// <summary>
-        /// A table key as written before <c>=</c>: a name as it is (<c>size</c>), anything else in
+        /// Formats a table key as written before <c>=</c>: a name as it is (<c>size</c>), anything else in
         /// brackets (<c>['Mass 08']</c>, <c>[5]</c>, <c>[true]</c>).
         /// </summary>
         public static string Key(string key)
@@ -205,10 +216,10 @@ namespace FAForever.FileFormats.Lua
         }
 
         /// <summary>
-        /// Whether the text is a Lua name: letters, digits and underscores, not starting with a digit,
+        /// Tests whether the text is a Lua name: letters, digits and underscores, not starting with a digit,
         /// and not a reserved word.
         /// </summary>
-        public static bool IsName(string text) =>
+        internal static bool IsName(string text) =>
             text.Length > 0
             && (char.IsAsciiLetter(text[0]) || text[0] == '_')
             && text.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')
@@ -219,7 +230,7 @@ namespace FAForever.FileFormats.Lua
             && number.ToString(CultureInfo.InvariantCulture) == text;
 
         /// <summary>
-        /// How many entries from "1" on the table has without a gap.
+        /// Counts the entries "1", "2", ... the table has, up to the first gap.
         /// </summary>
         private static int PositionalCount(LuaData.Table table)
         {
@@ -256,7 +267,7 @@ namespace FAForever.FileFormats.Lua
                 return;
             }
 
-            // a list of plain values fits on one line: { 256, 256 }, { 'ARMY_1', 'ARMY_2' }
+            // A list of plain values fits on one line: { 256, 256 }, { 'ARMY_1', 'ARMY_2' }.
             int count = table.Value.Count;
             if (PositionalCount(table) == count && table.Value.Values.All(entry => entry is not LuaData.Table && inline?.Invoke(entry) is null))
             {

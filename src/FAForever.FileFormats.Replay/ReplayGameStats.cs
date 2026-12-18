@@ -12,8 +12,9 @@ namespace FAForever.FileFormats.Replay
     /// Only replays of games that ended normally carry it, and only those recorded since the
     /// hook exists. The sim is deterministic, so every client reports the same numbers; the
     /// first report that parses is used. All numbers are floats as the game reported them, so
-    /// counts can show noise (a defeated army with 0.4 units left); see
-    /// <see cref="ReplayGameStatsReader"/> for the encoder bug that is corrected on reading.
+    /// counts can show noise (a defeated army with 0.4 units left). The game's JSON encoder writes
+    /// every fractional number with a spurious 0 after the decimal point (1415.1 as 1415.01); the
+    /// reader undoes that.
     /// </remarks>
     /// <param name="Timestamp">The in-game time the stats were reported, i.e. the end of the game.</param>
     /// <param name="SourceId">The client whose report this is, see <see cref="ReplayHeader.Clients"/>.</param>
@@ -30,12 +31,14 @@ namespace FAForever.FileFormats.Replay
     /// so <see cref="ReplayArmyGeneralStats.LastUpdateTick"/> tells when it was knocked out. At the
     /// end of the game every army counts as defeated, so the survivors carry the end time + 15.
     /// </param>
+    /// <param name="General">The score, unit cap and the totals of units built, killed and lost.</param>
     /// <param name="Units">Built / kills / lost per unit category: <c>land</c>, <c>air</c>, <c>naval</c>,
     /// <c>cdr</c>, <c>experimental</c>, <c>structures</c>, <c>transportation</c>, <c>sacu</c>,
     /// <c>engineer</c>, <c>tech1</c>, <c>tech2</c>, <c>tech3</c>.</param>
     /// <param name="Blueprints">Built / kills / lost of the units the server tracks for achievements
     /// (ACUs, air superiority fighters, experimentals), keyed by lowercase blueprint id. Only units
     /// the army had any stats for are present.</param>
+    /// <param name="Resources">The army's mass and energy income, consumption and storage.</param>
     public record ReplayArmyStats(
         string? Name,
         int? Faction,
@@ -50,6 +53,7 @@ namespace FAForever.FileFormats.Replay
         public bool EliminatedEarly => Defeated is < 0;
     }
 
+    /// <summary>The overall figures of one army: score, unit cap and the totals of units built, killed and lost.</summary>
     /// <param name="Score">The score as shown in game (CalculateBrainScore).</param>
     /// <param name="LastUpdateTick">The tick of the last resource update; it stops when the army is defeated.</param>
     /// <param name="CurrentUnits">Units alive (UnitCap_Current).</param>
@@ -70,11 +74,18 @@ namespace FAForever.FileFormats.Replay
     public record ReplayValueTally(double Count, double Mass, double Energy);
 
     /// <summary>Units built, enemy units killed and own units lost.</summary>
+    /// <param name="Built">Units built.</param>
+    /// <param name="Kills">Enemy units destroyed.</param>
+    /// <param name="Lost">Own units lost.</param>
     /// <param name="LowestHealth">The lowest health the unit had; only reported for ACUs.</param>
     public record ReplayUnitTally(double Built, double Kills, double Lost, double? LowestHealth = null);
 
+    /// <summary>The mass and energy economy of one army.</summary>
     /// <param name="MassIn">Mass produced (MassIn.Total includes reclaim).</param>
     /// <param name="MassOut">Mass consumed; Excess is what was wasted at full storage.</param>
+    /// <param name="EnergyIn">Energy produced.</param>
+    /// <param name="EnergyOut">Energy consumed.</param>
+    /// <param name="Storage">Mass and energy in storage at the end of the game.</param>
     public record ReplayArmyResourceStats(
         ReplayResourceIncome MassIn,
         ReplayResourceExpense MassOut,
@@ -82,12 +93,14 @@ namespace FAForever.FileFormats.Replay
         ReplayResourceExpense EnergyOut,
         ReplayResourceStorage Storage);
 
+    /// <summary>What an army produced of one resource.</summary>
     /// <param name="Total">Everything produced, reclaim included.</param>
     /// <param name="Rate">Income per tick at the end of the game, reclaim excluded.</param>
     /// <param name="Reclaimed">The part of <paramref name="Total"/> that came from reclaim.</param>
     /// <param name="ReclaimRate">Reclaim per tick at the end of the game.</param>
     public record ReplayResourceIncome(double Total, double Rate, double Reclaimed, double ReclaimRate);
 
+    /// <summary>What an army consumed of one resource.</summary>
     /// <param name="Total">Everything consumed.</param>
     /// <param name="Rate">Consumption per tick at the end of the game.</param>
     /// <param name="Excess">Accumulated excess: production that was wasted because storage was full.</param>

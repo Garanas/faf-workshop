@@ -3,14 +3,19 @@ using FAForever.FileFormats.Lua;
 
 namespace FAForever.FileFormats.Replay
 {
+    /// <summary>
+    /// Pure functions that read what the players did out of a parsed replay: chat, pings, drawings,
+    /// orders, entities, resource transfers and session events. Complements <see cref="ReplayAnalysis"/>,
+    /// which computes statistics. Most of them read the sim callbacks the game's user interface sends,
+    /// so a function returns an empty list for a replay that has none.
+    /// </summary>
     public static class ReplaySemantics
     {
-
         /// <summary>
-        /// Retrieves all the chat messages from the replay input.
+        /// Retrieves the chat messages of the replay, in recording order. Every client records the
+        /// sim callback of a message, so only the copy of the sender's own source is kept.
         /// </summary>
-        /// <param name="input"></param>
-        /// <returns></returns>
+        /// <param name="replay">The replay; the sender is matched against <see cref="ReplayHeader.Clients"/> by name.</param>
         public static List<ReplayChatMessage> GetChatMessages(Replay replay)
         {
             List<ReplayChatMessage> chatMessages = new List<ReplayChatMessage>();
@@ -21,7 +26,8 @@ namespace FAForever.FileFormats.Replay
                 {
                     case ReplayInput.SimCallback callback when callback.Endpoint == "GiveResourcesToPlayer" && callback.LuaParameters is LuaData.Table:
 
-                        // Don't ask - this is how it works.
+                        // Chat travels in the callback that gives resources: a message has a Msg table
+                        // with the receiver ("to") and the text, a transfer has Mass and Energy instead.
                         if (!(callback.LuaParameters is LuaData.Table luaTable) ||
                             !(luaTable.Value.TryGetValue("From", out LuaData? luaFrom) && luaFrom is LuaData.Number from) ||
                             !(luaTable.Value.TryGetValue("Sender", out LuaData? luaSender) && luaSender is LuaData.String sender) ||
@@ -51,6 +57,11 @@ namespace FAForever.FileFormats.Replay
             return chatMessages;
         }
 
+        /// <summary>
+        /// Counts the inputs of the replay by kind.
+        /// </summary>
+        /// <returns>The count per input type, keyed by the name of its record (<see cref="ReplayInput.IssueCommand"/>
+        /// is "IssueCommand"); a message of a type the parser does not know counts as "Unknown".</returns>
         public static Dictionary<string, int> CountInputTypes(Replay replay)
         {
 

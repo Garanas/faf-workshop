@@ -9,11 +9,17 @@ namespace FAForever.FileFormats.Replay
     /// </summary>
     /// <param name="Identifier">The command id, <c>(source &lt;&lt; 24) | serial</c>: later inputs refer to
     /// the order by it. Ids are reused: a serial returns about 100 beats after its command ended.</param>
+    /// <param name="Type">The kind of order.</param>
+    /// <param name="Target">What the order is aimed at.</param>
+    /// <param name="Formation">The formation the order is given in, if any.</param>
     /// <param name="ClearQueue">Whether the order replaces the queue of the selected units. False
     /// means the order was queued after their current orders (shift-click). Verified on real
     /// replays: orders that follow another order to the same selection within the same tick
     /// (drag-building, several shift-clicks) carry false in 94-98% of the cases. The engine
     /// rejects any value other than 0 and 1.</param>
+    /// <param name="BlueprintId">The blueprint to build, for construction orders; empty otherwise.</param>
+    /// <param name="LuaParameters">The Lua argument of the order, such as the task of an
+    /// <see cref="CommandType.IssueScript"/> order; <see cref="LuaData.Nil"/> when it has none.</param>
     /// <param name="CoordinatingCommandId">The id of an earlier command of the same source that this
     /// attack coordinates with ("Coordinated Attack!": several drags onto the same target), or -1.
     /// Seen only on attack orders.</param>

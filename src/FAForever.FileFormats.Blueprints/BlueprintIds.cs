@@ -6,9 +6,16 @@ namespace FAForever.FileFormats.Blueprints
     /// </summary>
     public enum BlueprintLayer
     {
+        /// <summary>A land unit (<c>l</c>).</summary>
         Land,
+
+        /// <summary>An air unit (<c>a</c>).</summary>
         Air,
+
+        /// <summary>A naval unit (<c>s</c>).</summary>
         Naval,
+
+        /// <summary>A structure (<c>b</c>).</summary>
         Structure,
     }
 

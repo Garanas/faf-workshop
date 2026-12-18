@@ -32,6 +32,7 @@ namespace FAForever.FileFormats.Map
     /// <param name="ExpansionSpacing">Spots this close to each other, in ogrids, belong to one group.</param>
     public sealed record ExtractorThresholds(float BaseRadius = 60, float ContestedWithin = 0.15f, float ExpansionSpacing = 25)
     {
+        /// <summary>The thresholds with the defaults of their parameters (base radius 60, contested within 15%, spacing 25).</summary>
         public static ExtractorThresholds Default { get; } = new ExtractorThresholds();
 
         /// <summary>The fewest spots of one group that make an expansion.</summary>
@@ -42,6 +43,9 @@ namespace FAForever.FileFormats.Map
     /// What the guideline asks of each role, per player: at least <see cref="Min"/>, at most
     /// <see cref="Max"/> when it has one.
     /// </summary>
+    /// <param name="Role">The role the guideline is about.</param>
+    /// <param name="Min">The fewest extractors of the role per player.</param>
+    /// <param name="Max">The most extractors of the role per player; null for no limit.</param>
     public sealed record ExtractorGuideline(ExtractorRole Role, int Min, int? Max)
     {
         /// <summary>
@@ -56,6 +60,7 @@ namespace FAForever.FileFormats.Map
             new ExtractorGuideline(ExtractorRole.Contestable, 1, 2),
         ];
 
+        /// <summary>Tells whether a player's number of extractors of the role (it can be a fraction) meets the guideline.</summary>
         public bool IsMetBy(double count) => count >= Min && (Max is not { } max || count <= max);
     }
 
@@ -66,6 +71,8 @@ namespace FAForever.FileFormats.Map
     /// </summary>
     /// <param name="Layer">The layer the distances follow: the first of land, amphibious and hover that
     /// links all start positions; null when none does and the distances are straight lines.</param>
+    /// <param name="Starts">The start position markers.</param>
+    /// <param name="Extractors">The mass markers.</param>
     /// <param name="Nearest">Per extractor, its nearest and second nearest start position, by index into
     /// <paramref name="Starts"/>, with the distances in ogrids.</param>
     /// <param name="Routed">Per extractor, whether the distances follow the layer; a spot that units of the
@@ -80,14 +87,23 @@ namespace FAForever.FileFormats.Map
         IReadOnlyList<bool> Routed,
         IReadOnlyList<NearestOrigins> NearestToStarts);
 
+    /// <summary>
+    /// A mass spot with its role and its distances to the start positions.
+    /// </summary>
+    /// <param name="Marker">The mass marker.</param>
     /// <param name="Owner">The index of the nearest start position.</param>
+    /// <param name="Role">The role the spot was given.</param>
     /// <param name="Distance">The distance to that start position, in ogrids.</param>
     /// <param name="OtherDistance">The distance to the second nearest start position; infinity with one start.</param>
+    /// <param name="Routed">Whether the distances follow the navigational layer rather than a straight line.</param>
     public sealed record ExtractorSpot(MapMarker Marker, int Owner, ExtractorRole Role, float Distance, float OtherDistance, bool Routed);
 
     /// <summary>
     /// The extractor spots of a map by role, and how many each player has.
     /// </summary>
+    /// <param name="Layer">The layer the distances follow, as in <see cref="ExtractorDistances.Layer"/>.</param>
+    /// <param name="Thresholds">The thresholds the roles were decided with.</param>
+    /// <param name="Spots">Every mass spot with its role.</param>
     /// <param name="PerPlayer">Per start position, the number of spots per role. Contestable spots belong
     /// to no one: each player's count is their total divided by the number of players.</param>
     public sealed record ExtractorLayout(
@@ -96,7 +112,7 @@ namespace FAForever.FileFormats.Map
         IReadOnlyList<ExtractorSpot> Spots,
         IReadOnlyList<IReadOnlyDictionary<ExtractorRole, double>> PerPlayer)
     {
-        /// <summary>Whether every player meets the guideline of this role.</summary>
+        /// <summary>Tells whether every player meets the guideline of this role.</summary>
         public bool Meets(ExtractorGuideline guideline) => PerPlayer.All(counts => guideline.IsMetBy(counts[guideline.Role]));
 
         /// <summary>How many of the four guidelines every player meets.</summary>
@@ -112,8 +128,8 @@ namespace FAForever.FileFormats.Map
             List<Vector3> origins = [.. starts.Select(start => start.Position)];
             NavLayer? layer = navigation.FindConnectingLayer(origins);
 
-            // the search runs in blocks of the game's compression threshold (2 by 2 ogrids from 20 km,
-            // 4 by 4 from 40 km): the game itself sees no finer, and it is 4 or 16 times less work
+            // The search runs in blocks of the game's compression threshold (2 by 2 ogrids from 20 km,
+            // 4 by 4 from 40 km): the game itself sees no finer, and it is 4 or 16 times less work.
             int block = NavGenerator.GetCompressionThreshold(Math.Max(navigation.Land.Width, navigation.Land.Height));
             NavGrid? grid = layer is { } connecting ? navigation[connecting].Coarsen(block) : null;
             NearestOrigins[] field = [];
@@ -224,7 +240,7 @@ namespace FAForever.FileFormats.Map
                 roles[e] = own[e] <= t.BaseRadius ? ExtractorRole.Safe : contested ? ExtractorRole.Contestable : null;
             }
 
-            // the rest form groups on each side: spots of the same owner within the spacing of each other
+            // The rest form groups on each side: spots of the same owner within the spacing of each other.
             bool[] grouped = new bool[roles.Length];
             for (int e = 0; e < roles.Length; e++)
             {

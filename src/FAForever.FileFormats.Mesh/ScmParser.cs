@@ -5,13 +5,14 @@ using System.Text;
 namespace FAForever.FileFormats.Mesh
 {
     /// <summary>
-    /// Thrown when the bytes are not a mesh this parser understands.
+    /// The exception <see cref="ScmParser"/> throws for bytes that are not a mesh it can read: the message names the
+    /// problem and the byte where it was found.
     /// </summary>
     public sealed class ScmFormatException(string message, long offset)
         : FormatException($"At byte {offset}: {message}")
     {
         /// <summary>
-        /// The position in the file where the problem was found.
+        /// The byte offset from the start of the mesh where the problem was found.
         /// </summary>
         public long Offset { get; } = offset;
     }
@@ -51,12 +52,12 @@ namespace FAForever.FileFormats.Mesh
         /// <summary>
         /// The first four bytes of a mesh: "MODL".
         /// </summary>
-        public const int Magic = 0x4c444f4d;
+        internal const int Magic = 0x4c444f4d;
 
         /// <summary>
         /// The version of the format the game reads and this parser reads.
         /// </summary>
-        public const int Version = 5;
+        internal const int Version = 5;
 
         /// <summary>
         /// Where the bone names start: right after the header and the name <c>NAME</c>. The engine
@@ -77,6 +78,8 @@ namespace FAForever.FileFormats.Mesh
         /// <summary>
         /// Reads a mesh from a stream, from its current position to the end of the stream.
         /// </summary>
+        /// <exception cref="ScmFormatException">The bytes are not a version 5 mesh, or an offset,
+        /// index or parent in it points outside the file.</exception>
         public static Scm Parse(Stream stream)
         {
             using MemoryStream memory = new MemoryStream();
@@ -87,6 +90,7 @@ namespace FAForever.FileFormats.Mesh
         /// <summary>
         /// Reads a mesh. The offsets in its header are relative to the first byte.
         /// </summary>
+        /// <exception cref="ScmFormatException">As for <see cref="Parse(Stream)"/>.</exception>
         public static Scm Parse(ReadOnlySpan<byte> bytes)
         {
             if (bytes.Length < 48)
@@ -196,8 +200,8 @@ namespace FAForever.FileFormats.Mesh
         }
 
         /// <summary>
-        /// A reader at the start of a section. The four bytes before it usually hold the section's
-        /// name (<paramref name="name"/>), but the engine never reads them and some exporters write
+        /// Opens a reader at the start of the section <paramref name="name"/>. The four bytes before
+        /// it usually hold that name, but the engine never reads them and some exporters write
         /// another (<c>VRTX</c> for <c>VTXL</c>), so neither does the parser.
         /// </summary>
         private static Reader Section(ReadOnlySpan<byte> bytes, int offset, string name)
@@ -235,7 +239,7 @@ namespace FAForever.FileFormats.Mesh
             public float Single() => BinaryPrimitives.ReadSingleLittleEndian(Take(4));
 
             /// <summary>
-            /// A count or size, which cannot be negative.
+            /// Reads a count or size, which cannot be negative.
             /// </summary>
             public int Count()
             {
@@ -253,7 +257,7 @@ namespace FAForever.FileFormats.Mesh
             public Vector3 Vector3() => new Vector3(Single(), Single(), Single());
 
             /// <summary>
-            /// Sixteen numbers, row by row.
+            /// Reads sixteen floats, row by row.
             /// </summary>
             public Matrix4x4 Matrix4x4() => new Matrix4x4(
                 Single(), Single(), Single(), Single(),
@@ -262,7 +266,7 @@ namespace FAForever.FileFormats.Mesh
                 Single(), Single(), Single(), Single());
 
             /// <summary>
-            /// A string that ends with a zero byte.
+            /// Reads a UTF-8 string up to its zero byte, and skips the zero.
             /// </summary>
             public string String()
             {

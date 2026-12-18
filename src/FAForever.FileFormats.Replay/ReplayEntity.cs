@@ -27,6 +27,11 @@ namespace FAForever.FileFormats.Replay
     /// One order as one entity received it. The same order object is shared by every entity of
     /// the selection it went to.
     /// </summary>
+    /// <param name="Timestamp">When the order was given, in game time.</param>
+    /// <param name="CommandType">The kind of order.</param>
+    /// <param name="Position">The clicked position, or null when the order has none.</param>
+    /// <param name="BlueprintId">The blueprint to build, or null when the order has none.</param>
+    /// <param name="FromFactory">Whether the order is a factory command (<see cref="ReplayInput.IssueFactoryCommand"/>).</param>
     /// <param name="Queued">Shift-queued after the entity's previous order (not
     /// <see cref="CommandData.ClearQueue"/>); an order that is not queued replaces the queue, so
     /// it starts a new chain.</param>
@@ -46,6 +51,10 @@ namespace FAForever.FileFormats.Replay
     /// destroyed unit for a later unit of the same army, so in a long game one entity can hold the
     /// orders of several units; the replay does not say when a unit died.
     /// </summary>
+    /// <param name="EntityId">The entity id (<see cref="ReplayEntityId"/>).</param>
+    /// <param name="SourceId">The command source that gave the orders (<see cref="ReplayHeader.Clients"/>).</param>
+    /// <param name="Kind">What kind of unit the entity probably is.</param>
+    /// <param name="Orders">The orders it received, in time order.</param>
     public record ReplayEntity(
         int EntityId,
         int SourceId,

@@ -7,7 +7,8 @@ namespace FAForever.FileFormats.Replay
     public static class ReplayAnalysis
     {
         /// <summary>
-        /// The simulation runs at 10 ticks per second.
+        /// The ticks of an input (<see cref="ReplayInput.Tick"/>) per second: ten. They count the
+        /// engine's beats, which go on during a pause.
         /// </summary>
         public const int TicksPerSecond = 10;
 
@@ -24,7 +25,8 @@ namespace FAForever.FileFormats.Replay
         public record MapPosition(float X, float Z);
 
         /// <summary>
-        /// Converts the tick of an input to in-game time.
+        /// Converts the tick of an input to in-game time. After a pause the result runs a few seconds
+        /// ahead of the game's own clock, because the tick counts beats (see <see cref="TicksPerSecond"/>).
         /// </summary>
         public static TimeSpan GetTimestamp(ReplayInput input)
         {

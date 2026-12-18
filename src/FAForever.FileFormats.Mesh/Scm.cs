@@ -19,6 +19,10 @@ namespace FAForever.FileFormats.Mesh
         /// </summary>
         public required IReadOnlyList<ScmBone> Bones { get; init; }
 
+        /// <summary>
+        /// The vertices in the rest pose. <see cref="Indices"/> point into this list; a mesh has at
+        /// most <see cref="ScmWriter.MaxVertices"/>.
+        /// </summary>
         public required IReadOnlyList<ScmVertex> Vertices { get; init; }
 
         /// <summary>
@@ -54,14 +58,17 @@ namespace FAForever.FileFormats.Mesh
     }
 
     /// <summary>
-    /// A bone of a mesh.
+    /// A bone of the skeleton of a <see cref="Scm"/>.
     /// </summary>
-    /// <param name="Name">The name the game knows the bone by, e.g. <c>Turret_Barrel</c>.</param>
-    /// <param name="RestPoseInverse">From the mesh's space to the bone's space in the rest pose.</param>
-    /// <param name="Position">The position relative to the parent bone.</param>
+    /// <param name="Name">The name the game knows the bone by, e.g. <c>Turret_Barrel</c>. The engine
+    /// looks bones up by name, case-sensitively.</param>
+    /// <param name="RestPoseInverse">From the mesh's space to the bone's space in the rest pose, row
+    /// by row for row vectors, as the file stores it.</param>
+    /// <param name="Position">The position relative to the parent bone, in ogrids.</param>
     /// <param name="Rotation">The rotation relative to the parent bone.</param>
-    /// <param name="Parent">The index of the parent bone, -1 for the root. A parent comes before its
-    /// children: the engine updates the pose in one pass from the first bone to the last.</param>
+    /// <param name="Parent">The index of the parent bone in <see cref="Scm.Bones"/>, -1 for the root.
+    /// A parent comes before its children: the engine updates the pose in one pass from the first
+    /// bone to the last.</param>
     /// <param name="FirstVertex">The index of the first vertex that moves with the bone. The game's
     /// exporter sorts the vertices and triangles by bone and fills this in; other exporters mostly
     /// leave it 0. The engine never reads it; it is kept so that a mesh writes back to the same bytes.</param>
@@ -77,24 +84,24 @@ namespace FAForever.FileFormats.Mesh
         int TriangleCount = 0);
 
     /// <summary>
-    /// A vertex of a mesh in the rest pose.
+    /// A vertex of a <see cref="Scm"/> in the rest pose.
     /// </summary>
-    /// <param name="Position">The position in the mesh's space.</param>
+    /// <param name="Position">The position in the mesh's space, in ogrids.</param>
     /// <param name="Normal">The normal of the surface.</param>
     /// <param name="Tangent">The tangent of the normal map's space; the normal map's alpha (its y)
     /// tilts the normal along it. In the game's meshes it points against the texture's u
-    /// (<see cref="GlbWriter.Tangent"/> turns it round for glTF).</param>
+    /// (<see cref="GlbWriter"/> turns it round for glTF).</param>
     /// <param name="Binormal">The binormal of the normal map's space; the normal map's green (its x)
     /// tilts the normal along it. In the game's meshes it points against the texture's v.</param>
     /// <param name="Uv0">The texture coordinates of the albedo and the specular (team colour) map.</param>
     /// <param name="Uv1">The second set of texture coordinates, which the game's shaders read the normal
     /// map with (<c>texcoord0.zw</c> in <c>effects/mesh.fx</c>).</param>
-    /// <param name="Bone0">The bone the vertex moves with, with weight 1: the only bone the game's
-    /// shaders read.</param>
-    /// <param name="Bone1">A second bone, for skinning. The game's meshes leave it 0, as the next two,
-    /// and the shaders never read them.</param>
-    /// <param name="Bone2">A third bone.</param>
-    /// <param name="Bone3">A fourth bone.</param>
+    /// <param name="Bone0">The index in <see cref="Scm.Bones"/> of the bone the vertex moves with,
+    /// with weight 1: the only bone the game's shaders read.</param>
+    /// <param name="Bone1">A second bone index. The game's meshes leave it 0, as the next two, and
+    /// the shaders never read them.</param>
+    /// <param name="Bone2">A third bone index.</param>
+    /// <param name="Bone3">A fourth bone index.</param>
     public readonly record struct ScmVertex(
         Vector3 Position,
         Vector3 Normal,

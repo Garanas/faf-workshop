@@ -1,4 +1,3 @@
-
 namespace FAForever.FileFormats.Replay
 {
     /// <summary>
@@ -8,22 +7,52 @@ namespace FAForever.FileFormats.Replay
     /// </summary>
     public enum CommandCategory
     {
+        /// <summary>Moving: plain and formation moves, assist-move and dive.</summary>
         Move,
+
+        /// <summary>Attacking a target or ground position, overcharge included.</summary>
         Attack,
+
+        /// <summary>Attack-moves: moving while engaging what is met.</summary>
         Aggressive,
+
+        /// <summary>Patrolling, ferry routes included.</summary>
         Patrol,
+
+        /// <summary>Constructing: factory queues, mobile building and upgrades.</summary>
         Build,
+
+        /// <summary>Missiles: launching nukes and tactical missiles and building them in silos.</summary>
         Launch,
+
+        /// <summary>Reclaiming, and sacrificing.</summary>
         Reclaim,
+
+        /// <summary>Repairing, and assisting construction.</summary>
         Repair,
+
+        /// <summary>Capturing an enemy unit.</summary>
         Capture,
+
+        /// <summary>Guarding a unit, and assisting a commander.</summary>
         Guard,
+
+        /// <summary>Transports: loading, unloading, detaching and docking.</summary>
         Transport,
+
+        /// <summary>Teleporting.</summary>
         Teleport,
+
+        /// <summary>Stopping, pausing, self-destructing and destroying.</summary>
         Stop,
+
+        /// <summary>Everything else, and command types this version does not know.</summary>
         Special,
     }
 
+    /// <summary>
+    /// Classifies command types into <see cref="CommandCategory"/> values.
+    /// </summary>
     public static class CommandCategories
     {
         /// <summary>

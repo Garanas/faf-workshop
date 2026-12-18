@@ -45,6 +45,7 @@ namespace FAForever.FileFormats.Mesh
         /// <summary>
         /// Writes a mesh to a new array.
         /// </summary>
+        /// <exception cref="ArgumentException">As for <see cref="Write(Scm, Stream)"/>.</exception>
         public static byte[] Write(Scm scm)
         {
             using MemoryStream memory = new MemoryStream();
@@ -64,7 +65,7 @@ namespace FAForever.FileFormats.Mesh
         {
             Validate(scm);
 
-            // the sections are laid out first: the header points at all of them
+            // The sections are laid out first, because the header points at all of them.
             int namesOffset = ScmParser.NamesOffset;
             int[] nameOffsets = new int[scm.Bones.Count];
             int position = namesOffset;
@@ -148,8 +149,9 @@ namespace FAForever.FileFormats.Mesh
         }
 
         /// <summary>
-        /// The number of bones that vertices move with, as the game's exporter stores it in the
-        /// header: one more than the highest bone a vertex uses. The exporter puts those bones first.
+        /// Counts the bones that vertices move with, as the game's exporter stores it in the header:
+        /// one more than the highest bone index a vertex uses, 0 for a mesh without vertices. The
+        /// exporter puts those bones first in <see cref="Scm.Bones"/>.
         /// </summary>
         public static int WeightedBoneCount(Scm scm)
         {
@@ -162,8 +164,8 @@ namespace FAForever.FileFormats.Mesh
         }
 
         /// <summary>
-        /// The first multiple of the alignment that leaves room for a section's name and at least one
-        /// byte of padding before it, as the game's exporter does.
+        /// Returns the first multiple of the alignment that leaves room for a section's name and at
+        /// least one byte of padding after <paramref name="end"/>, as the game's exporter does.
         /// </summary>
         private static int Align(int end) => (end + 5 + Alignment - 1) / Alignment * Alignment;
 
@@ -275,7 +277,7 @@ namespace FAForever.FileFormats.Mesh
             }
 
             /// <summary>
-            /// A string followed by a zero byte.
+            /// Writes a UTF-8 string followed by a zero byte.
             /// </summary>
             public void String(string text)
             {

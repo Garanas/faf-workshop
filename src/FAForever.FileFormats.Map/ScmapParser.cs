@@ -62,9 +62,9 @@ namespace FAForever.FileFormats.Map
                 throw new ScmapFormatException($"Unknown major version {major}, expected 2", 4);
             }
 
-            // the preview's header: 0xbeeffeed, its version (2), the terrain's size as floats (the
+            // The preview's header holds 0xbeeffeed, its version (2), the terrain's size as floats (the
             // heightmap repeats it, so it is not kept), a name in UTF-16 up to a zero, and a count of
-            // (tag, value) pairs
+            // (tag, value) pairs.
             int previewStart = r.Position;
             if (r.UInt32() != PreviewMagic)
             {
@@ -97,7 +97,7 @@ namespace FAForever.FileFormats.Map
             ushort[] samples = r.UInt16s(checked((width + 1) * (height + 1)));
             ScmapHeightmap heightmap = new ScmapHeightmap(width, height, heightScale, samples);
 
-            // whether the terrain shader is composite, from version 54 on
+            // From version 54 on, a byte says whether the terrain shader is composite.
             bool compositeTerrainShader = version >= 54 && r.Byte() != 0;
 
             string terrainShader = r.String();
@@ -171,7 +171,7 @@ namespace FAForever.FileFormats.Map
             ScmapTerrainLayer[] layers;
             if (version >= 54)
             {
-                // ten albedo textures, then nine normal maps: the top layer has none
+                // Ten albedo textures come first, then nine normal maps: the top layer has none.
                 (string Path, float Scale)[] albedos = new (string, float)[10];
                 for (int i = 0; i < albedos.Length; i++)
                 {
@@ -187,7 +187,7 @@ namespace FAForever.FileFormats.Map
             }
             else
             {
-                // a string and a number the engine discards, then always six layers
+                // A string and a number the engine discards come first, then always six layers.
                 tileset = r.String();
                 storedLayerCount = r.Int32();
                 layers = new ScmapTerrainLayer[Version53LayerCount];
@@ -199,7 +199,7 @@ namespace FAForever.FileFormats.Map
                 }
             }
 
-            // the decal manager's counters: the next decal id and the next decal group id
+            // The decal manager's counters: the next decal id and the next decal group id.
             int nextDecalId = r.Int32();
             int nextDecalGroupId = r.Int32();
 
@@ -238,8 +238,8 @@ namespace FAForever.FileFormats.Map
                 decalGroups[i] = new ScmapDecalGroup(id, name, decalIds);
             }
 
-            // the normal map: the size of its tiles (at most 2048 by 2048), then the tiles, which the
-            // engine skips (it makes the normal map from the heightmap)
+            // The normal map is the size of its tiles (at most 2048 by 2048), then the tiles, which the
+            // engine skips (it makes the normal map from the heightmap).
             int normalMapTileWidth = r.Int32();
             int normalMapTileHeight = r.Int32();
             byte[][] normalMaps = new byte[r.Count()][];
@@ -262,7 +262,7 @@ namespace FAForever.FileFormats.Map
                 }
             }
 
-            // a count of water maps, of which the engine uses the first
+            // A count of water maps follows, of which the engine uses the first.
             int waterMapStart = r.Position;
             int waterMapCount = r.Count();
             if (waterMapCount == 0)
@@ -276,7 +276,7 @@ namespace FAForever.FileFormats.Map
                 extraWaterMaps[i] = r.Bytes(r.Count());
             }
 
-            // the masks and the terrain types follow the heightmap's size, whatever the normal map's
+            // The masks and the terrain types follow the heightmap's size, whatever the normal map's.
             int halfSize = checked(width / 2 * (height / 2));
             byte[] foam = r.Bytes(halfSize);
             byte[] flatness = r.Bytes(halfSize);
@@ -358,7 +358,7 @@ namespace FAForever.FileFormats.Map
         /// <summary>
         /// The layers a version 53 map holds: the engine always reads six.
         /// </summary>
-        public const int Version53LayerCount = 6;
+        internal const int Version53LayerCount = 6;
 
         /// <summary>
         /// The decals of the strategic view (<c>Cartographic::ReadDecals</c> and
@@ -390,7 +390,7 @@ namespace FAForever.FileFormats.Map
 
         private static ScmapWater ReadWater(ref Reader r)
         {
-            // any byte other than 0 means water to the engine
+            // Any byte other than 0 means water to the engine.
             bool hasWater = r.Byte() != 0;
             float elevation = r.Single();
             float elevationDeep = r.Single();
@@ -411,7 +411,7 @@ namespace FAForever.FileFormats.Map
             string cubemap = r.String();
             string waterRamp = r.String();
 
-            // the four repeats come first, then the movement and texture of each layer
+            // The four repeats come first, then the movement and texture of each layer.
             float[] repeats = [r.Single(), r.Single(), r.Single(), r.Single()];
             ScmapWaveTexture[] waveTextures = new ScmapWaveTexture[repeats.Length];
             for (int i = 0; i < waveTextures.Length; i++)
@@ -472,7 +472,7 @@ namespace FAForever.FileFormats.Map
             Vector3 cirrusColor = r.Vector3();
             string cirrusTexture = r.String();
 
-            // a count the engine ignores: it always reads four layers
+            // A count the engine ignores comes first: it always reads four layers.
             r.Skip(4);
             ScmapCirrusLayer[] cirrusLayers = new ScmapCirrusLayer[ScmapSkybox.CirrusLayerCount];
             for (int i = 0; i < cirrusLayers.Length; i++)

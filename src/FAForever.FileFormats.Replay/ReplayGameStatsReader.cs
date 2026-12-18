@@ -9,7 +9,7 @@ namespace FAForever.FileFormats.Replay
     /// do not control, so missing or mistyped fields read as 0 and anything that is not JSON
     /// at all yields null: it never throws.
     /// </summary>
-    public static class ReplayGameStatsReader
+    internal static class ReplayGameStatsReader
     {
         /// <summary>The ModeratorEvent message prefix the GpgNetSend hook writes for this command.</summary>
         public const string MessagePrefix = "GpgNetSend with command 'JsonStats' and data '";

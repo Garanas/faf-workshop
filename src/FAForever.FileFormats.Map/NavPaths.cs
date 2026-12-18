@@ -12,8 +12,13 @@ namespace FAForever.FileFormats.Map
     /// <summary>
     /// The two origins closest to an ogrid along a layer, by index; -1 and infinity where fewer reach it.
     /// </summary>
+    /// <param name="First">The index of the closest origin, -1 for none.</param>
+    /// <param name="FirstDistance">The distance to it in ogrids; infinity for none.</param>
+    /// <param name="Second">The index of the second closest origin, -1 for none.</param>
+    /// <param name="SecondDistance">The distance to it in ogrids; infinity for none.</param>
     public readonly record struct NearestOrigins(int First, float FirstDistance, int Second, float SecondDistance)
     {
+        /// <summary>No origin reaches the ogrid.</summary>
         public static NearestOrigins None { get; } = new NearestOrigins(-1, float.PositiveInfinity, -1, float.PositiveInfinity);
     }
 
@@ -29,7 +34,7 @@ namespace FAForever.FileFormats.Map
         private const float Diagonal = 1.41421356f;
 
         /// <summary>
-        /// The distance in ogrids from a position to every ogrid of the grid, row by row; infinity
+        /// Measures the distance in ogrids from a position to every ogrid of the grid, row by row; infinity
         /// where units of this layer cannot get to from there.
         /// </summary>
         public static float[] DistancesFrom(NavGrid grid, Vector3 origin)
@@ -65,7 +70,7 @@ namespace FAForever.FileFormats.Map
         }
 
         /// <summary>
-        /// For every ogrid, the two origins closest to it along the layer, in one search from all
+        /// Finds, for every ogrid, the two origins closest to it along the layer, in one search from all
         /// origins together: it costs about twice one search, where measuring from each origin
         /// apart would cost one search per origin. At an origin's own ogrid, the first is that origin
         /// and the second the closest other one. At most 32 origins.
@@ -95,7 +100,7 @@ namespace FAForever.FileFormats.Map
             Array.Fill(firstSource, -1);
             Array.Fill(secondSource, -1);
 
-            // an entry is cell * 32 + origin, in the bucket of its distance modulo the ring's size
+            // An entry is cell * 32 + origin, in the bucket of its distance modulo the ring's size.
             List<int>[] ring = new List<int>[Buckets];
             for (int i = 0; i < ring.Length; i++)
             {
@@ -115,7 +120,7 @@ namespace FAForever.FileFormats.Map
             for (int distance = 0; pending > 0; distance++)
             {
                 List<int> bucket = ring[distance % Buckets];
-                // steps cost at least 1000, so nothing is added to this bucket while it is emptied
+                // Steps cost at least 1000, so nothing is added to this bucket while it is emptied.
                 for (int e = 0; e < bucket.Count; e++)
                 {
                     int cell = bucket[e] >> 5;
@@ -170,7 +175,7 @@ namespace FAForever.FileFormats.Map
         }
 
         /// <summary>
-        /// The shortest route between two positions, or null when units of this layer cannot path
+        /// Finds the shortest route between two positions, or null when units of this layer cannot path
         /// from one to the other. An A* search: the octile distance to the end, which no route can
         /// beat, keeps it to a corridor around the route.
         /// </summary>

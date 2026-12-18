@@ -35,17 +35,17 @@ namespace FAForever.FileFormats.Map
         /// <summary>
         /// The deepest water amphibious units path through.
         /// </summary>
-        public const float MaxWaterDepthAmphibious = 25;
+        internal const float MaxWaterDepthAmphibious = 25;
 
         /// <summary>
         /// The shallowest water naval units path through.
         /// </summary>
-        public const float MinWaterDepthNaval = 1.5f;
+        internal const float MinWaterDepthNaval = 1.5f;
 
         /// <summary>
         /// The shallowest water hover units cross regardless of the slope below it.
         /// </summary>
-        public const float MinWaterDepthHover = 1;
+        internal const float MinWaterDepthHover = 1;
 
         /// <summary>
         /// The area of an ogrid in square kilometres: 20 by 20 metres.
@@ -55,12 +55,12 @@ namespace FAForever.FileFormats.Map
         /// <summary>
         /// Labels smaller than this many ogrids (0.16 km²) without resource markers are culled.
         /// </summary>
-        public const int CullBelowCells = 400;
+        internal const int CullBelowCells = 400;
 
         /// <summary>
         /// The number of quadtrees per axis.
         /// </summary>
-        public const int LabelCompressionTreesPerAxis = 16;
+        internal const int LabelCompressionTreesPerAxis = 16;
 
         /// <summary>
         /// The playable area the game generates the mesh for: the first area of the save file when
@@ -76,6 +76,8 @@ namespace FAForever.FileFormats.Map
         /// <summary>
         /// Generates the mesh of a map.
         /// </summary>
+        /// <param name="scmap">The map's terrain, water and terrain types.</param>
+        /// <param name="save">The map's save file, whose resource markers are assigned to labels.</param>
         /// <param name="playableArea">The playable area, e.g. from <see cref="FindPlayableArea"/>; null for the whole map.</param>
         public static MapNavigation Generate(Scmap scmap, MapSave save, MapArea? playableArea = null) =>
             Generate(scmap.Heightmap, scmap.Water.HasWater ? scmap.Water.Elevation : null, scmap.TerrainTypes, save.Markers, playableArea);
@@ -83,9 +85,11 @@ namespace FAForever.FileFormats.Map
         /// <summary>
         /// Generates the mesh from the parts of a map it depends on.
         /// </summary>
+        /// <param name="heightmap">The heights of the terrain.</param>
         /// <param name="waterElevation">The height of the water surface; null for a map without water.</param>
         /// <param name="terrainTypes">The terrain type code of every ogrid, row by row.</param>
         /// <param name="markers">The markers; the mass and hydrocarbon ones are assigned to labels.</param>
+        /// <param name="playableArea">The playable area, e.g. from <see cref="FindPlayableArea"/>; null for the whole map.</param>
         /// <param name="forcedOpen">Per ogrid, row by row, whether it counts as flat and on a terrain
         /// type that does not block, whatever the heights and types say: a map editor's marks of
         /// where units must be able to pass; null for none. The game itself has no such thing.</param>
@@ -122,21 +126,22 @@ namespace FAForever.FileFormats.Map
             LayerBuilder[] layers = hasWater ? [land, water, hover, amphibious] : [land, water];
             foreach (LayerBuilder layer in layers)
             {
-                // naval units compress twice as coarse (GenerateCompressionGrids)
+                // Naval units compress twice as coarse (GenerateCompressionGrids).
                 int blockSize = Math.Min(layer.Layer == NavLayer.Water ? 2 * threshold : threshold, treeSize / 2);
                 ApplyCompression(layer.Pathable, width, height, blockSize);
                 layer.GenerateLabels();
                 cancel.ThrowIfCancellationRequested();
             }
 
-            // GenerateMarkerMetadata: only the land layer, and on maps with water the hover and amphibious layers
+            // As GenerateMarkerMetadata does, only the land layer gets markers, and on maps with water
+            // the hover and amphibious layers.
             LayerBuilder[] withMarkers = hasWater ? [land, hover, amphibious] : [land];
             foreach (LayerBuilder layer in withMarkers)
             {
                 layer.AddMarkers(markers);
             }
 
-            // GenerateCullLabels
+            // Mirrors GenerateCullLabels: small labels without resource markers go.
             foreach (LayerBuilder layer in layers)
             {
                 layer.Cull();
@@ -156,7 +161,7 @@ namespace FAForever.FileFormats.Map
         /// The compression threshold of <c>Generate</c>: 1, doubled from 1024 ogrids (20 km) and
         /// again from 2048 (40 km).
         /// </summary>
-        public static int GetCompressionThreshold(int mapSize) =>
+        internal static int GetCompressionThreshold(int mapSize) =>
             mapSize >= 2048 ? 4 : mapSize >= 1024 ? 2 : 1;
 
         #region Caches
@@ -176,7 +181,7 @@ namespace FAForever.FileFormats.Map
             ushort[] samples = heightmap.Samples;
             float scale = heightmap.Scale;
 
-            // GetTerrainHeight and GetSurfaceHeight at the corners of the ogrids
+            // The game reads GetTerrainHeight and GetSurfaceHeight at the corners of the ogrids.
             float[] terrain = new float[samples.Length];
             float[] depth = new float[samples.Length];
             for (int i = 0; i < samples.Length; i++)
@@ -208,9 +213,9 @@ namespace FAForever.FileFormats.Map
 
                     averageDepth[cell] = (depth[topLeft] + depth[bottomLeft] + depth[topRight] + depth[bottomRight]) * 0.25f;
 
-                    // the game samples the playable area and the terrain type at the ogrid's
-                    // far corner (absX = bx + x for x = 1 .. size); past the last row or column
-                    // that is outside the map, where the terrain type is Default
+                    // The game samples the playable area and the terrain type at the ogrid's
+                    // far corner (absX = bx + x for x = 1 .. size). Past the last row or column
+                    // that is outside the map, where the terrain type is Default.
                     int ax = x + 1;
                     int az = z + 1;
                     bool playable = tlx <= ax && brx >= ax && tlz <= az && brz >= az;
@@ -249,16 +254,16 @@ namespace FAForever.FileFormats.Map
 
         private delegate bool PathingRule(bool flat, float depth, bool open);
 
-        // ComputeLandPathingMatrix
+        // Mirrors ComputeLandPathingMatrix.
         private static bool LandRule(bool flat, float depth, bool open) => depth <= 0 && open && flat;
 
-        // ComputeNavalPathingMatrix
+        // Mirrors ComputeNavalPathingMatrix.
         private static bool NavalRule(bool flat, float depth, bool open) => depth >= MinWaterDepthNaval && open;
 
-        // ComputeHoverPathingMatrix
+        // Mirrors ComputeHoverPathingMatrix.
         private static bool HoverRule(bool flat, float depth, bool open) => open && (depth >= MinWaterDepthHover || flat);
 
-        // ComputeAmphPathingMatrix
+        // Mirrors ComputeAmphPathingMatrix.
         private static bool AmphibiousRule(bool flat, float depth, bool open) => depth <= MaxWaterDepthAmphibious && open && flat;
 
         private static bool[] Pathable(Caches caches, PathingRule rule)

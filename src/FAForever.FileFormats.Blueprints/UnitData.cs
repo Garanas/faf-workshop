@@ -13,6 +13,9 @@ namespace FAForever.FileFormats.Blueprints
     /// <param name="units">The units, sorted by blueprint id.</param>
     public sealed class UnitData(IReadOnlyList<UnitSummary> units)
     {
+        /// <summary>
+        /// The units, sorted by blueprint id.
+        /// </summary>
         public IReadOnlyList<UnitSummary> Units { get; } = units;
 
         /// <summary>
@@ -82,6 +85,9 @@ namespace FAForever.FileFormats.Blueprints
         /// <summary>What changed from one game version's units to another's, by blueprint id.</summary>
         public sealed record Difference(IReadOnlyList<string> Added, IReadOnlyList<string> Removed, IReadOnlyList<string> Changed)
         {
+            /// <summary>
+            /// Whether no unit was added, removed or changed.
+            /// </summary>
             public bool IsEmpty => Added.Count == 0 && Removed.Count == 0 && Changed.Count == 0;
         }
 

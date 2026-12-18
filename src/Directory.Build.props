@@ -1,0 +1,37 @@
+<Project>
+  <!-- Imported by every project under src/, after the settings every project shares (the root Directory.Build.props). -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- The FileFormats libraries are published to nuget.org as packages (.github/workflows/packages.yml, on a
+       tag `libraries/<version>`). They share one version, bumped here for all five at once, because a change
+       in Lua ships Blueprints, Map and Replay again anyway. Each library's csproj sets its own Description and
+       PackageTags and keeps a README.md next to it, which is the package's page on nuget.org. The doc comments
+       ship with the package, so every public member has one (CS1591 otherwise; see the root guide, "Writing
+       style: code and comments"). -->
+  <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('FAForever.FileFormats.'))">
+    <Version>1.0.0</Version>
+    <Authors>(Jip) Willem Wijnia</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Garanas/faf-workshop</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Garanas/faf-workshop</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- A public member without a doc comment fails the build: the packages ship the comments as IntelliSense. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
+    <!-- Source Link: the symbols package lets a debugger step into the library's source on GitHub. -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup Condition="$(MSBuildProjectName.StartsWith('FAForever.FileFormats.')) And Exists('$(MSBuildProjectDirectory)/README.md')">
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <!-- The apps are not packages. -->
+  <PropertyGroup Condition="!$(MSBuildProjectName.StartsWith('FAForever.FileFormats.'))">
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

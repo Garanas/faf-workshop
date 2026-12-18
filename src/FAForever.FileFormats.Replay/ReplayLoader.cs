@@ -8,8 +8,24 @@ using FAForever.FileFormats.Lua;
 
 namespace FAForever.FileFormats.Replay
 {
-    public enum ReplayCompression { Gzip, Zstd }
+    /// <summary>
+    /// The compression of a FAForever replay's body, named by the <c>compression</c> field of its metadata.
+    /// </summary>
+    internal enum ReplayCompression
+    {
+        /// <summary>The older body: base64 text of a zlib stream after four bytes of size (every body whose metadata does not say "zstd").</summary>
+        Gzip,
 
+        /// <summary>A zstd stream.</summary>
+        Zstd,
+    }
+
+    /// <summary>
+    /// Loads replays: a <c>.fafreplay</c> (a JSON metadata line, then a compressed body) or a
+    /// <c>.scfareplay</c> (the raw body the game records), in one call or in stages
+    /// (<see cref="ProcessReplayStage(ReplayLoadingStage.NotStarted)"/>) for a caller that must give the
+    /// thread back in between, such as a browser.
+    /// </summary>
     public static class ReplayLoader
     {
         // Commands are immutable records, so the values without (or with little) content can be shared.
@@ -135,11 +151,12 @@ namespace FAForever.FileFormats.Replay
         }
 
         /// <summary>
-        /// Loads all the user input up to the threshold. If no threshold is defined then all input is loaded by default.
+        /// Reads messages of the input stream, up to <paramref name="inputToProcess"/> of them, and adds
+        /// them to the results of the earlier call.
         /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="invariant"></param>
-        /// <param name="inputToProcess"></param>
+        /// <param name="reader">The body, positioned at the next message.</param>
+        /// <param name="invariant">What the earlier call returned, to continue where it stopped; null to start at the current position of the reader.</param>
+        /// <param name="inputToProcess">The number of messages to read; null reads to the end of the stream.</param>
         private static ReplayBodyInvariant LoadReplayInputs(ReplayBinaryReader reader, ReplayBodyInvariant? invariant, int? inputToProcess)
         {
             // setup the locals based on the (optional) invariant
@@ -464,12 +481,9 @@ namespace FAForever.FileFormats.Replay
         }
 
         /// <summary>
-        /// Loads in the scenario information from the replay.
-        /// 
-        /// In practice this is a copy of the information from the `_scenario.lua` file of the chosen map. Because of that the content is fairly reliable, but at the same time it can contain anything.
+        /// Reads the map information of the scenario: a copy of the <c>_scenario.lua</c> file of the
+        /// chosen map. The content is fairly reliable, but it can contain anything.
         /// </summary>
-        /// <param name="luaScenario"></param>
-        /// <returns></returns>
         private static ReplayScenarioMap LoadScenarioMap(LuaData.Table luaScenario)
         {
             LuaData.Table? sizeTable = luaScenario.TryGetTableValue("size", out var luaSize) ? luaSize : null;
@@ -491,13 +505,10 @@ namespace FAForever.FileFormats.Replay
         }
 
         /// <summary>
-        /// Loads in the scenario options as defined in the lobby. 
-        /// 
-        /// These options reflect the following file: https://github.com/FAForever/fa/blob/develop/lua/ui/lobby/lobbyOptions.lua
-        /// In practice however, all mod options are sent to the scenario by default too. As a result this Lua table can contain quite literally anything. 
+        /// Reads the game options of the lobby, which reflect
+        /// <c>lua/ui/lobby/lobbyOptions.lua</c> in the FA repository. All mod options are sent to the
+        /// scenario as well, so the table can contain anything.
         /// </summary>
-        /// <param name="luaScenario"></param>
-        /// <returns></returns>
         private static ReplayScenarioOptions LoadScenarioOptions(LuaData.Table luaScenario)
         {
             if (!luaScenario.TryGetTableValue("Options", out LuaData.Table? options) || options is null)
@@ -843,12 +854,12 @@ namespace FAForever.FileFormats.Replay
         }
 
         /// <summary>
-        /// Processes the metadata of a replay from FAForever and returns the intermediate results. 
-        /// 
-        /// This allows the process to exit periodically, make room for other code to run, and then continue where it left off. This is useful for single threaded environments such as WebAssembly that is used by Blazor.
+        /// Reads the metadata line of a replay from FAForever, the first step of loading in stages
+        /// (see <see cref="ReplayLoadingStage"/>): the stages let a single threaded caller, such as a
+        /// Blazor WebAssembly app, give the thread back between steps.
         /// </summary>
-        /// <param name="stage"></param>
-        /// <returns></returns>
+        /// <param name="stage">The compressed file; the stream's position is left after the metadata.</param>
+        /// <returns><see cref="ReplayLoadingStage.WithMetadata"/>, or <see cref="ReplayLoadingStage.Failed"/> when there is no metadata.</returns>
         public static ReplayLoadingStage ProcessReplayStage(ReplayLoadingStage.NotStarted stage)
         {
             ReplayBinaryReader reader = new ReplayBinaryReader(stage.Stream);
@@ -864,12 +875,10 @@ namespace FAForever.FileFormats.Replay
 
 
         /// <summary>
-        /// Decompresses the replay and returns the intermediate results.
-        /// 
-        /// This allows the process to exit periodically, make room for other code to run, and then continue where it left off. This is useful for single threaded environments such as WebAssembly that is used by Blazor.
+        /// Decompresses the body of a replay from FAForever, the second step of loading in stages.
         /// </summary>
-        /// <param name="stage"></param>
-        /// <returns></returns>
+        /// <param name="stage">The stage with the metadata; its stream is disposed, so it is not reusable.</param>
+        /// <returns><see cref="ReplayLoadingStage.Decompressed"/>, or <see cref="ReplayLoadingStage.Failed"/> when the body cannot be decompressed.</returns>
         public static ReplayLoadingStage ProcessReplayStage(ReplayLoadingStage.WithMetadata stage)
         {
             ReplayCompression replayCompression = ReplayCompression.Gzip;
@@ -891,12 +900,12 @@ namespace FAForever.FileFormats.Replay
         }
 
         /// <summary>
-        /// Processes the scenario of a replay and returns the intermediate results.
-        /// 
-        /// This allows the process to exit periodically, make room for other code to run, and then continue where it left off. This is useful for single threaded environments such as WebAssembly that is used by Blazor.
+        /// Reads the header of a decompressed replay (game version, map, scenario, clients, armies), the
+        /// third step of loading in stages. A raw <c>.scfareplay</c> starts here:
+        /// <c>new ReplayLoadingStage.Decompressed(stream, null)</c>.
         /// </summary>
-        /// <param name="stage"></param>
-        /// <returns></returns>
+        /// <param name="stage">The decompressed body; a stream that does not expose its buffer is copied into one that does.</param>
+        /// <returns><see cref="ReplayLoadingStage.WithScenario"/>.</returns>
         public static ReplayLoadingStage ProcessReplayStage(ReplayLoadingStage.Decompressed stage)
         {
             ReplayBinaryReader reader = new ReplayBinaryReader(WithAccessibleBuffer(stage.Stream));
@@ -905,12 +914,11 @@ namespace FAForever.FileFormats.Replay
         }
 
         /// <summary>
-        /// Processes a portion of the input of a replay and returns the intermediate results.
-        /// 
-        /// This allows the process to exit periodically, make room for other code to run, and then continue where it left off. This is useful for single threaded environments such as WebAssembly that is used by Blazor.
+        /// Reads the first batch of messages of the input stream, the fourth step of loading in stages.
         /// </summary>
-        /// <param name="stage"></param>
-        /// <returns></returns>
+        /// <param name="stage">The stage with the header.</param>
+        /// <param name="batchSize">The number of messages to read.</param>
+        /// <returns><see cref="ReplayLoadingStage.AtInput"/>; a stream shorter than the batch is read to the end, which is reported by the next step.</returns>
         public static ReplayLoadingStage ProcessReplayStage(ReplayLoadingStage.WithScenario stage, int batchSize = 1000)
         {
             ReplayBodyInvariant replayBodyInvariant = LoadReplayInputs(stage.Stream, null, batchSize);
@@ -918,12 +926,13 @@ namespace FAForever.FileFormats.Replay
         }
 
         /// <summary>
-        /// Processes a portion of the input of a replay and returns the intermediate results.
-        /// 
-        /// This allows the process to exit periodically, make room for other code to run, and then continue where it left off. This is useful for single threaded environments such as WebAssembly that is used by Blazor.
+        /// Reads the next batch of messages of the input stream, the last step of loading in stages;
+        /// call it until it returns <see cref="ReplayLoadingStage.Complete"/>.
+        /// <see cref="ReplayBodyInvariant.PercentageProcessed"/> of the stage says how far it is.
         /// </summary>
-        /// <param name="stage"></param>
-        /// <returns></returns>
+        /// <param name="stage">The stage the previous call returned.</param>
+        /// <param name="batchSize">The number of messages to read.</param>
+        /// <returns><see cref="ReplayLoadingStage.Complete"/> once the stream is read to its end, else <see cref="ReplayLoadingStage.AtInput"/>.</returns>
         public static ReplayLoadingStage ProcessReplayStage(ReplayLoadingStage.AtInput stage, int batchSize = 1000)
         {
             ReplayBodyInvariant replayBodyInvariant = LoadReplayInputs(stage.Stream, stage.BodyInvariant, batchSize);
@@ -939,12 +948,12 @@ namespace FAForever.FileFormats.Replay
 
 
         /// <summary>
-        /// Loads a FAForever replay from memory. 
-        /// 
-        /// Loads the replay from start to finish, if intermediate steps are required then please see the ProcessReplayStage methods.
+        /// Loads a <c>.fafreplay</c> from start to finish: the metadata line, then the compressed body.
+        /// A caller that must give the thread back in between uses
+        /// <see cref="ProcessReplayStage(ReplayLoadingStage.NotStarted)"/>.
         /// </summary>
-        /// <param name="stream"></param>
-        /// <returns></returns>
+        /// <param name="stream">The whole file, read from its current position.</param>
+        /// <returns>The parsed replay. A message that cannot be read becomes a <see cref="ReplayInput.Error"/> in its body.</returns>
         public static Replay LoadFAFReplayFromMemory(Stream stream)
         {
             ReplayBinaryReader reader = new ReplayBinaryReader(stream);
@@ -972,8 +981,10 @@ namespace FAForever.FileFormats.Replay
         /// The path is the third string of the header, so a few hundred decompressed bytes hold it. A zstd
         /// body decompresses one block at a time and a block holds up to 128 KB, so the start may need the
         /// first block in full: about 130 KB after the metadata line at most, often far less (32 KB for a
-        /// 10 player game). Returns null when the start is too short for it or is not a replay.
+        /// 10 player game).
         /// </summary>
+        /// <param name="start">The first bytes of the file: the metadata line and the start of the compressed body.</param>
+        /// <returns>The path, or null when the start is too short for it or is not a replay.</returns>
         public static string? TryReadMapPath(ReadOnlySpan<byte> start)
         {
             int endOfMetadata = start.IndexOf((byte)'\n');
@@ -1052,12 +1063,12 @@ namespace FAForever.FileFormats.Replay
         }
 
         /// <summary>
-        /// Loads a SCFA replay from memory.
-        /// 
-        /// Loads the replay from start to finish, if intermediate steps are required then please see the ProcessReplayStage methods.
+        /// Loads a <c>.scfareplay</c>, the raw body the game records, from start to finish. A caller that
+        /// must give the thread back in between starts the stages at
+        /// <see cref="ProcessReplayStage(ReplayLoadingStage.Decompressed)"/>.
         /// </summary>
-        /// <param name="stream"></param>
-        /// <returns></returns>
+        /// <param name="stream">The whole file, read from its current position.</param>
+        /// <returns>The parsed replay.</returns>
         public static Replay LoadSCFAReplayFromStream(Stream stream)
         {
             using (ReplayBinaryReader reader = new ReplayBinaryReader(WithAccessibleBuffer(stream)))
@@ -1067,12 +1078,10 @@ namespace FAForever.FileFormats.Replay
         }
 
         /// <summary>
-        /// Loads a replay from disk that is expected to be in the compressed format of FAForever.
-        /// 
-        /// Loads the replay from start to finish, if intermediate steps are required then please see the ProcessReplayStage methods.
+        /// Loads a <c>.fafreplay</c> from disk, see <see cref="LoadFAFReplayFromMemory"/>.
         /// </summary>
-        /// <param name="path"></param>
-        /// <returns></returns>
+        /// <param name="path">The path of the file.</param>
+        /// <returns>The parsed replay.</returns>
         public static Replay LoadFAFReplayFromDisk(string path)
         {
             using (FileStream stream = new FileStream(path, FileMode.Open))
@@ -1082,12 +1091,10 @@ namespace FAForever.FileFormats.Replay
         }
 
         /// <summary>
-        /// Loads a replay from disk that is expected to be in the uncompressed format of Supreme Commander: Forged Alliance.
-        /// 
-        /// Loads the replay from start to finish, if intermediate steps are required then please see the ProcessReplayStage methods.
+        /// Loads a <c>.scfareplay</c> from disk, see <see cref="LoadSCFAReplayFromStream"/>.
         /// </summary>
-        /// <param name="path"></param>
-        /// <returns></returns>
+        /// <param name="path">The path of the file.</param>
+        /// <returns>The parsed replay.</returns>
         public static Replay LoadSCFAReplayFromDisk(string path)
         {
             using (FileStream reader = new FileStream(path, FileMode.Open))
@@ -1097,11 +1104,11 @@ namespace FAForever.FileFormats.Replay
         }
 
         /// <summary>
-        /// Loads a replay from disk. Attempts to infer the replay type from the file extension.
+        /// Loads a replay from disk, choosing the loader by the file extension.
         /// </summary>
-        /// <param name="path"></param>
-        /// <returns></returns>
-        /// <exception cref="ArgumentException"></exception>
+        /// <param name="path">The path of a <c>.fafreplay</c> or <c>.scfareplay</c> file.</param>
+        /// <returns>The parsed replay.</returns>
+        /// <exception cref="ArgumentException">The extension is neither <c>.fafreplay</c> nor <c>.scfareplay</c>.</exception>
         public static Replay LoadReplayFromDisk(string path)
         {
             string extension = Path.GetExtension(path);

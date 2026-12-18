@@ -4,7 +4,10 @@ namespace FAForever.FileFormats.Map
     /// A terrain type: what the ground of an ogrid is (dirt, vegetation, rock, water, ...). The
     /// map stores one type code per ogrid (<see cref="Scmap.TerrainTypes"/>).
     /// </summary>
+    /// <param name="TypeCode">The code the map stores per ogrid.</param>
+    /// <param name="Name">The type's name, e.g. <c>Default</c>.</param>
     /// <param name="Style">The style key (Desert, Evergreen, ...); absent for the generic types.</param>
+    /// <param name="Description">The game's description of the type.</param>
     /// <param name="Blocking">Whether units cannot path over it.</param>
     public sealed record TerrainType(int TypeCode, string Name, string? Style, string Description, bool Blocking);
 

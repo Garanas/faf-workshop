@@ -19,10 +19,19 @@ namespace FAForever.FileFormats.Map
             "reclaim", "map", "save", "script", "norushradius", "Configurations",
         };
 
+        /// <summary>
+        /// The whole <c>ScenarioInfo</c> table, including the keys no property holds.
+        /// </summary>
         public required LuaData.Table Raw { get; init; }
 
+        /// <summary>
+        /// The map's name (<c>name</c>); empty when the file has none.
+        /// </summary>
         public required string Name { get; init; }
 
+        /// <summary>
+        /// The map's description (<c>description</c>), null when the file has none.
+        /// </summary>
         public string? Description { get; init; }
 
         /// <summary>
@@ -35,6 +44,9 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         public bool? Starts { get; init; }
 
+        /// <summary>
+        /// The <c>preview</c> key, empty in the test maps; how the game uses it is not known.
+        /// </summary>
         public string? Preview { get; init; }
 
         /// <summary>
@@ -52,6 +64,9 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         public string? Save { get; init; }
 
+        /// <summary>
+        /// The path of the map's <c>_script.lua</c> (<c>script</c>).
+        /// </summary>
         public string? Script { get; init; }
 
         /// <summary>
@@ -59,6 +74,9 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         public int? MapVersion { get; init; }
 
+        /// <summary>
+        /// The no-rush radius (<c>norushradius</c>); how the engine uses it is not known.
+        /// </summary>
         public double? NoRushRadius { get; init; }
 
         /// <summary>
@@ -93,6 +111,8 @@ namespace FAForever.FileFormats.Map
     /// <summary>
     /// A configuration of a scenario: its teams and the custom properties.
     /// </summary>
+    /// <param name="Name">The configuration's name, e.g. <c>standard</c>.</param>
+    /// <param name="Teams">The teams in the order of the file.</param>
     /// <param name="CustomProperties">The <c>customprops</c>, e.g. <c>ExtraArmies</c>.</param>
     /// <param name="Raw">The configuration's table, with the keys that have no property (e.g. <c>factions</c>).</param>
     public sealed record MapConfiguration(string Name, IReadOnlyList<MapTeam> Teams, IReadOnlyDictionary<string, string> CustomProperties, LuaData.Table Raw)
@@ -112,7 +132,11 @@ namespace FAForever.FileFormats.Map
                 : [];
     }
 
+    /// <summary>
+    /// A team of a configuration: the armies that play together.
+    /// </summary>
     /// <param name="Name">The team's name; skirmish maps have one team, <c>FFA</c>.</param>
+    /// <param name="Armies">The names of the team's armies, e.g. <c>ARMY_1</c>.</param>
     public sealed record MapTeam(string Name, IReadOnlyList<string> Armies);
 
     /// <summary>

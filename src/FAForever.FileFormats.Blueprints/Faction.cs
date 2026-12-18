@@ -7,15 +7,31 @@ namespace FAForever.FileFormats.Blueprints
     /// </summary>
     public enum Faction
     {
+        /// <summary>The United Earth Federation.</summary>
         Uef = 1,
+
+        /// <summary>The Aeon Illuminate.</summary>
         Aeon = 2,
+
+        /// <summary>The Cybran Nation.</summary>
         Cybran = 3,
+
+        /// <summary>The Seraphim.</summary>
         Seraphim = 4,
+
+        /// <summary>The lobby's random slot.</summary>
         Random = 5,
     }
 
+    /// <summary>
+    /// Extension methods for <see cref="Faction"/>.
+    /// </summary>
     public static class FactionExtensions
     {
+        /// <summary>
+        /// The name shown to players: <c>UEF</c>, <c>Aeon</c>, <c>Cybran</c>, <c>Seraphim</c> or
+        /// <c>Random</c>; the number as text for a value outside the enum.
+        /// </summary>
         public static string DisplayName(this Faction faction) => faction switch
         {
             Faction.Uef => "UEF",

@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <Description>Parser and analysis for Supreme Commander: Forged Alliance replays (.scfareplay and FAForever's .fafreplay): the header with lobby and players, every player input, chat, build orders, resource transfers, pings and end-of-game statistics.</Description>
+    <PackageTags>supreme-commander;forged-alliance;faforever;replay;scfareplay;fafreplay</PackageTags>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="SharpZipLib" />
     <PackageReference Include="ZstdSharp.Port" />
@@ -8,6 +13,10 @@
   <ItemGroup>
     <ProjectReference Include="..\FAForever.FileFormats.Blueprints\FAForever.FileFormats.Blueprints.csproj" />
     <ProjectReference Include="..\FAForever.FileFormats.Lua\FAForever.FileFormats.Lua.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FAForever.FileFormats.Replay.Tests" />
   </ItemGroup>
 
 </Project>

@@ -6,6 +6,11 @@ using System.Text;
 
 namespace FAForever.FileFormats.Replay
 {
+    /// <summary>
+    /// A <see cref="BinaryReader"/> with the reads a replay needs: null terminated strings, and arrays
+    /// of integers in one copy. Both are fastest, and the strings interned, when the stream is a
+    /// <see cref="MemoryStream"/> that exposes its buffer.
+    /// </summary>
     public class ReplayBinaryReader : BinaryReader
     {
         /// <summary>
@@ -31,10 +36,25 @@ namespace FAForever.FileFormats.Replay
 
         private readonly Dictionary<string, string>.AlternateLookup<ReadOnlySpan<char>> InternedStringsLookup;
 
+        /// <summary>
+        /// Reads from <paramref name="input"/> as UTF-8 and disposes it with the reader.
+        /// </summary>
+        /// <param name="input">The stream to read; a memory stream that exposes its buffer is read fastest.</param>
         public ReplayBinaryReader(Stream input) : this(input, Encoding.UTF8, false) { }
 
+        /// <summary>
+        /// Reads from <paramref name="input"/> and disposes it with the reader.
+        /// </summary>
+        /// <param name="input">The stream to read.</param>
+        /// <param name="encoding">The encoding of characters read with <see cref="BinaryReader.ReadChar"/>; null terminated strings are always UTF-8.</param>
         public ReplayBinaryReader(Stream input, Encoding encoding) : this(input, encoding, false) { }
 
+        /// <summary>
+        /// Reads from <paramref name="input"/>.
+        /// </summary>
+        /// <param name="input">The stream to read.</param>
+        /// <param name="encoding">The encoding of characters read with <see cref="BinaryReader.ReadChar"/>; null terminated strings are always UTF-8.</param>
+        /// <param name="leaveOpen">Whether disposing the reader leaves <paramref name="input"/> open.</param>
         public ReplayBinaryReader(Stream input, Encoding encoding, bool leaveOpen) : base(input, encoding, leaveOpen)
         {
             InternedStringsLookup = InternedStrings.GetAlternateLookup<ReadOnlySpan<char>>();
@@ -73,9 +93,11 @@ namespace FAForever.FileFormats.Replay
         }
 
         /// <summary>
-        /// Reads bytes until it finds a null byte. Advances the stream with the size of the string.
+        /// Reads a UTF-8 string up to its terminating zero byte and leaves the stream after the zero.
+        /// When the stream exposes its buffer, strings of up to 64 bytes are interned.
         /// </summary>
-        /// <returns></returns>
+        /// <returns>The string, without the terminator.</returns>
+        /// <exception cref="EndOfStreamException">The stream ends before a zero byte.</exception>
         public string ReadNullTerminatedString()
         {
             // We're dealing with null terminated strings: we do not know how long a string

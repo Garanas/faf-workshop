@@ -1,3 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <Description>Reads and writes the meshes (.scm, version 5) of Supreme Commander: Forged Alliance, converts them to and from glTF (.glb) and draws them into a small picture without a graphics card.</Description>
+    <PackageTags>supreme-commander;forged-alliance;faforever;scm;gltf;mesh</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FAForever.FileFormats.Mesh.Tests" />
+  </ItemGroup>
+
 </Project>

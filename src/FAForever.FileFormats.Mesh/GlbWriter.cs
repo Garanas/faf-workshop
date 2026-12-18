@@ -52,7 +52,8 @@ namespace FAForever.FileFormats.Mesh
         private const int Triangles = 4;
 
         /// <summary>
-        /// Writes a mesh to a new array.
+        /// Writes a mesh as a <c>.glb</c> file in a new array: the first and only mesh and skin of
+        /// the file, which <see cref="GlbReader.Read(ReadOnlySpan{byte})"/> reads back.
         /// </summary>
         /// <exception cref="ArgumentException">The mesh cannot be written: it has no triangles, a vertex
         /// or index points at nothing, or the bones' parents form a loop.</exception>
@@ -125,7 +126,7 @@ namespace FAForever.FileFormats.Mesh
                 }
                 j.WriteEndObject();
 
-                // the bones are nodes 0 to n - 1, the mesh the node after them
+                // The bones are nodes 0 to n - 1, the mesh the node after them.
                 int meshNode = scm.Bones.Count;
                 j.WriteNumber("scene", 0);
                 j.WriteStartArray("scenes");
@@ -212,7 +213,7 @@ namespace FAForever.FileFormats.Mesh
                     j.WriteEndArray();
                 }
 
-                // accessors 0 to 4 are the vertices, then the joints, weights and bind matrices, then the indices
+                // Accessors 0 to 4 are the vertices, then the joints, weights and bind matrices, then the indices.
                 j.WriteStartArray("accessors");
                 WriteAccessor(j, positions, Float, n, "VEC3", min, max);
                 WriteAccessor(j, normals, Float, n, "VEC3");
@@ -273,18 +274,18 @@ namespace FAForever.FileFormats.Mesh
         }
 
         /// <summary>
-        /// The normal at length 1; up when the mesh has none (length 0, or not a number).
+        /// Returns the normal at length 1; up when the mesh has none (length 0, or not a number).
         /// </summary>
-        public static Vector3 Normal(ScmVertex vertex) =>
+        internal static Vector3 Normal(ScmVertex vertex) =>
             Usable(vertex.Normal) ? Vector3.Normalize(vertex.Normal) : Vector3.UnitY;
 
         /// <summary>
-        /// The tangent in glTF's convention: the game's tangent turned round (glTF's points along the
+        /// Returns the tangent in glTF's convention: the game's tangent turned round (glTF's points along the
         /// texture's u, the game's against it), at length 1 and across the normal, with the
         /// binormal's side as its fourth component (1 or -1): glTF's bitangent is
         /// <c>cross(normal, tangent) * w</c>, which then points along the game's binormal.
         /// </summary>
-        public static Vector4 Tangent(ScmVertex vertex)
+        internal static Vector4 Tangent(ScmVertex vertex)
         {
             Vector3 normal = Normal(vertex);
             Vector3 along = -vertex.Tangent;
@@ -299,7 +300,7 @@ namespace FAForever.FileFormats.Mesh
         }
 
         /// <summary>
-        /// Whether a direction can be normalised: not of length 0, and no component not a number.
+        /// Tells whether a direction can be normalised: not of length 0, and no component not a number.
         /// </summary>
         private static bool Usable(Vector3 direction)
         {

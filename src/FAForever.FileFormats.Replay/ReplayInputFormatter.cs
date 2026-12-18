@@ -10,6 +10,11 @@ namespace FAForever.FileFormats.Replay
     /// </summary>
     public static class ReplayInputFormatter
     {
+        /// <summary>
+        /// Describes an input in one line, such as "Move → (512, 300) · 5 units". The numbers use the
+        /// invariant culture.
+        /// </summary>
+        /// <param name="input">The input to describe; the description of a type this method does not know is its type name.</param>
         public static string Describe(ReplayInput input)
         {
             return input switch
@@ -42,8 +47,9 @@ namespace FAForever.FileFormats.Replay
         }
 
         /// <summary>
-        /// The blueprint the input refers to, when it refers to one - for showing unit icons.
+        /// Finds the blueprint an input refers to, for showing unit icons.
         /// </summary>
+        /// <returns>The blueprint id of an order, a spawned unit or a spawned prop; null for any other input or an empty id.</returns>
         public static string? TryGetBlueprintId(ReplayInput input)
         {
             string? blueprintId = input switch
@@ -82,8 +88,9 @@ namespace FAForever.FileFormats.Replay
         };
 
         /// <summary>
-        /// The human-readable verb of a command type, e.g. "Move" or "Launch nuke".
+        /// Names a command type for display, e.g. "Move" or "Launch nuke".
         /// </summary>
+        /// <returns>The name; a type without one is its enum name.</returns>
         public static string Verb(CommandType type) => type switch
         {
             CommandType.None => "Command",

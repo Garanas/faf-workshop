@@ -7,10 +7,18 @@ namespace FAForever.FileFormats.Lua
     /// Renders <see cref="LuaData"/> as a compact, single-line, human-readable string,
     /// e.g. for inspecting sim callback payloads: {To=3, Msg={text='glhf', to='all'}}.
     /// Output is capped (depth, entries per table, string length) so arbitrarily large
-    /// payloads stay displayable.
+    /// payloads stay displayable. The result is for reading, not for parsing back: it cuts values
+    /// short and does not escape strings (use <see cref="LuaSourceWriter"/> for source).
     /// </summary>
     public static class LuaDataFormatter
     {
+        /// <summary>
+        /// Renders a value, cutting what exceeds the limits short with an ellipsis.
+        /// </summary>
+        /// <param name="data">The value to render.</param>
+        /// <param name="maxDepth">How many levels of nested tables are shown; a deeper table is written as <c>{…}</c>.</param>
+        /// <param name="maxEntriesPerTable">How many entries of a table are shown before <c>, …</c>.</param>
+        /// <param name="maxStringLength">How many characters of a string are shown, before an ellipsis.</param>
         public static string Format(LuaData data, int maxDepth = 3, int maxEntriesPerTable = 8, int maxStringLength = 48)
         {
             StringBuilder builder = new StringBuilder();

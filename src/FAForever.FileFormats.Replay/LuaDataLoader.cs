@@ -4,7 +4,11 @@ using FAForever.FileFormats.Lua;
 
 namespace FAForever.FileFormats.Replay
 {
-    public static class LuaDataLoader
+    /// <summary>
+    /// Reads the engine's Lua byte stream (tags 0 number, 1 string, 2 nil, 3 boolean, 4 table start,
+    /// 5 table end; <c>lua/LuaObject.cpp</c> in faf-re) into <see cref="LuaData"/>.
+    /// </summary>
+    internal static class LuaDataLoader
     {
         // Lua values are immutable records, so the values without content can be shared.
         private static readonly LuaData.Nil Nil = new LuaData.Nil();

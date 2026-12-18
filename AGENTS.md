@@ -56,7 +56,9 @@ product in the solution folders `FileFormats`, `Vault` and `MapEditor`.
 | `sandbox/FAForever.FileFormats.Replay.Sandbox` | CLI scratch pad. |
 
 Shared MSBuild settings: `Directory.Build.props` at the root (target framework, nullable, implicit
-usings) for every project; `tests/Directory.Build.props` adds the MSTest packages and
+usings) for every project; `src/Directory.Build.props` makes the FileFormats libraries NuGet
+packages (one version for all five, the licence, the README, the generated documentation file) and
+the apps not packable; `tests/Directory.Build.props` adds the MSTest packages and
 `tests/Directory.Build.targets` copies each test project's `assets/` to the output. A new test
 project only lists its project reference.
 
@@ -65,6 +67,7 @@ project only lists its project reference.
 ```sh
 dotnet build FAForever.sln                              # build everything
 dotnet test FAForever.sln                               # run every test project
+dotnet pack src/FAForever.FileFormats.Replay -c Release -o packages   # a library as a NuGet package (every library: see "Packages")
 dotnet watch --project src/FAForever.Vault.Server       # run the hosted app on http://127.0.0.1:5080
 dotnet run --project src/FAForever.MapEditor.App -- [folder] [--automation 5371]   # the map editor
 faf-map guide build --out docs/guide --port 5399 --settings <scratch settings>   # the editor's guide from its tours (check, render too)
@@ -99,6 +102,16 @@ VS Code: tasks `build`, `test`, `test: watch`, `server`, `viewer`, `tailwind: wa
   dialogs, OpenGL (Apple's 4.1, deprecated) and default folders unchecked.
   The footer shows the commit a build came from (`src/FAForever.Vault.Viewer/Services/BuildInfo.cs`; CI
   passes it as the `SOURCE_REVISION` build argument, since the image build has no `.git`).
+- Packages: the five FileFormats libraries are published to nuget.org under their project names
+  (`.github/workflows/packages.yml`, after the tests) when a tag `libraries/<version>` is pushed.
+  They share one version, set in `src/Directory.Build.props`, which the tag must match; a release is
+  bump the version, commit, `git tag libraries/<version>`, push the tag. Run by hand, the workflow
+  packs without publishing and keeps the packages as an artifact. Each library's `README.md` is its
+  page on nuget.org, and its csproj carries its `Description` and `PackageTags`. The packages ship
+  the doc comments, so the libraries build without CS1591 (every public member documented, see
+  "Writing style: code and comments"), and their public surface is a contract: renaming or removing
+  a public member is a breaking change that bumps the major version. nuget.org issues the
+  publishing key to the workflow itself (trusted publishing); the owner's setup is in `docs/TODO.md`.
 
 ## External FAForever endpoints (verified 2026-10)
 
@@ -160,11 +173,61 @@ OAuth clients (both public, PKCE):
   limit; unit cards are cached for ten minutes. A new page gets a card in `FixedCards`; a new query
   parameter that changes what a unit page or the search shows belongs in its card too.
 
+## Writing style: code and comments
+
+The MIT Communication Lab's [Coding and Comment Style](https://mitcommlab.mit.edu/broad/commkit/coding-and-comment-style/),
+applied to C# and this repository. The reader is the next person to use or change the code: they
+may know the game well and the code not at all. Code is the documentation; comments fill in what
+code cannot say.
+
+**Clear code first.** Meaning comes from naming, structure and context, in that order, and from
+comments only for what those three cannot express. A comment that compensates for a confusing name
+or a tangled method is a sign to rename or restructure instead.
+
+- **Names** are descriptive, concise and pronounceable, and as long as their scope is wide: `i` in a
+  three-line loop, `armyIndex` across a method, `ReplayResourceTransfer` for a public type. Types,
+  properties and variables are nouns; methods are verbs (`GetChatMessages`, `ReadHeader`).
+  Abbreviate only what every reader of the domain expands the same way (`id`, `ACU`, `.scmap`),
+  and keep the game's own names for the game's things (`SourceId`, `_save.lua`, `TerrainTypes`).
+  Define an unavoidable abbreviation once, where it is declared.
+- **Structure**: one statement per line, lines within about 120 columns, a method that does the
+  one thing its name says, related statements grouped with a blank line between groups. Break a
+  long line before an operator. Align only what survives a rename: continuation indents, never a
+  column that depends on the length of a name.
+- **Context** already says a lot. A catch variable named after its exception type, a parameter
+  named after its type, a method's name repeated in its own comment add nothing. Name a thing for
+  what it means here (`argumentDimensionMismatch`, not `argumentException`).
+
+**Comments say why, not what.** A comment earns its place by adding what the code cannot show: a
+decision and its reason, a constraint of the file format, where in the game's source the behaviour
+comes from, a trap for the next change. Every comment is one or more complete sentences that stand
+on their own. A comment that restates the code is deleted. A TODO names the problem, what is to be
+done and who decides; items for the project owner go to `docs/TODO.md`. Comments are maintained
+with the code they describe: a wrong comment is worse than none. Write them for a reader who never
+saw an earlier version (see Conventions): what is true, no history.
+
+**Doc comments** (`///`) are the documentation the compiler ships. Every public type and member has
+one; the FileFormats libraries build with `GenerateDocumentationFile`, so a missing one is a
+warning (CS1591) and a package without them has no IntelliSense.
+
+- `<summary>` says what the member does for its caller, in the domain's terms, in one to three
+  sentences. A method starts with a verb ("Reads the header of a replay…"); a type, property or
+  field is a noun phrase ("The clients that do not control an army: observers."), without
+  "Represents a", "Gets or sets" or "This class". It never restates the name or the signature.
+- Numbers carry their unit and range ("in ticks, ten per second", "a fraction of the sender's
+  storage, 0 to 1"); an id says which space it counts in; a value that can be null says when.
+- `<param>` and `<returns>` only when they add to the summary (an input's constraints, what a
+  return value means), never empty ones. `<exception>` for what a caller is expected to catch.
+  `<see cref="…"/>` for every type or member named, so the compiler checks it after a rename.
+- Where code mirrors the game, the comment names the source file in the FA repository
+  (`lua/system/Blueprints.lua`), so it can be re-checked after a game update.
+- An overload or override that adds nothing to what it inherits says so with `<inheritdoc/>`.
+- A generated file (`*.g.cs`) gets its doc comments from its generator, so a regeneration keeps them.
+
 ## Gotchas
 
 - Player names come from `Replay.Header.Clients[input.SourceId]`; ticks are **10 per second** (they
   count the engine's beats, which go on during a pause).
-- `ReplayLoadingStage` is declared in the **global namespace** (not `FAForever.FileFormats.Replay`).
 - `ReplayMetadata` field names are mixed-case on purpose (they mirror the JSON): `uid`, `mapname`,
   `launched_at` (unix seconds), `num_players`, `FeaturedMod`, …
 - The test workflow (`.github/workflows/test.yml`) runs on Linux: anything Windows-only

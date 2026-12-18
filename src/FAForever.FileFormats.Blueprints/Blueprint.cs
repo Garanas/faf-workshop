@@ -18,8 +18,8 @@ namespace FAForever.FileFormats.Blueprints
 
     /// <summary>
     /// A blueprint as defined by a <c>.bp</c> file, before any of the game's post-processing
-    /// (merging mod blueprints, <c>ModBlueprints</c>, extracted mesh blueprints, ...). See
-    /// <c>engine/Core/Blueprints/*.lua</c> in the FA repository for what the fields mean.
+    /// (merging mod blueprints, <c>ModBlueprints</c>, extracted mesh blueprints, ...). The files in
+    /// <c>engine/Core/Blueprints/</c> of the FA repository say what the fields mean.
     /// </summary>
     public abstract record Blueprint : BlueprintTable
     {
@@ -39,6 +39,9 @@ namespace FAForever.FileFormats.Blueprints
     /// </summary>
     public abstract record BlueprintEntity : Blueprint
     {
+        /// <summary>
+        /// The description, with its localisation tag when it has one, e.g. <c>&lt;LOC uel0201_desc&gt;Medium Tank</c>.
+        /// </summary>
         public string? Description { get; init; }
 
         /// <summary>
@@ -46,17 +49,29 @@ namespace FAForever.FileFormats.Blueprints
         /// </summary>
         public IReadOnlyList<string> Categories { get; init; } = [];
 
+        /// <summary>
+        /// The name of the icon the strategic view draws for the entity, e.g. <c>icon_structure_generic</c>.
+        /// </summary>
         public string? StrategicIconName { get; init; }
 
         /// <summary>
-        /// The size of the hitbox.
+        /// The width of the hitbox, in ogrids.
         /// </summary>
         public double? SizeX { get; init; }
 
+        /// <summary>
+        /// The height of the hitbox, in ogrids.
+        /// </summary>
         public double? SizeY { get; init; }
 
+        /// <summary>
+        /// The length of the hitbox, in ogrids.
+        /// </summary>
         public double? SizeZ { get; init; }
 
+        /// <summary>
+        /// Whether <see cref="Categories"/> holds the category, ignoring case.
+        /// </summary>
         public bool HasCategory(string category) => Categories.Contains(category, StringComparer.OrdinalIgnoreCase);
     }
 
@@ -65,10 +80,19 @@ namespace FAForever.FileFormats.Blueprints
     /// </summary>
     public sealed record BlueprintSound : BlueprintTable
     {
+        /// <summary>
+        /// The sound bank that holds the cue, e.g. <c>UEL</c>.
+        /// </summary>
         public string? Bank { get; init; }
 
+        /// <summary>
+        /// The name of the sound within the bank.
+        /// </summary>
         public string? Cue { get; init; }
 
+        /// <summary>
+        /// The name of the rule that stops the sound from playing when the camera is too far away.
+        /// </summary>
         public string? LodCutoff { get; init; }
 
         internal static BlueprintSound Read(LuaTableReader t) => new BlueprintSound
@@ -85,12 +109,24 @@ namespace FAForever.FileFormats.Blueprints
     /// </summary>
     public sealed record BlueprintFootprint : BlueprintTable
     {
+        /// <summary>
+        /// The width of the footprint, in map cells.
+        /// </summary>
         public double? SizeX { get; init; }
 
+        /// <summary>
+        /// The length of the footprint, in map cells.
+        /// </summary>
         public double? SizeZ { get; init; }
 
+        /// <summary>
+        /// The steepest slope of terrain the footprint can stand on.
+        /// </summary>
         public double? MaxSlope { get; init; }
 
+        /// <summary>
+        /// The least water depth the footprint needs, in ogrids.
+        /// </summary>
         public double? MinWaterDepth { get; init; }
 
         internal static BlueprintFootprint Read(LuaTableReader t) => new BlueprintFootprint
@@ -108,8 +144,14 @@ namespace FAForever.FileFormats.Blueprints
     /// </summary>
     public sealed record BlueprintDisplayMesh : BlueprintTable
     {
+        /// <summary>
+        /// The zoom level at which the strategic icon starts to fade in; see <see cref="BlueprintMesh.IconFadeInZoom"/>.
+        /// </summary>
         public double? IconFadeInZoom { get; init; }
 
+        /// <summary>
+        /// The levels of detail, from close up to far away.
+        /// </summary>
         public IReadOnlyList<BlueprintMeshLod> LODs { get; init; } = [];
 
         internal static BlueprintDisplayMesh Read(LuaTableReader t) => new BlueprintDisplayMesh

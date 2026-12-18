@@ -1,0 +1,81 @@
+# Publishes the five FileFormats libraries to nuget.org as packages, under their project names and
+# with one version for all of them (src/Directory.Build.props), when a tag `libraries/<version>` is
+# pushed:
+#
+#   git tag libraries/1.0.0 && git push origin libraries/1.0.0
+#
+# The tag must say the version the libraries build with, or the workflow stops before packing. Run
+# by hand (workflow_dispatch), it packs without publishing and keeps the packages as an artifact.
+#
+# No API key is stored: nuget.org's trusted publishing exchanges the job's OpenID Connect token for
+# a publishing key that lives an hour (NuGet/login). That needs, on nuget.org, a trusted publishing
+# policy for the repository owner "Garanas", the repository "faf-workshop" and the workflow file
+# "packages.yml", and here the repository secret NUGET_USER with the profile name of the nuget.org
+# account that owns the packages (the owner's setup is in docs/TODO.md).
+
+name: Publish packages
+
+on:
+  push:
+    tags: [ "libraries/*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # the OpenID Connect token that nuget.org exchanges for a publishing key
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check that the tag says the libraries' version
+        if: github.event_name == 'push'
+        run: |
+          version=$(dotnet msbuild src/FAForever.FileFormats.Lua -getProperty:Version)
+          tag="${GITHUB_REF_NAME#libraries/}"
+          if [ "$version" != "$tag" ]; then
+            echo "::error::The tag says $tag, src/Directory.Build.props says $version."
+            exit 1
+          fi
+
+      # ContinuousIntegrationBuild makes the build deterministic, so the symbols package's Source
+      # Link leads a debugger to the right lines on GitHub.
+      - name: Pack
+        run: |
+          for project in src/FAForever.FileFormats.*/; do
+            dotnet pack "$project" -c Release -o packages -p:ContinuousIntegrationBuild=true
+          done
+          ls -l packages
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: packages/
+
+      - name: Get a publishing key from nuget.org
+        if: github.event_name == 'push'
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      # The symbols packages (.snupkg) next to the packages are pushed with them.
+      - name: Publish
+        if: github.event_name == 'push'
+        run: >
+          dotnet nuget push "packages/*.nupkg"
+          --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate

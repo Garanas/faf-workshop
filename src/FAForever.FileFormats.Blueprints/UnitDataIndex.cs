@@ -38,9 +38,15 @@ namespace FAForever.FileFormats.Blueprints
         /// </summary>
         public sealed record UnitChanges(int Previous, IReadOnlyList<string> Changed, IReadOnlyList<string> Added, IReadOnlyList<string> Removed)
         {
+            /// <summary>
+            /// Whether no unit changed, was added or removed.
+            /// </summary>
             [JsonIgnore]
             public bool IsEmpty => Changed.Count == 0 && Added.Count == 0 && Removed.Count == 0;
 
+            /// <summary>
+            /// The changes from a comparison of two versions' units, made against <paramref name="previous"/>.
+            /// </summary>
             public static UnitChanges From(int previous, UnitData.Difference difference) =>
                 new UnitChanges(previous, difference.Changed, difference.Added, difference.Removed);
         }
@@ -94,6 +100,7 @@ namespace FAForever.FileFormats.Blueprints
         public UnitDataIndex With(int gameVersion, Entry entry) =>
             new UnitDataIndex(new Dictionary<int, Entry>(Versions) { [gameVersion] = entry });
 
+        /// <summary>The index without any version.</summary>
         public static UnitDataIndex Empty { get; } = new UnitDataIndex(new Dictionary<int, Entry>());
 
         /// <summary>
@@ -108,11 +115,17 @@ namespace FAForever.FileFormats.Blueprints
             return "{\"versions\":{\n" + string.Join(",\n", lines) + "\n}}\n";
         }
 
+        /// <summary>
+        /// Reads <c>units/index.json</c>.
+        /// </summary>
         /// <exception cref="JsonException">The text is not a unit data index.</exception>
         public static UnitDataIndex Deserialize(string json) =>
             JsonSerializer.Deserialize(json, UnitDataIndexJsonContext.Default.UnitDataIndex)
             ?? throw new JsonException("The unit data index is empty.");
 
+        /// <summary>
+        /// Reads <c>units/index.json</c> from a stream.
+        /// </summary>
         /// <exception cref="JsonException">The stream does not hold a unit data index.</exception>
         public static async Task<UnitDataIndex> DeserializeAsync(Stream json, CancellationToken cancellationToken = default) =>
             await JsonSerializer.DeserializeAsync(json, UnitDataIndexJsonContext.Default.UnitDataIndex, cancellationToken)

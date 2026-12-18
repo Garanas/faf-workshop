@@ -9,8 +9,9 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Restore first, from the project files only, so the layer is reused while only code changes.
-# Directory.Build.props is part of every project's evaluation, so restore needs it too.
+# The Directory.Build.props files are part of every project's evaluation, so restore needs them too.
 COPY global.json Directory.Packages.props Directory.Build.props ./
+COPY src/Directory.Build.props src/
 COPY src/FAForever.FileFormats.Lua/FAForever.FileFormats.Lua.csproj src/FAForever.FileFormats.Lua/
 COPY src/FAForever.FileFormats.Blueprints/FAForever.FileFormats.Blueprints.csproj src/FAForever.FileFormats.Blueprints/
 COPY src/FAForever.FileFormats.Map/FAForever.FileFormats.Map.csproj src/FAForever.FileFormats.Map/

@@ -25,6 +25,9 @@ namespace FAForever.FileFormats.Map
             "Props", "Areas", "MasterChain", "Chains", "Orders", "Platoons", "Armies",
         };
 
+        /// <summary>
+        /// The whole <c>Scenario</c> table, including the keys no property holds.
+        /// </summary>
         public required LuaData.Table Raw { get; init; }
 
         /// <summary>
@@ -42,15 +45,19 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         public required IReadOnlyList<MapChain> Chains { get; init; }
 
+        /// <summary>
+        /// The armies of the map, each with the units it starts with.
+        /// </summary>
         public required IReadOnlyList<MapArmy> Armies { get; init; }
 
         /// <summary>
-        /// The marker with this name, e.g. <c>ARMY_1</c> for the first start position.
+        /// Finds the marker with this name, e.g. <c>ARMY_1</c> for the first start position; null when
+        /// there is none.
         /// </summary>
         public MapMarker? GetMarker(string name) => Markers.FirstOrDefault(marker => marker.Name == name);
 
         /// <summary>
-        /// The markers of one type, e.g. <c>Mass</c>, <c>Hydrocarbon</c> or <c>Land Path Node</c>.
+        /// Lists the markers of one type, e.g. <c>Mass</c>, <c>Hydrocarbon</c> or <c>Land Path Node</c>.
         /// </summary>
         public IEnumerable<MapMarker> GetMarkers(string type) => Markers.Where(marker => marker.Type == type);
     }
@@ -59,6 +66,9 @@ namespace FAForever.FileFormats.Map
     /// A marker. Start positions are the markers named after an army (<c>ARMY_1</c>, ...), of type
     /// <c>Blank Marker</c>.
     /// </summary>
+    /// <param name="Name">The marker's name, the key of its table, e.g. <c>ARMY_1</c> or <c>Mass 100</c>.</param>
+    /// <param name="Type">The marker's type, e.g. <c>Mass</c>; empty when the table has none.</param>
+    /// <param name="Position">Where the marker lies, in game units.</param>
     /// <param name="Orientation">The rotation around each axis, in radians.</param>
     /// <param name="Raw">The marker's table, with the fields of its type such as <c>amount</c>.</param>
     public sealed record MapMarker(string Name, string Type, Vector3 Position, Vector3 Orientation, LuaData.Table Raw)
@@ -73,15 +83,34 @@ namespace FAForever.FileFormats.Map
     /// <summary>
     /// A rectangle from (<see cref="X0"/>, <see cref="Z0"/>) to (<see cref="X1"/>, <see cref="Z1"/>), in game units.
     /// </summary>
+    /// <param name="Name">The area's name, e.g. <c>AREA_1</c>.</param>
+    /// <param name="X0">The x of the first corner.</param>
+    /// <param name="Z0">The z of the first corner.</param>
+    /// <param name="X1">The x of the opposite corner.</param>
+    /// <param name="Z1">The z of the opposite corner.</param>
     public sealed record MapArea(string Name, double X0, double Z0, double X1, double Z1);
 
+    /// <summary>
+    /// A named list of markers, e.g. a patrol route.
+    /// </summary>
+    /// <param name="Name">The chain's name.</param>
     /// <param name="Markers">The names of the markers, in order.</param>
     public sealed record MapChain(string Name, IReadOnlyList<string> Markers);
 
     /// <summary>
     /// An army of the save file, with the units it starts with in <see cref="Units"/>.
     /// </summary>
+    /// <param name="Name">The army's name, e.g. <c>ARMY_1</c>.</param>
+    /// <param name="Personality">The AI personality the save names (<c>personality</c>), null when it has none.</param>
+    /// <param name="Plans">The path of the army's plan list (<c>plans</c>), e.g.
+    /// <c>/maps/SCCA_Coop_R01.v0020/SCCA_Coop_R01_playerplanlist.lua</c> in a co-op mission; empty on
+    /// skirmish maps, null when absent.</param>
+    /// <param name="Color">The <c>color</c> key, null when absent; how the game uses it is not known.</param>
+    /// <param name="Faction">The <c>faction</c> key, null when absent; how the game uses it is not known.</param>
+    /// <param name="Economy">The resources the army starts with, null when the save names none.</param>
     /// <param name="Alliances">The stance towards other armies by name, e.g. <c>Enemy</c>.</param>
+    /// <param name="Units">The army's root group of units.</param>
+    /// <param name="Raw">The army's table, with the keys that have no property.</param>
     public sealed record MapArmy(
         string Name,
         string? Personality,
@@ -106,12 +135,19 @@ namespace FAForever.FileFormats.Map
     /// <summary>
     /// The resources an army starts with.
     /// </summary>
+    /// <param name="Mass">The mass in storage.</param>
+    /// <param name="Energy">The energy in storage.</param>
     public sealed record MapEconomy(double Mass, double Energy);
 
     /// <summary>
     /// A named group of units and further groups (<c>GROUP { ... }</c>). An army's root group is
     /// called <c>Units</c> and usually holds the group <c>INITIAL</c>.
     /// </summary>
+    /// <param name="Name">The group's name, the key of its table.</param>
+    /// <param name="Orders">The <c>orders</c> key, null when absent; how the game uses it is not known.</param>
+    /// <param name="Platoon">The <c>platoon</c> key, null when absent; how the game uses it is not known.</param>
+    /// <param name="Groups">The groups directly inside this one.</param>
+    /// <param name="Units">The units directly inside this group.</param>
     public sealed record MapUnitGroup(string Name, string? Orders, string? Platoon, IReadOnlyList<MapUnitGroup> Groups, IReadOnlyList<MapUnit> Units)
     {
         /// <summary>
@@ -125,7 +161,10 @@ namespace FAForever.FileFormats.Map
     /// </summary>
     /// <param name="Name">The unit's name in the save file, e.g. <c>UNIT_5</c>.</param>
     /// <param name="BlueprintId">The unit's blueprint id as written, e.g. <c>uel0307</c>.</param>
+    /// <param name="Position">Where the unit stands, in game units.</param>
     /// <param name="Orientation">The rotation around each axis, in radians.</param>
+    /// <param name="Orders">The <c>orders</c> key, null when absent; how the game uses it is not known.</param>
+    /// <param name="Platoon">The <c>platoon</c> key, null when absent; how the game uses it is not known.</param>
     public sealed record MapUnit(string Name, string BlueprintId, Vector3 Position, Vector3 Orientation, string? Orders, string? Platoon);
 
     /// <summary>

@@ -49,6 +49,9 @@ namespace FAForever.FileFormats.Blueprints
         /// </summary>
         public IReadOnlyList<string> Categories { get; init; } = [];
 
+        /// <summary>
+        /// The unit's maximum health.
+        /// </summary>
         public double? MaxHealth { get; init; }
 
         /// <summary>
@@ -61,8 +64,14 @@ namespace FAForever.FileFormats.Blueprints
         /// </summary>
         public double? ShieldMaxHealth { get; init; }
 
+        /// <summary>
+        /// The mass it costs to build the unit.
+        /// </summary>
         public double? BuildCostMass { get; init; }
 
+        /// <summary>
+        /// The energy it costs to build the unit.
+        /// </summary>
         public double? BuildCostEnergy { get; init; }
 
         /// <summary>
@@ -76,10 +85,13 @@ namespace FAForever.FileFormats.Blueprints
         public double? BuildRate { get; init; }
 
         /// <summary>
-        /// Mass and energy the unit produces per second (extractors, generators, commanders).
+        /// The mass the unit produces per second (extractors, commanders).
         /// </summary>
         public double? ProductionPerSecondMass { get; init; }
 
+        /// <summary>
+        /// The energy the unit produces per second (generators, commanders).
+        /// </summary>
         public double? ProductionPerSecondEnergy { get; init; }
 
         /// <summary>
@@ -101,21 +113,39 @@ namespace FAForever.FileFormats.Blueprints
         public IReadOnlyList<string> Builds { get; init; } = [];
 
         /// <summary>
-        /// The unit it upgrades from or to in place, e.g. a tech 1 mass extractor to tech 2
-        /// (<c>General.UpgradesFrom</c> / <c>General.UpgradesTo</c>), lower case.
+        /// The id of the unit it upgrades from in place, e.g. a tech 2 mass extractor from a tech 1
+        /// one (<c>General.UpgradesFrom</c>), lower case; null for none.
         /// </summary>
         public string? UpgradesFrom { get; init; }
 
+        /// <summary>
+        /// The id of the unit it upgrades to in place (<c>General.UpgradesTo</c>), lower case; null for none.
+        /// </summary>
         public string? UpgradesTo { get; init; }
 
+        /// <summary>
+        /// How far the unit sees above water and land, in ogrids (<c>Intel.VisionRadius</c>).
+        /// </summary>
         public double? VisionRadius { get; init; }
 
+        /// <summary>
+        /// How far the unit sees underwater, in ogrids (<c>Intel.WaterVisionRadius</c>).
+        /// </summary>
         public double? WaterVisionRadius { get; init; }
 
+        /// <summary>
+        /// The radar coverage, in ogrids (<c>Intel.RadarRadius</c>).
+        /// </summary>
         public double? RadarRadius { get; init; }
 
+        /// <summary>
+        /// The sonar coverage, in ogrids (<c>Intel.SonarRadius</c>).
+        /// </summary>
         public double? SonarRadius { get; init; }
 
+        /// <summary>
+        /// The omni coverage, in ogrids (<c>Intel.OmniRadius</c>).
+        /// </summary>
         public double? OmniRadius { get; init; }
 
         /// <summary>
@@ -132,6 +162,9 @@ namespace FAForever.FileFormats.Blueprints
         /// </summary>
         public bool? BaseGame { get; init; }
 
+        /// <summary>
+        /// Whether <see cref="Categories"/> holds the category, ignoring case.
+        /// </summary>
         public bool HasCategory(string category) => Categories.Contains(category, StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
@@ -182,7 +215,7 @@ namespace FAForever.FileFormats.Blueprints
         /// Drops the localisation tag the game looks the text up by: <c>&lt;LOC uel0201_name&gt;MA12 Striker</c>
         /// becomes "MA12 Striker", the English text the game falls back to. Empty text becomes null.
         /// </summary>
-        public static string? WithoutLocalization(string? text)
+        internal static string? WithoutLocalization(string? text)
         {
             if (text is null)
             {
@@ -270,15 +303,12 @@ namespace FAForever.FileFormats.Blueprints
         public string? EnabledByEnhancement { get; init; }
 
         /// <summary>
-        /// The summary of a weapon blueprint.
-        /// </summary>
-        /// <summary>
         /// The rate of fire the game uses: "Game logic rounds the timings to the nearest tick", the
         /// interval being <c>floor(max(0.1, 1 / RateOfFire) * 10 + 0.5) / 10</c> seconds
         /// (<c>lua/system/blueprints-units.lua</c>, <c>DetermineWeaponDPS</c>). Blueprints write the
         /// same rate in different ways (0.15, or <c>10/67</c> since 3810), which all give the same ticks.
         /// </summary>
-        public static double? TickRate(double? rateOfFire)
+        internal static double? TickRate(double? rateOfFire)
         {
             if (rateOfFire is not { } rate || rate <= 0)
             {
@@ -289,6 +319,9 @@ namespace FAForever.FileFormats.Blueprints
             return UnitSummary.Round(10 / ticks);
         }
 
+        /// <summary>
+        /// The summary of a weapon blueprint.
+        /// </summary>
         public static UnitSummaryWeapon From(BlueprintWeapon weapon) => new UnitSummaryWeapon
         {
             DisplayName = weapon.DisplayName,

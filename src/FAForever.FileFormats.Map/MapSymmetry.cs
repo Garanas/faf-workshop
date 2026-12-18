@@ -44,15 +44,22 @@ namespace FAForever.FileFormats.Map
     /// The rectangle a symmetry maps onto itself, in ogrids: the whole map, or the playable area
     /// when that lies off the map's centre.
     /// </summary>
+    /// <param name="X0">The x of the left edge.</param>
+    /// <param name="Z0">The z of the top edge.</param>
+    /// <param name="X1">The x of the right edge.</param>
+    /// <param name="Z1">The z of the bottom edge.</param>
     public readonly record struct MapSymmetryArea(float X0, float Z0, float X1, float Z1)
     {
-        /// <summary>The whole map of that size.</summary>
+        /// <summary>Makes the area of the whole map of that size.</summary>
         public static MapSymmetryArea Whole(float width, float height) => new MapSymmetryArea(0, 0, width, height);
 
+        /// <summary>The width in ogrids.</summary>
         public float Width => X1 - X0;
 
+        /// <summary>The height in ogrids.</summary>
         public float Height => Z1 - Z0;
 
+        /// <summary>The centre point (x, z), which rotations turn about.</summary>
         public Vector2 Middle => new Vector2((X0 + X1) / 2, (Z0 + Z1) / 2);
 
         /// <summary>Whether it is square, which the diagonals and the turns other than half a circle need.</summary>
@@ -62,6 +69,8 @@ namespace FAForever.FileFormats.Map
     /// <summary>
     /// A symmetry found in a map's markers: its kind and count (see <see cref="MapSymmetry.Transforms(MapSymmetryKind, int, MapSymmetryArea)"/>).
     /// </summary>
+    /// <param name="Kind">The kind of symmetry.</param>
+    /// <param name="Count">The turns of a rotational symmetry or kaleidoscope; 2 for the other kinds, which take no count.</param>
     public readonly record struct MapSymmetryMatch(MapSymmetryKind Kind, int Count)
     {
         /// <summary>How many parts it divides the map into.</summary>
@@ -78,32 +87,41 @@ namespace FAForever.FileFormats.Map
     /// of <c>θ</c> faces the direction <c>(sin θ, cos θ)</c> on (x, z), and a matrix's rows are
     /// where an object's own x, y and z axes point (<c>v * M</c>), its z axis being where it faces.
     /// </remarks>
+    /// <param name="Xx">The share of x in the new x.</param>
+    /// <param name="Xz">The share of z in the new x.</param>
+    /// <param name="Zx">The share of x in the new z.</param>
+    /// <param name="Zz">The share of z in the new z.</param>
+    /// <param name="OffsetX">The offset added to the new x.</param>
+    /// <param name="OffsetZ">The offset added to the new z.</param>
     public readonly record struct MapSymmetryTransform(float Xx, float Xz, float Zx, float Zz, float OffsetX, float OffsetZ)
     {
+        /// <summary>
+        /// The transform that leaves every point where it is: the first part of every symmetry.
+        /// </summary>
         public static MapSymmetryTransform Identity { get; } = new MapSymmetryTransform(1, 0, 0, 1, 0, 0);
 
         /// <summary>
-        /// A turn by <paramref name="angle"/> radians around (<paramref name="x"/>, <paramref name="z"/>),
+        /// Makes a turn by <paramref name="angle"/> radians around (<paramref name="x"/>, <paramref name="z"/>),
         /// clockwise in the top view.
         /// </summary>
         public static MapSymmetryTransform Rotation(double angle, float x, float z)
         {
             (double sin, double cos) = Math.SinCos(angle);
-            // exact at quarter turns, so that a point in the middle of an ogrid stays there
+            // The rounding keeps quarter turns exact, so that a point in the middle of an ogrid stays there.
             float s = (float)Math.Round(sin, 12);
             float c = (float)Math.Round(cos, 12);
             return new MapSymmetryTransform(c, -s, s, c, x - c * x + s * z, z - s * x - c * z);
         }
 
         /// <summary>
-        /// A mirror on the line through (<paramref name="x"/>, <paramref name="z"/>) that runs
+        /// Makes a mirror on the line through (<paramref name="x"/>, <paramref name="z"/>) that runs
         /// <paramref name="angle"/> radians clockwise from straight up in the top view (0: from the top
         /// to the bottom, so left and right change places).
         /// </summary>
         public static MapSymmetryTransform Mirror(double angle, float x, float z)
         {
             (double sin, double cos) = Math.SinCos(angle);
-            // the line's direction (sin, -cos): straight up is -z
+            // The line's direction is (sin, -cos): straight up is -z.
             double dx = sin;
             double dz = -cos;
             float xx = (float)Math.Round(2 * dx * dx - 1, 12);
@@ -113,7 +131,7 @@ namespace FAForever.FileFormats.Map
         }
 
         /// <summary>
-        /// This transform, then <paramref name="next"/>: a point goes where <paramref name="next"/>
+        /// Chains this transform with <paramref name="next"/>: a point goes where <paramref name="next"/>
         /// takes this one's image.
         /// </summary>
         public MapSymmetryTransform Then(MapSymmetryTransform next) => new MapSymmetryTransform(
@@ -130,7 +148,7 @@ namespace FAForever.FileFormats.Map
         public bool IsMirror => Xx * Zz - Xz * Zx < 0;
 
         /// <summary>
-        /// The transform that undoes this one: where a point of this part came from.
+        /// Makes the transform that undoes this one: where a point of this part came from.
         /// </summary>
         public MapSymmetryTransform Inverse()
         {
@@ -150,10 +168,13 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         public float TurnAngle => IsMirror ? MathF.Atan2(-Zx, -Xx) : MathF.Atan2(Zx, Xx);
 
+        /// <summary>
+        /// Maps a point (x, z in ogrids) to its image.
+        /// </summary>
         public Vector2 Apply(Vector2 point) => new Vector2(Xx * point.X + Xz * point.Y + OffsetX, Zx * point.X + Zz * point.Y + OffsetZ);
 
         /// <summary>
-        /// A position, its height kept.
+        /// Maps a position (x, y, z) to its image, its height kept.
         /// </summary>
         public Vector3 Apply(Vector3 position)
         {
@@ -162,12 +183,12 @@ namespace FAForever.FileFormats.Map
         }
 
         /// <summary>
-        /// A direction on (x, z): turned or mirrored, not moved.
+        /// Turns or mirrors a direction on (x, z) without moving it.
         /// </summary>
         public Vector2 ApplyDirection(Vector2 direction) => new Vector2(Xx * direction.X + Xz * direction.Y, Zx * direction.X + Zz * direction.Y);
 
         /// <summary>
-        /// The yaw (radians, about the up axis) of the image of something facing
+        /// Maps a yaw (radians, about the up axis) to the yaw of the image of something facing
         /// <paramref name="yaw"/>, from -π to π.
         /// </summary>
         public float ApplyYaw(float yaw)
@@ -178,7 +199,7 @@ namespace FAForever.FileFormats.Map
         }
 
         /// <summary>
-        /// The orientation of the image of something oriented by <paramref name="rotation"/> (rows:
+        /// Maps an orientation to that of the image of something oriented by <paramref name="rotation"/> (rows:
         /// its own axes; the translation is left as it is). It faces where the image of its facing
         /// points, and stays a rotation: a mirror turns the object's own x axis around rather than
         /// mirror the object, which a prop or unit cannot be.
@@ -222,12 +243,12 @@ namespace FAForever.FileFormats.Map
         public const int KaleidoscopeMinimumCount = 2;
 
         /// <summary>
-        /// Whether the kind takes a count: the turns of a rotational symmetry or a kaleidoscope.
+        /// Tells whether the kind takes a count: the turns of a rotational symmetry or a kaleidoscope.
         /// </summary>
         public static bool HasCount(MapSymmetryKind kind) => kind is MapSymmetryKind.Rotational or MapSymmetryKind.Kaleidoscope;
 
         /// <summary>
-        /// How many parts a symmetry divides a map into.
+        /// Counts the parts a symmetry divides a map into.
         /// </summary>
         public static int PartsOf(MapSymmetryKind kind, int count) => kind switch
         {
@@ -238,8 +259,8 @@ namespace FAForever.FileFormats.Map
         };
 
         /// <summary>
-        /// The symmetry with the most parts under which every position has a counterpart within the
-        /// tolerance, or null when there is none. Pass the start positions and the resource markers:
+        /// Finds the symmetry with the most parts under which every position has a counterpart within the
+        /// tolerance (in ogrids), or null when there is none. Pass the start positions and the resource markers:
         /// they decide whether a map is fair. The diagonals and the turns other than half a circle are
         /// only looked for on a square area.
         /// </summary>
@@ -261,7 +282,7 @@ namespace FAForever.FileFormats.Map
         }
 
         /// <summary>
-        /// <see cref="Detect(MapSymmetryArea, IReadOnlyList{Vector3}, float)"/> on the whole map.
+        /// Does what <see cref="Detect(MapSymmetryArea, IReadOnlyList{Vector3}, float)"/> does on the whole map.
         /// </summary>
         public static MapSymmetryMatch? Detect(int width, int height, IReadOnlyList<Vector3> positions, float tolerance = 2) =>
             Detect(MapSymmetryArea.Whole(width, height), positions, tolerance);
@@ -296,18 +317,20 @@ namespace FAForever.FileFormats.Map
                 candidates.Add(new MapSymmetryMatch(MapSymmetryKind.MirroredDiagonal, 2));
                 candidates.Add(new MapSymmetryMatch(MapSymmetryKind.MirroredOtherDiagonal, 2));
             }
-            // stable: of the same number of parts, the order above
+            // The sort is stable: candidates with the same number of parts keep the order above.
             return candidates.OrderByDescending(candidate => candidate.Parts);
         }
 
         /// <summary>
-        /// The parts a symmetry divides a map into, each the image of the first: for a rotational
+        /// Makes the parts a symmetry divides a map into, each the image of the first: for a rotational
         /// symmetry the first transform is the identity and the others turn around the middle by a
         /// <paramref name="count"/>th of a circle each, clockwise in the top view; a mirror has the
         /// identity and the mirror; both mirrors the identity, the mirror on the first line, half a
         /// turn and the mirror on the second; a kaleidoscope each turn followed by the turn after a
         /// mirror on its first line.
         /// </summary>
+        /// <param name="kind">The kind of symmetry.</param>
+        /// <param name="area">The area the symmetry maps onto itself.</param>
         /// <param name="count">The players of a rotational symmetry, 2 to <see cref="MaximumCount"/>,
         /// or the turns of a kaleidoscope, 2 to <see cref="MaximumCount"/>; a mirror leaves it out.</param>
         /// <exception cref="ArgumentOutOfRangeException">A count outside those.</exception>
@@ -343,7 +366,7 @@ namespace FAForever.FileFormats.Map
         }
 
         /// <summary>
-        /// <see cref="Transforms(MapSymmetryKind, int, MapSymmetryArea)"/> around the whole map.
+        /// Does what <see cref="Transforms(MapSymmetryKind, int, MapSymmetryArea)"/> does around the whole map.
         /// </summary>
         public static IReadOnlyList<MapSymmetryTransform> Transforms(MapSymmetryKind kind, int count, float width, float height) =>
             Transforms(kind, count, MapSymmetryArea.Whole(width, height));
@@ -377,13 +400,13 @@ namespace FAForever.FileFormats.Map
         }
 
         /// <summary>
-        /// Where a point (x, z in ogrids) lies in every part of the map, itself first.
+        /// Maps a point (x, z in ogrids) to its place in every part of the map, itself first.
         /// </summary>
         public static Vector2[] Images(MapSymmetryKind kind, int count, float width, float height, Vector2 point) =>
             [.. Transforms(kind, count, width, height).Select(transform => transform.Apply(point))];
 
         /// <summary>
-        /// The lines between the parts of a symmetry, for guides in a view, as pairs of points
+        /// Lists the lines between the parts of a symmetry, for guides in a view, as pairs of points
         /// (x, z in ogrids) inside the area: a mirror's axis; a rotational symmetry's ray from the
         /// middle to the edge per part, the first straight up (towards z = 0), the others turned as
         /// the parts are; both mirrors' and a kaleidoscope's lines through the middle, one per mirror.
@@ -421,20 +444,20 @@ namespace FAForever.FileFormats.Map
         }
 
         /// <summary>
-        /// <see cref="Guides(MapSymmetryKind, int, MapSymmetryArea)"/> on the whole map.
+        /// Does what <see cref="Guides(MapSymmetryKind, int, MapSymmetryArea)"/> does on the whole map.
         /// </summary>
         public static (Vector2 From, Vector2 To)[] Guides(MapSymmetryKind kind, int count, float width, float height) =>
             Guides(kind, count, MapSymmetryArea.Whole(width, height));
 
         /// <summary>
-        /// The point the point symmetry (rotational for two) turns the map about, its guide in a view:
+        /// Finds the point the point symmetry (rotational for two) turns the map about, its guide in a view:
         /// the area's middle. Null for every other kind, whose guides are lines.
         /// </summary>
         public static Vector2? Point(MapSymmetryKind kind, int count, MapSymmetryArea area) =>
             kind == MapSymmetryKind.Rotational && count == 2 ? area.Middle : null;
 
         /// <summary>
-        /// <see cref="Point(MapSymmetryKind, int, MapSymmetryArea)"/> on the whole map.
+        /// Does what <see cref="Point(MapSymmetryKind, int, MapSymmetryArea)"/> does on the whole map.
         /// </summary>
         public static Vector2? Point(MapSymmetryKind kind, int count, float width, float height) =>
             Point(kind, count, MapSymmetryArea.Whole(width, height));
@@ -485,9 +508,9 @@ namespace FAForever.FileFormats.Map
         {
             MapSymmetryKind.MirroredLeftRight => new MapSymmetryTransform(-1, 0, 0, 1, area.X0 + area.X1, 0),
             MapSymmetryKind.MirroredTopBottom => new MapSymmetryTransform(1, 0, 0, -1, 0, area.Z0 + area.Z1),
-            // from the area's top left corner at 45 degrees, its bottom right on a square
+            // The line runs from the area's top left corner at 45 degrees, to its bottom right on a square.
             MapSymmetryKind.MirroredDiagonal => new MapSymmetryTransform(0, 1, 1, 0, area.X0 - area.Z0, area.Z0 - area.X0),
-            // from the area's top right corner to its bottom left
+            // The line runs from the area's top right corner to its bottom left.
             MapSymmetryKind.MirroredOtherDiagonal => new MapSymmetryTransform(0, -1, -1, 0, area.X1 + area.Z0, area.Z1 + area.X0),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a mirror"),
         };

@@ -51,6 +51,9 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         public required byte[] Preview { get; init; }
 
+        /// <summary>
+        /// The heights of the terrain, which also give the map's size.
+        /// </summary>
         public required ScmapHeightmap Heightmap { get; init; }
 
         /// <summary>
@@ -66,8 +69,16 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         public bool CompositeTerrainShader { get; init; }
 
+        /// <summary>
+        /// The game path of the background texture, the second of the three strings after the terrain
+        /// shader. How the engine uses it is not known.
+        /// </summary>
         public required string BackgroundTexture { get; init; }
 
+        /// <summary>
+        /// The game path of the cube map the sky is drawn from, the third of the three strings after
+        /// the terrain shader.
+        /// </summary>
         public required string SkyCubemap { get; init; }
 
         /// <summary>
@@ -75,10 +86,19 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         public required IReadOnlyList<ScmapCubemap> EnvironmentCubemaps { get; init; }
 
+        /// <summary>
+        /// The light of the sun and the fog.
+        /// </summary>
         public required ScmapLighting Lighting { get; init; }
 
+        /// <summary>
+        /// The water: its elevations and the settings of its shader.
+        /// </summary>
         public required ScmapWater Water { get; init; }
 
+        /// <summary>
+        /// The generators of the waves that roll onto the shores.
+        /// </summary>
         public required IReadOnlyList<ScmapWaveGenerator> WaveGenerators { get; init; }
 
         /// <summary>
@@ -117,8 +137,14 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         public required int NextDecalGroupId { get; init; }
 
+        /// <summary>
+        /// The terrain decals, in the order of the file.
+        /// </summary>
         public required IReadOnlyList<ScmapDecal> Decals { get; init; }
 
+        /// <summary>
+        /// The named groups of decals; a group refers to its decals by <see cref="ScmapDecal.Id"/>.
+        /// </summary>
         public required IReadOnlyList<ScmapDecalGroup> DecalGroups { get; init; }
 
         /// <summary>
@@ -194,12 +220,17 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         public IReadOnlyList<ScmapCartographicDecalBatch> CartographicDecals { get; init; } = [];
 
+        /// <summary>
+        /// The props (trees, rocks and the like) placed on the map, in the order of the file.
+        /// </summary>
         public required IReadOnlyList<ScmapProp> Props { get; init; }
     }
 
     /// <summary>
     /// An entry of the preview's header: two numbers the engine reads and discards.
     /// </summary>
+    /// <param name="Tag">The first number of the pair; its meaning is not known.</param>
+    /// <param name="Value">The second number of the pair; its meaning is not known.</param>
     public sealed record ScmapPreviewMetadata(uint Tag, uint Value);
 
     /// <summary>
@@ -207,6 +238,8 @@ namespace FAForever.FileFormats.Map
     /// (<c>CartographicDecalBatch::Read</c> in Draiget/faf-re, <c>src/sdk/moho/render/Cartographic.cpp</c>).
     /// </summary>
     /// <param name="Technique">The technique; version 59 stores none (the engine uses <c>Decal</c>).</param>
+    /// <param name="Texture">The game path of the batch's texture.</param>
+    /// <param name="Decals">The decals drawn with it.</param>
     public sealed record ScmapCartographicDecalBatch(string Technique, string Texture, IReadOnlyList<ScmapCartographicDecal> Decals)
     {
         /// <summary>
@@ -216,8 +249,9 @@ namespace FAForever.FileFormats.Map
     }
 
     /// <summary>
-    /// A decal of the strategic view: nine numbers of vertex data, whose meaning is not recovered.
+    /// A decal of the strategic view: nine numbers of vertex data, whose meaning is not known.
     /// </summary>
+    /// <param name="Values">The nine numbers, <see cref="ValueCount"/> of them.</param>
     public sealed record ScmapCartographicDecal(IReadOnlyList<float> Values)
     {
         /// <summary>
@@ -253,8 +287,29 @@ namespace FAForever.FileFormats.Map
         }
     }
 
+    /// <summary>
+    /// A named cube map that units reflect.
+    /// </summary>
+    /// <param name="Name">The name; version 53 stores only <c>&lt;default&gt;</c>.</param>
+    /// <param name="Texture">The game path of the cube map's DDS file.</param>
     public sealed record ScmapCubemap(string Name, string Texture);
 
+    /// <summary>
+    /// The lighting of the map: 23 numbers the engine reads in <c>CWldTerrainRes::Load</c>
+    /// (Draiget/faf-re, <c>src/sdk/moho/sim/CWldMap.cpp</c>). Colours are red, green and blue, 1 being
+    /// full; a sun colour past 1 is brighter.
+    /// </summary>
+    /// <param name="LightingMultiplier">A factor on the light of lit surfaces.</param>
+    /// <param name="SunDirection">The direction towards the sun.</param>
+    /// <param name="SunAmbience">The ambient light colour.</param>
+    /// <param name="SunColor">The colour of the sun's light.</param>
+    /// <param name="ShadowFillColor">The colour that shadowed surfaces take in place of the sun's light.</param>
+    /// <param name="SpecularColor">Red, green and blue of the specular highlight, and its alpha (fourth
+    /// number); what the alpha does in the engine is not known.</param>
+    /// <param name="Bloom">The strength of the bloom; its unit is not known.</param>
+    /// <param name="FogColor">The colour of the fog (<c>WRenViewport::FogOn</c>, <c>src/sdk/moho/app/WxRuntimeTypes.cpp</c>).</param>
+    /// <param name="FogStart">The distance at which the fog starts (<c>WRenViewport::FogOn</c>).</param>
+    /// <param name="FogEnd">The distance at which the fog is complete (<c>WRenViewport::FogOn</c>).</param>
     public sealed record ScmapLighting(
         float LightingMultiplier,
         Vector3 SunDirection,
@@ -282,38 +337,97 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         public required float Elevation { get; init; }
 
+        /// <summary>
+        /// The height of the deep water line, below <see cref="Elevation"/>: the strategic view colours
+        /// water at and below it with its deep water colour (<c>Cartographic::InitializeTerrain</c>).
+        /// </summary>
         public required float ElevationDeep { get; init; }
 
+        /// <summary>
+        /// The height at which the water counts as fully deep, below <see cref="ElevationDeep"/>: the
+        /// depth of the water map runs from <see cref="Elevation"/> down to it
+        /// (<c>RebuildWaterMapRect</c> in <c>CWldMap.cpp</c>), as does the water ramp.
+        /// </summary>
         public required float ElevationAbyss { get; init; }
 
+        /// <summary>
+        /// The colour of the water's surface (red, green, blue), blended over the water ramp's colour by
+        /// the share <see cref="ColorLerp"/> bounds.
+        /// </summary>
         public required Vector3 SurfaceColor { get; init; }
 
+        /// <summary>
+        /// The lowest (X) and highest (Y) share of <see cref="SurfaceColor"/> blended over the ramp's
+        /// colour; the share follows the depth as a fraction of the way to the abyss, clamped to
+        /// these two (<c>water2.fx</c>, as the map editor's 3D view draws it).
+        /// </summary>
         public required Vector2 ColorLerp { get; init; }
 
+        /// <summary>
+        /// A parameter of the water shader's refraction; how the engine uses it is not known.
+        /// </summary>
         public required float RefractionScale { get; init; }
 
+        /// <summary>
+        /// A parameter of the water shader's Fresnel term; how the engine uses it is not known.
+        /// </summary>
         public required float FresnelBias { get; init; }
 
+        /// <summary>
+        /// A parameter of the water shader's Fresnel term; how the engine uses it is not known.
+        /// </summary>
         public required float FresnelPower { get; init; }
 
+        /// <summary>
+        /// A parameter of how strongly the water reflects units; how the engine uses it is not known.
+        /// </summary>
         public required float UnitReflection { get; init; }
 
+        /// <summary>
+        /// How strongly the water reflects what is above it, times the Fresnel term (<c>water2.fx</c>,
+        /// as the map editor's 3D view draws it).
+        /// </summary>
         public required float SkyReflection { get; init; }
 
+        /// <summary>
+        /// A parameter of the sun's highlight on the water; how the engine uses it is not known.
+        /// </summary>
         public required float SunShininess { get; init; }
 
+        /// <summary>
+        /// A parameter of the sun's highlight on the water; how the engine uses it is not known.
+        /// </summary>
         public required float SunStrength { get; init; }
 
+        /// <summary>
+        /// The direction towards the sun that the water reflects; stored separately from
+        /// <see cref="ScmapLighting.SunDirection"/>.
+        /// </summary>
         public required Vector3 SunDirection { get; init; }
 
+        /// <summary>
+        /// The colour (red, green, blue) of the sun's highlight on the water.
+        /// </summary>
         public required Vector3 SunColor { get; init; }
 
+        /// <summary>
+        /// A parameter of the sun's highlight on the water; how the engine uses it is not known.
+        /// </summary>
         public required float SunReflection { get; init; }
 
+        /// <summary>
+        /// A parameter of the sun's highlight on the water; how the engine uses it is not known.
+        /// </summary>
         public required float SunGlow { get; init; }
 
+        /// <summary>
+        /// The game path of the cube map the water reflects.
+        /// </summary>
         public required string Cubemap { get; init; }
 
+        /// <summary>
+        /// The game path of the water ramp: a texture whose colour runs from shallow to deep water.
+        /// </summary>
         public required string WaterRamp { get; init; }
 
         /// <summary>
@@ -322,11 +436,36 @@ namespace FAForever.FileFormats.Map
         public required IReadOnlyList<ScmapWaveTexture> WaveTextures { get; init; }
     }
 
+    /// <summary>
+    /// One of the four normal map layers of the water's surface.
+    /// </summary>
+    /// <param name="NormalRepeat">How often the texture repeats over the map; the unit is not known.</param>
+    /// <param name="NormalMovement">How the layer moves over time, on x and z; the unit is not known.</param>
+    /// <param name="Texture">The game path of the normal map.</param>
     public sealed record ScmapWaveTexture(float NormalRepeat, Vector2 NormalMovement, string Texture);
 
     /// <summary>
-    /// A generator of the waves that roll onto a shore.
+    /// A generator of the waves that roll onto a shore (<c>WaveSystem::Load</c> and
+    /// <c>WaveGenerator::LoadSerializedState</c>, Draiget/faf-re, <c>src/sdk/moho/terrain/water/WaveSystem.cpp</c>).
+    /// Where a name ends in <c>First</c> and <c>Second</c>, the file stores two numbers of one setting;
+    /// the library's guide records what they mean for the scale only (its size at the start and at the
+    /// end), for the others, which of the two is which is not known.
     /// </summary>
+    /// <param name="Texture">The game path of the wave's texture, cut into strips (<paramref name="StripCount"/>).</param>
+    /// <param name="Ramp">The game path of the ramp the wave's value runs through (<paramref name="FrameCount"/>).</param>
+    /// <param name="Position">Where the generator stands, in game units.</param>
+    /// <param name="Rotation">The angle of the generator.</param>
+    /// <param name="Velocity">The direction and speed the waves travel in; the unit is not known.</param>
+    /// <param name="LifetimeFirst">The first of two numbers for how long a wave lives.</param>
+    /// <param name="LifetimeSecond">The second of two numbers for how long a wave lives.</param>
+    /// <param name="PeriodFirst">The first of two numbers for the interval between waves.</param>
+    /// <param name="PeriodSecond">The second of two numbers for the interval between waves.</param>
+    /// <param name="ScaleFirst">The size of a wave at its start.</param>
+    /// <param name="ScaleSecond">The size of a wave at its end.</param>
+    /// <param name="FrameCount">The scale of the ramp's values.</param>
+    /// <param name="FrameRateFirst">The first of two numbers for the frame rate of the wave's animation.</param>
+    /// <param name="FrameRateSecond">The second of two numbers for the frame rate of the wave's animation.</param>
+    /// <param name="StripCount">How many strips the texture is cut into; a wave picks one at random.</param>
     public sealed record ScmapWaveGenerator(
         string Texture,
         string Ramp,
@@ -381,6 +520,11 @@ namespace FAForever.FileFormats.Map
     /// A terrain layer (stratum): an albedo texture and a normal map, each with its tiling scale.
     /// The paths are empty for an unused layer.
     /// </summary>
+    /// <param name="Albedo">The game path of the albedo texture.</param>
+    /// <param name="AlbedoScale">The size of one repeat of the albedo texture, in world units (the layer
+    /// repeats map size / scale times, <c>CStratumMaterial::SetSize</c>).</param>
+    /// <param name="Normal">The game path of the normal map; the top layer has none.</param>
+    /// <param name="NormalScale">The size of one repeat of the normal map, in world units.</param>
     public sealed record ScmapTerrainLayer(string Albedo, float AlbedoScale, string Normal, float NormalScale);
 
     /// <summary>
@@ -388,8 +532,13 @@ namespace FAForever.FileFormats.Map
     /// 1 albedo, 2 normals, 3 water mask, 4 water albedo, 5 water normals, 6 glow, 7 alpha normals,
     /// 8 glow mask, 9 albedo XP).
     /// </summary>
+    /// <param name="Id">The decal's id, which <see cref="ScmapDecalGroup.DecalIds"/> refers to.</param>
+    /// <param name="Type">The kind of decal, 0 to 9 as listed above.</param>
     /// <param name="Textures">The textures by slot, always two (the engine's decal holds two); an
     /// unused slot is empty.</param>
+    /// <param name="Scale">The size of the footprint on x and z (<c>ProjectDecalBoundsXZ</c>); y is read and kept.</param>
+    /// <param name="Rotation">The turn around each axis, in radians; only the turn around y shapes the
+    /// footprint.</param>
     /// <param name="Position">A corner of the decal, not its middle: the footprint runs from it along
     /// the scale's x and z, turned by the rotation around y (<c>ProjectDecalBoundsXZ</c>).</param>
     /// <param name="CutOffLod">The distance beyond which the decal is not drawn: when
@@ -411,6 +560,9 @@ namespace FAForever.FileFormats.Map
     /// <summary>
     /// A named group of decals, by id.
     /// </summary>
+    /// <param name="Id">The group's id, below <see cref="Scmap.NextDecalGroupId"/> in most maps.</param>
+    /// <param name="Name">The group's name, <c>Group_&lt;id&gt;</c> when the engine made it.</param>
+    /// <param name="DecalIds">The <see cref="ScmapDecal.Id"/> of each decal in the group.</param>
     public sealed record ScmapDecalGroup(int Id, string Name, IReadOnlyList<int> DecalIds);
 
     /// <summary>
@@ -460,8 +612,14 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         public required float ZenithHeight { get; init; }
 
+        /// <summary>
+        /// The colour of the sky at the horizon (red, green, blue).
+        /// </summary>
         public required Vector3 HorizonColor { get; init; }
 
+        /// <summary>
+        /// The colour of the sky overhead, from <see cref="ZenithHeight"/> above the horizon on (red, green, blue).
+        /// </summary>
         public required Vector3 ZenithColor { get; init; }
 
         /// <summary>
@@ -481,6 +639,9 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         public required string Glow { get; init; }
 
+        /// <summary>
+        /// The sky objects (planets, moons and the like), each cut from <see cref="Albedo"/>.
+        /// </summary>
         public required IReadOnlyList<ScmapPlanet> Planets { get; init; }
 
         /// <summary>
@@ -498,8 +659,14 @@ namespace FAForever.FileFormats.Map
         /// </summary>
         public required string CumulusTexture { get; init; }
 
+        /// <summary>
+        /// How strongly the cirrus covers the sky; 0 for none.
+        /// </summary>
         public required float CirrusMultiplier { get; init; }
 
+        /// <summary>
+        /// The colour of the cirrus (red, green, blue).
+        /// </summary>
         public required Vector3 CirrusColor { get; init; }
 
         /// <summary>
@@ -519,8 +686,21 @@ namespace FAForever.FileFormats.Map
         public const int CirrusLayerCount = 4;
     }
 
+    /// <summary>
+    /// A sky object, cut from the skybox's albedo atlas (<see cref="ScmapSkybox.Albedo"/>).
+    /// </summary>
+    /// <param name="Position">Where it hangs in the sky, relative to the dome; the space and the unit are not known.</param>
+    /// <param name="Rotation">Its rotation; the unit is not known.</param>
+    /// <param name="Scale">Its size on x and y.</param>
+    /// <param name="Uv">The part of the atlas it shows, four numbers; their order is not known.</param>
     public sealed record ScmapPlanet(Vector3 Position, float Rotation, Vector2 Scale, Vector4 Uv);
 
+    /// <summary>
+    /// One layer of the cirrus clouds, held in one channel of <see cref="ScmapSkybox.CirrusTexture"/>.
+    /// </summary>
+    /// <param name="Frequency">How often the layer's texture repeats over the dome, on x and y.</param>
+    /// <param name="Speed">How fast the layer moves; the unit is not known.</param>
+    /// <param name="Direction">The direction the layer moves in.</param>
     public sealed record ScmapCirrusLayer(Vector2 Frequency, float Speed, Vector2 Direction);
 
     /// <summary>
@@ -532,6 +712,11 @@ namespace FAForever.FileFormats.Map
     /// <see cref="Scale"/> (it writes 1, 1, 1 when it saves).
     /// </remarks>
     /// <param name="Blueprint">The path of the prop's blueprint, e.g. <c>/env/evergreen/props/trees/pine06_s2_prop.bp</c>.</param>
+    /// <param name="Position">Where the prop stands, in game units.</param>
+    /// <param name="RotationX">The prop's own x axis in the map's space (the first rotation row).</param>
+    /// <param name="RotationY">The prop's own y axis in the map's space (the second rotation row).</param>
+    /// <param name="RotationZ">The prop's own z axis in the map's space (the third rotation row), where it faces.</param>
+    /// <param name="Scale">Three scale numbers the engine reads and ignores.</param>
     public sealed record ScmapProp(
         string Blueprint,
         Vector3 Position,

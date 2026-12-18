@@ -1,37 +1,83 @@
-﻿
-namespace FAForever.FileFormats.Replay
+﻿namespace FAForever.FileFormats.Replay
 {
     /// <summary>
-    /// Order of the enumeration is relevant - it maps directly to the byte value that represents the command type in the replay binary file.
-    /// The engine's names (<c>ECmdStreamOp</c> in faf-re) differ in places: Resume (5), SetCommandTarget (16),
-    /// SetCommandType (17), LuaSimCallback (22).
+    /// The type byte of a message in the replay's input stream: the value maps directly to the byte the
+    /// replay stores, the numbering of the engine's <c>ECmdStreamOp</c> (faf-re,
+    /// <c>moho/net/ECmdStreamOp.h</c>). The engine's names differ in places: Resume (5),
+    /// SetCommandTarget (16), SetCommandType (17), LuaSimCallback (22).
     /// </summary>
     public enum ReplayInputType
     {
+        /// <summary>Advance the simulation: the beat counter (<see cref="ReplayInput.Tick"/>) goes up by the message's count.</summary>
         Advance = 0,
-        SetCommandSource = 1,
-        CommandSourceTerminated = 2,
-        VerifyChecksum = 3,
-        RequestPause = 4,
-        RequestResume = 5,
-        SingleStep = 6,
-        CreateUnit = 7,
-        CreateProp = 8,
-        DestroyEntity = 9,
-        WarpEntity = 10,
-        ProcessInfoPair = 11,
-        IssueCommand = 12,
-        IssueFactoryCommand = 13,
-        IncreaseCommandCount = 14,
-        DecreaseCommandCount = 15,
-        UpdateCommandTarget = 16,
-        UpdateCommandType = 17,
-        SetCommandCells = 18,
-        RemoveFromCommandQueue = 19,
-        DebugCommand = 20,
-        ExecuteLuaInSim = 21,
-        Simcallback = 22,
-        EndGame = 23
-    }
 
+        /// <summary>Names the command source that sent the messages which follow it, until the next one.</summary>
+        SetCommandSource = 1,
+
+        /// <summary>A command source left the game (<see cref="ReplayInput.CommandSourceTerminated"/>).</summary>
+        CommandSourceTerminated = 2,
+
+        /// <summary>A client's checksum of the simulation at a beat, which the loader compares across clients to tell whether the replay stayed in sync.</summary>
+        VerifyChecksum = 3,
+
+        /// <summary>A source asked to pause the game (<see cref="ReplayInput.RequestPause"/>).</summary>
+        RequestPause = 4,
+
+        /// <summary>A source asked to resume the game (<see cref="ReplayInput.RequestResume"/>).</summary>
+        RequestResume = 5,
+
+        /// <summary>A single simulation step while the game is paused (<see cref="ReplayInput.SingleStep"/>).</summary>
+        SingleStep = 6,
+
+        /// <summary>A cheat: create a unit (<see cref="ReplayInput.CreateUnit"/>).</summary>
+        CreateUnit = 7,
+
+        /// <summary>A cheat: create a prop (<see cref="ReplayInput.CreateProp"/>).</summary>
+        CreateProp = 8,
+
+        /// <summary>Destroy an entity (<see cref="ReplayInput.DestroyEntity"/>).</summary>
+        DestroyEntity = 9,
+
+        /// <summary>A cheat: move an entity to a position and orientation (<see cref="ReplayInput.WarpEntity"/>).</summary>
+        WarpEntity = 10,
+
+        /// <summary>A key and value for one unit, such as its fire state (<see cref="ReplayInput.ProcessInfoPair"/>).</summary>
+        ProcessInfoPair = 11,
+
+        /// <summary>An order to the selected units (<see cref="ReplayInput.IssueCommand"/>).</summary>
+        IssueCommand = 12,
+
+        /// <summary>An order to the selected factories (<see cref="ReplayInput.IssueFactoryCommand"/>).</summary>
+        IssueFactoryCommand = 13,
+
+        /// <summary>Raise the count of a queued order (<see cref="ReplayInput.IncreaseCommandCount"/>).</summary>
+        IncreaseCommandCount = 14,
+
+        /// <summary>Lower the count of a queued order (<see cref="ReplayInput.DecreaseCommandCount"/>).</summary>
+        DecreaseCommandCount = 15,
+
+        /// <summary>Change the target of an order (<see cref="ReplayInput.UpdateCommandTarget"/>).</summary>
+        UpdateCommandTarget = 16,
+
+        /// <summary>Change the type of an order (<see cref="ReplayInput.UpdateCommandType"/>).</summary>
+        UpdateCommandType = 17,
+
+        /// <summary>Replace the map cells of an order (<see cref="ReplayInput.SetCommandCells"/>).</summary>
+        SetCommandCells = 18,
+
+        /// <summary>Remove an order from a unit's queue (<see cref="ReplayInput.RemoveCommandFromQueue"/>).</summary>
+        RemoveFromCommandQueue = 19,
+
+        /// <summary>A debug console command (<see cref="ReplayInput.DebugCommand"/>).</summary>
+        DebugCommand = 20,
+
+        /// <summary>Run a Lua function in the simulation (<see cref="ReplayInput.ExecuteLuaInSim"/>).</summary>
+        ExecuteLuaInSim = 21,
+
+        /// <summary>A sim callback of the user interface: chat, pings, resource transfers and more (<see cref="ReplayInput.SimCallback"/>).</summary>
+        Simcallback = 22,
+
+        /// <summary>The game ended (<see cref="ReplayInput.EndGame"/>).</summary>
+        EndGame = 23,
+    }
 }
