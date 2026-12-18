@@ -144,9 +144,13 @@ namespace FAForever.Inspect
         [Option('o', "output", Required = true, HelpText = "The file to write.")]
         public string Output { get; set; } = "";
 
-        [Option("as", Default = ExtractForm.Auto, HelpText = "raw: the bytes as they are; pgm: a greyscale picture of "
-            + "a map's heightmap (16 bits), water masks or terrain types; auto (default): pgm for a .pgm output, else raw.")]
+        [Option("as", Default = ExtractForm.Auto, HelpText = "raw: the bytes as they are; png or pgm: a greyscale picture "
+            + "of a map's heightmap (16 bits), water masks or terrain types; auto (default): by the output's extension.")]
         public ExtractForm As { get; set; }
+
+        [Option("stretch", HelpText = "For a picture: make its lowest value black and its highest white (8 bits), "
+            + "for looking at it; the values themselves are lost.")]
+        public bool Stretch { get; set; }
 
         [Option("format", HelpText = "Read the file as scmap, scm, replay, lua or zip, whatever its name.")]
         public FileFormat? Format { get; set; }

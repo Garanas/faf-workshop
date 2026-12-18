@@ -236,7 +236,7 @@ writer byte by byte: `layout` gives the offset and length of each part of a bina
 theta.scmap skybox`, `layout 23225104.fafreplay body[0..30]`), `hex` its bytes with each field named
 (`hex theta.scmap lighting`, `hex theta.scmap 0x60552:32`), `find` where a value occurs and in which
 field (`find theta.scmap --float 17.5`), `extract` one part as a file (`extract theta.scmap heightmap
--o h.pgm`). It reads with the libraries themselves, so what it shows is what the code sees. Paths,
+-o h.png`). It reads with the libraries themselves, so what it shows is what the code sees. Paths,
 limits and the JSON shape are in
 [`src/FAForever.Inspect/README.md`](src/FAForever.Inspect/README.md).
 

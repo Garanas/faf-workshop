@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.IO.Compression;
 using System.Text.Json;
 
 namespace FAForever.Inspect.Tests
@@ -31,11 +33,13 @@ namespace FAForever.Inspect.Tests
             return (exitCode, output.ToString(), errors.ToString());
         }
 
-        private static (int ExitCode, string Output, string Errors) Extract(string file, string? path, string target, ExtractForm form = ExtractForm.Auto)
+        private static (int ExitCode, string Output, string Errors) Extract(
+            string file, string? path, string target, ExtractForm form = ExtractForm.Auto, bool stretch = false)
         {
             StringWriter output = new StringWriter();
             StringWriter errors = new StringWriter();
-            int exitCode = ExtractCommand.Run(new ExtractOptions { File = file, Path = path, Output = target, As = form }, output, errors);
+            ExtractOptions options = new ExtractOptions { File = file, Path = path, Output = target, As = form, Stretch = stretch };
+            int exitCode = ExtractCommand.Run(options, output, errors);
             return (exitCode, output.ToString(), errors.ToString());
         }
 
@@ -203,6 +207,109 @@ namespace FAForever.Inspect.Tests
             {
                 Directory.Delete(folder, true);
             }
+        }
+
+        [TestMethod]
+        public void WritesTheHeightmapAsAPngWithTheSameSamplesAsThePgm()
+        {
+            string folder = NewFolder();
+            try
+            {
+                string png = Path.Combine(folder, "heights.png");
+                string pgm = Path.Combine(folder, "heights.pgm");
+
+                (int exitCode, string output, _) = Extract(HardFfa, "heightmap", png);
+                Extract(HardFfa, "heightmap", pgm);
+
+                Assert.AreEqual(0, exitCode);
+                StringAssert.Contains(output, "as a 257 by 257 picture of 16 bits");
+                (int width, int height, int bitDepth, byte[] samples) = ReadPng(File.ReadAllBytes(png));
+                Assert.AreEqual((257, 257, 16), (width, height, bitDepth));
+                CollectionAssert.AreEqual(File.ReadAllBytes(pgm)[17..], samples);
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [TestMethod]
+        public void StretchesAPictureFromBlackToWhite()
+        {
+            string folder = NewFolder();
+            try
+            {
+                string png = Path.Combine(folder, "heights.png");
+
+                (int exitCode, _, _) = Extract(HardFfa, "heightmap", png, stretch: true);
+                (int rawExitCode, _, string errors) = Extract(HardFfa, "preview", Path.Combine(folder, "preview.dds"), stretch: true);
+
+                Assert.AreEqual(0, exitCode);
+                (_, _, int bitDepth, byte[] samples) = ReadPng(File.ReadAllBytes(png));
+                Assert.AreEqual(8, bitDepth);
+                Assert.AreEqual((byte)0, samples.Min());
+                Assert.AreEqual((byte)255, samples.Max());
+                Assert.AreEqual(1, rawExitCode);
+                StringAssert.Contains(errors, "--stretch is for pictures");
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        /// <summary>
+        /// Reads a greyscale PNG as <see cref="GreyscaleImage.ToPng"/> writes it: the header, and the samples
+        /// of the one data chunk without each row's filter byte (always 0). Every chunk's CRC is checked.
+        /// </summary>
+        private static (int Width, int Height, int BitDepth, byte[] Samples) ReadPng(byte[] png)
+        {
+            CollectionAssert.AreEqual(new byte[] { 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a }, png[..8]);
+            int width = 0, height = 0, bitDepth = 0;
+            byte[] data = [];
+            for (int at = 8; at < png.Length;)
+            {
+                int length = BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(at));
+                string type = System.Text.Encoding.ASCII.GetString(png, at + 4, 4);
+                byte[] content = png[(at + 8)..(at + 8 + length)];
+                Assert.AreEqual(Crc32(png[(at + 4)..(at + 8 + length)]), BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(at + 8 + length)), type);
+                if (type == "IHDR")
+                {
+                    (width, height, bitDepth) = (BinaryPrimitives.ReadInt32BigEndian(content), BinaryPrimitives.ReadInt32BigEndian(content.AsSpan(4)), content[8]);
+                    Assert.AreEqual(0, content[9], "colour type grey");
+                }
+                if (type == "IDAT")
+                {
+                    using ZLibStream zlib = new ZLibStream(new MemoryStream(content), CompressionMode.Decompress);
+                    using MemoryStream inflated = new MemoryStream();
+                    zlib.CopyTo(inflated);
+                    data = inflated.ToArray();
+                }
+                at += 12 + length;
+            }
+
+            int rowLength = width * bitDepth / 8;
+            byte[] samples = new byte[rowLength * height];
+            for (int row = 0; row < height; row++)
+            {
+                Assert.AreEqual(0, data[row * (rowLength + 1)], "row filter");
+                data.AsSpan(row * (rowLength + 1) + 1, rowLength).CopyTo(samples.AsSpan(row * rowLength));
+            }
+            return (width, height, bitDepth, samples);
+        }
+
+        private static uint Crc32(byte[] bytes)
+        {
+            uint crc = 0xffffffff;
+            foreach (byte b in bytes)
+            {
+                crc ^= b;
+                for (int k = 0; k < 8; k++)
+                {
+                    crc = (crc & 1) != 0 ? 0xedb88320 ^ (crc >> 1) : crc >> 1;
+                }
+            }
+            return crc ^ 0xffffffff;
         }
 
         [TestMethod]

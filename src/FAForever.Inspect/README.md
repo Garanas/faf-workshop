@@ -11,7 +11,7 @@ dotnet run --project src/FAForever.Inspect -- show <file> [path] [--json] [--dep
 dotnet run --project src/FAForever.Inspect -- layout <file> [path] [--json] [--depth n] [--items n] [--all] [--format f]
 dotnet run --project src/FAForever.Inspect -- hex <file> <path | offset[:length]> [--bytes n] [--all] [--space s] [--json]
 dotnet run --project src/FAForever.Inspect -- find <file> <text> | --bytes hex | --float x | --int n [--in path] [-i] [--json]
-dotnet run --project src/FAForever.Inspect -- extract <file> [path] -o <output> [--as raw|pgm]
+dotnet run --project src/FAForever.Inspect -- extract <file> [path] -o <output> [--as raw|png|pgm] [--stretch]
 ```
 
 | File | Read with | The model |
@@ -154,7 +154,17 @@ out of an archive (`extract map.zip!/map.scmap -o map.scmap`). An embedded file 
 (`extract theta.scmap preview -o preview.dds`, also `waterMap`, `normalMaps[0]`, `stratumMasks[1]`);
 a replay's `stream` is a replay of its own (`extract 23225104.fafreplay stream -o 23225104.scfareplay`).
 
-With an output ending in `.pgm` (or `--as pgm`), a map's grids become greyscale pictures (netpbm),
-which most image viewers and tools open: `heightmap` as 16 bits, (width + 1) by (height + 1);
-`waterFoamMask`, `waterFlatnessMask` and `waterDepthBiasMask` at half the map's size; `terrainTypes`
-at the map's size, one byte a type.
+With an output ending in `.png` or `.pgm` (or `--as png|pgm`), a map's grids become greyscale
+pictures: `heightmap` as 16 bits, (width + 1) by (height + 1); `waterFoamMask`, `waterFlatnessMask`
+and `waterDepthBiasMask` at half the map's size; `terrainTypes` at the map's size, one byte a type.
+Both hold the values of the map exactly, for terrain tools (World Machine, Gaea, GIMP); PNG also
+opens in any image viewer and browser, PGM (netpbm's greymap: a line of text, then the samples) is
+read by image tools and a few lines of any language. A heightmap uses a small part of its 16 bits, so
+it looks almost black: `--stretch` makes its lowest value black and its highest white, in 8 bits, for
+looking at it (the values themselves are then lost).
+
+```sh
+faf-inspect extract theta_passage.scmap heightmap -o height.png             # exact, 16 bits
+faf-inspect extract theta_passage.scmap heightmap -o look.png --stretch     # to look at
+faf-inspect extract theta_passage.scmap terrainTypes -o types.pgm
+```

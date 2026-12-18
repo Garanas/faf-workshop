@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Text;
 
 namespace FAForever.Inspect
 {
@@ -8,13 +7,16 @@ namespace FAForever.Inspect
     /// </summary>
     internal enum ExtractForm
     {
-        /// <summary>From the output's extension: <c>.pgm</c> as a picture, anything else as it is.</summary>
+        /// <summary>From the output's extension: <c>.png</c> and <c>.pgm</c> as a picture, anything else as it is.</summary>
         Auto,
 
         /// <summary>The bytes as the file holds them.</summary>
         Raw,
 
-        /// <summary>A greyscale picture (netpbm), for a map's heightmap, water masks and terrain types.</summary>
+        /// <summary>A greyscale PNG, for a map's heightmap, water masks and terrain types.</summary>
+        Png,
+
+        /// <summary>A greyscale netpbm picture (P5), for the same grids.</summary>
         Pgm,
     }
 
@@ -34,26 +36,37 @@ namespace FAForever.Inspect
             {
                 IReadOnlyList<LayoutSpace> spaces = FileLayout.Read(options.File, options.Format, allowText: true);
                 ByteRange range = Select(spaces, options.Path);
-                ExtractForm form = options.As == ExtractForm.Auto
-                    ? Path.GetExtension(options.Output).Equals(".pgm", StringComparison.OrdinalIgnoreCase) ? ExtractForm.Pgm : ExtractForm.Raw
-                    : options.As;
+                ExtractForm form = options.As == ExtractForm.Auto ? FormOf(options.Output) : options.As;
+                bool picture = form is ExtractForm.Png or ExtractForm.Pgm;
+                if (options.Stretch && !picture)
+                {
+                    throw new InspectException("--stretch is for pictures: an output ending in .png or .pgm, or --as png|pgm");
+                }
 
                 // The picture of the heightmap is made of its samples, without the size before them.
-                if (form == ExtractForm.Pgm && range.Section is { Name: "heightmap" } heightmap
+                if (picture && range.Section is { Name: "heightmap" } heightmap
                     && heightmap.Children.FirstOrDefault(child => child.Name == "samples") is LayoutSection samples)
                 {
                     range = new ByteRange(range.Space, samples.Offset, samples.Length, SectionPaths.Join(range.Path, "samples"), samples);
                 }
                 string described = range.Path.Length > 0 ? range.Path : "the file";
                 byte[] bytes = range.Space.Bytes.AsSpan((int)range.Offset, (int)range.Length).ToArray();
-                if (form == ExtractForm.Pgm)
+                string how = "";
+                if (picture)
                 {
-                    bytes = ToPgm(spaces, range, bytes);
+                    GreyscaleImage image = ToImage(spaces, range, bytes);
+                    how = $", as a {image.Width} by {image.Height} picture of {image.BitDepth} bits";
+                    if (options.Stretch)
+                    {
+                        image = image.Stretched();
+                        how = $", as a {image.Width} by {image.Height} picture stretched from its lowest to its highest value";
+                    }
+                    bytes = form == ExtractForm.Png ? image.ToPng() : image.ToPgm();
                 }
 
                 File.WriteAllBytes(options.Output, bytes);
                 output.WriteLine($"Wrote {described} ({HexCommand.Count(range.Length)} bytes at {HexCommand.Hex(range.Offset)}"
-                    + $"{(form == ExtractForm.Pgm ? ", as a picture" : "")}) to {options.Output}");
+                    + $"{how}) to {options.Output}");
                 return 0;
             }
             catch (Exception failure) when (failure is InspectException or ModelPathException or FormatException or IOException or UnauthorizedAccessException)
@@ -93,44 +106,50 @@ namespace FAForever.Inspect
             return range;
         }
 
+        private static ExtractForm FormOf(string output) => Path.GetExtension(output).ToLowerInvariant() switch
+        {
+            ".png" => ExtractForm.Png,
+            ".pgm" => ExtractForm.Pgm,
+            _ => ExtractForm.Raw,
+        };
+
         /// <summary>
-        /// A map's grid as a binary greyscale picture (netpbm P5): the heightmap's samples, 16 bits, one row
-        /// along x after the other, (width + 1) by (height + 1); the water masks, 8 bits, half the map's size;
-        /// the terrain types, 8 bits, the map's size. The size comes from the heightmap's header in the file.
+        /// A map's grid as a greyscale image: the heightmap's samples, 16 bits, one row along x after the
+        /// other, (width + 1) by (height + 1); the water masks, 8 bits, half the map's size; the terrain types,
+        /// 8 bits, the map's size. The size comes from the heightmap's header in the file.
         /// </summary>
         /// <exception cref="InspectException">The part is not one of these grids.</exception>
-        private static byte[] ToPgm(IReadOnlyList<LayoutSpace> spaces, ByteRange range, byte[] bytes)
+        private static GreyscaleImage ToImage(IReadOnlyList<LayoutSpace> spaces, ByteRange range, byte[] bytes)
         {
             LayoutSpace space = range.Space;
             LayoutSection? heightmap = space.Sections.FirstOrDefault(section => section.Name == "heightmap");
             string name = range.Path.ToLowerInvariant();
             if (heightmap is null || spaces.Count != 1)
             {
-                throw new InspectException("A picture (.pgm, --as pgm) is made of a map's heightmap, water masks or terrain types");
+                throw new InspectException("A picture (.png, .pgm) is made of a map's heightmap, water masks or terrain types");
             }
 
             int width = ReadField(space, heightmap, "width");
             int height = ReadField(space, heightmap, "height");
             if (name == "heightmap.samples")
             {
-                byte[] values = bytes;
-                // Netpbm stores 16-bit samples most significant byte first; the map stores them the other way.
-                for (int i = 0; i + 1 < values.Length; i += 2)
+                // Pictures store 16-bit samples most significant byte first; the map stores them the other way.
+                for (int i = 0; i + 1 < bytes.Length; i += 2)
                 {
-                    (values[i], values[i + 1]) = (values[i + 1], values[i]);
+                    (bytes[i], bytes[i + 1]) = (bytes[i + 1], bytes[i]);
                 }
-                return Pgm(width + 1, height + 1, 65535, values);
+                return Checked(new GreyscaleImage(width + 1, height + 1, 16, bytes));
             }
             if (name is "waterfoammask" or "waterflatnessmask" or "waterdepthbiasmask")
             {
-                return Pgm(width / 2, height / 2, 255, bytes);
+                return Checked(new GreyscaleImage(width / 2, height / 2, 8, bytes));
             }
             if (name == "terraintypes")
             {
-                return Pgm(width, height, 255, bytes);
+                return Checked(new GreyscaleImage(width, height, 8, bytes));
             }
             throw new InspectException(
-                $"'{range.Path}' is not a grid; a picture (.pgm, --as pgm) is made of heightmap, waterFoamMask, "
+                $"'{range.Path}' is not a grid; a picture (.png, .pgm) is made of heightmap, waterFoamMask, "
                 + "waterFlatnessMask, waterDepthBiasMask or terrainTypes");
         }
 
@@ -140,15 +159,15 @@ namespace FAForever.Inspect
             return BinaryPrimitives.ReadInt32LittleEndian(space.Bytes.AsSpan((int)field.Offset, 4));
         }
 
-        private static byte[] Pgm(int width, int height, int maximum, byte[] values)
+        private static GreyscaleImage Checked(GreyscaleImage image)
         {
-            byte[] header = Encoding.ASCII.GetBytes($"P5\n{width} {height}\n{maximum}\n");
-            int expected = width * height * (maximum > 255 ? 2 : 1);
-            if (values.Length != expected)
+            int expected = image.Width * image.Height * image.BitDepth / 8;
+            if (image.Samples.Length != expected)
             {
-                throw new InspectException($"The grid holds {values.Length} bytes, not the {expected} of {width} by {height}");
+                throw new InspectException(
+                    $"The grid holds {image.Samples.Length} bytes, not the {expected} of {image.Width} by {image.Height}");
             }
-            return [.. header, .. values];
+            return image;
         }
     }
 }
