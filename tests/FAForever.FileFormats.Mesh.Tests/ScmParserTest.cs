@@ -40,6 +40,39 @@ namespace FAForever.FileFormats.Mesh.Tests
         }
 
         [TestMethod]
+        [DataRow(Ual0101Lod0)]
+        [DataRow(Uel0401Lod1)]
+        [DataRow(Blender)]
+        [DataRow(Max)]
+        [DataRow(FafVrtx)]
+        public void ReadsSectionsThatCoverEveryByte(string path)
+        {
+            byte[] bytes = File.ReadAllBytes(path);
+            Scm scm = ScmParser.Parse(bytes);
+
+            IReadOnlyList<ScmSection> sections = ScmParser.ReadSections(bytes);
+
+            int position = 0;
+            foreach (ScmSection section in sections)
+            {
+                Assert.AreEqual(position, section.Offset, $"{section.Name} starts at {section.Offset}, after {position}");
+                position += section.Length;
+            }
+            Assert.AreEqual(bytes.Length, position);
+            Assert.AreEqual(0, sections[0].Offset);
+            Assert.AreEqual("header", sections[0].Name);
+            Assert.AreEqual(scm.Bones.Count, sections.Single(section => section.Name == "bones").Children.Count);
+            Assert.AreEqual(scm.Vertices.Count, sections.Single(section => section.Name == "vertices").Children.Count);
+            Assert.AreEqual(scm.Indices.Length * 2, sections.Single(section => section.Name == "indices").Length);
+            // The parser skips only what the engine skips: the padding before a section (the game's exporter
+            // aligns sections to 32 bytes and fills with 0xC5) and the section's four-letter name.
+            foreach (ScmSection skipped in sections.Where(section => section.Name == "(not read)"))
+            {
+                Assert.IsTrue(skipped.Length <= 32 + 4, $"{skipped.Length} bytes at {skipped.Offset} are not read");
+            }
+        }
+
+        [TestMethod]
         public void ReadsTheBonesAndNotesOfAGameMesh()
         {
             Scm scm = ScmParser.Parse(File.ReadAllBytes(Ual0101Lod0));

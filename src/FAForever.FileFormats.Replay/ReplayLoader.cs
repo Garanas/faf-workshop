@@ -634,25 +634,35 @@ namespace FAForever.FileFormats.Replay
         }
 
         /// <summary>
-        /// Loads in the replay header from the stream.
+        /// Loads in the replay header from the stream, telling <paramref name="sections"/> where each part
+        /// lies when it is given (see <see cref="ReadLayout"/>).
         /// </summary>
-        private static ReplayHeader LoadReplayHeader(ReplayBinaryReader reader)
+        private static ReplayHeader LoadReplayHeader(ReplayBinaryReader reader, SectionRecorder? sections = null)
         {
             // The layout of the engine's VCR_CreateReplay (faf-re, src/sdk/moho/misc/SessionStartup.cpp).
+            sections?.Begin("gameVersion", reader.BaseStream.Position);
             string gameVersion = reader.ReadNullTerminatedString();
+            sections?.End(reader.BaseStream.Position);
 
             // "\r\n"
+            sections?.Begin("lineBreak", reader.BaseStream.Position, "\"\\r\\n\", which the engine compares");
             reader.ReadNullTerminatedString();
+            sections?.End(reader.BaseStream.Position);
 
             // "Replay v1.9\r\n" without a closing zero (a fixed signature the engine compares), then the
             // path of the .scmap
+            sections?.Begin("replayVersionAndMapPath", reader.BaseStream.Position, "replayVersion, \"\\r\\n\" and mapPath");
             String[] replayVersionAndMap = reader.ReadNullTerminatedString().Split("\r\n");
+            sections?.End(reader.BaseStream.Position);
             String replayVersion = replayVersionAndMap[0];
             String mapPath = replayVersionAndMap[1];
 
             // "\r\n\x1A": a line break and Ctrl-Z, the DOS end-of-text mark, in every known replay
+            sections?.Begin("endOfText", reader.BaseStream.Position, "\"\\r\\n\\x1A\"");
             reader.ReadNullTerminatedString();
+            sections?.End(reader.BaseStream.Position);
 
+            sections?.Begin("mods", reader.BaseStream.Position, "their size, then a Lua table");
             int numberOfBytesForMods = reader.ReadInt32();
             List<LuaData> mods = new List<LuaData>();
             LuaData luaMods = LuaDataLoader.ReadLuaData(reader);
@@ -666,24 +676,37 @@ namespace FAForever.FileFormats.Replay
                     }
                 }
             }
+            sections?.End(reader.BaseStream.Position);
 
+            sections?.Begin("scenario", reader.BaseStream.Position, "its size, then a Lua table");
             int numberOfBytesScenario = reader.ReadInt32();
             ReplayScenario scenario = LoadScenario(reader);
+            sections?.End(reader.BaseStream.Position);
 
-
+            sections?.Begin("clients", reader.BaseStream.Position);
+            sections?.Add("count", reader.BaseStream.Position, 1);
             byte numberOfClients = reader.ReadByte();
             ReplaySource[] clients = new ReplaySource[numberOfClients];
             for (int i = 0; i < numberOfClients; i++)
             {
+                sections?.Begin($"[{i}]", reader.BaseStream.Position, "playerName and pauseAllowance");
                 clients[i] = new ReplaySource(PlayerName: reader.ReadNullTerminatedString(), PauseAllowance: reader.ReadInt32());
+                sections?.End(reader.BaseStream.Position);
             }
+            sections?.End(reader.BaseStream.Position);
 
+            sections?.Begin("cheatsEnabled", reader.BaseStream.Position);
             Boolean cheatsEnabled = reader.ReadByte() > 0;
+            sections?.End(reader.BaseStream.Position);
 
+            sections?.Begin("armies", reader.BaseStream.Position);
+            sections?.Add("count", reader.BaseStream.Position, 1);
             int numberOfArmies = reader.ReadByte();
             List<ReplayPlayerOptions> armies = new List<ReplayPlayerOptions>(numberOfArmies);
             for (int i = 0; i < numberOfArmies; i++)
             {
+                sections?.Begin($"[{i}]", reader.BaseStream.Position,
+                    "the size of the options, a Lua table, then the sources that control the army, closed by 255");
                 int numberOfBytesPlayerOptions = reader.ReadInt32();
                 LuaData playerOptionsData = LuaDataLoader.ReadLuaData(reader);
 
@@ -699,9 +722,13 @@ namespace FAForever.FileFormats.Replay
                 {
                     armies.Add(LoadPlayerOptions(armyTable, playerSource));
                 }
+                sections?.End(reader.BaseStream.Position);
             }
+            sections?.End(reader.BaseStream.Position);
 
+            sections?.Begin("seed", reader.BaseStream.Position);
             int seed = reader.ReadInt32();
+            sections?.End(reader.BaseStream.Position);
 
             return new ReplayHeader(gameVersion, replayVersion, mapPath, scenario, clients, mods.ToArray(), armies.ToArray(), cheatsEnabled, seed);
         }
@@ -1101,6 +1128,111 @@ namespace FAForever.FileFormats.Replay
             {
                 return LoadSCFAReplayFromStream(reader);
             }
+        }
+
+        /// <summary>
+        /// Reads where each part of a replay lies, without decoding its input: in the file, the metadata
+        /// line and the compressed body of a <c>.fafreplay</c>; in the replay stream (decompressed, or an
+        /// <c>.scfareplay</c> as it is), the parts of the header as <see cref="ReplayHeader"/> names them
+        /// and every message of the body, by its frame (a type byte, then its length as 16 bits), with its
+        /// type, the tick and the source it belongs to as detail.
+        /// </summary>
+        /// <param name="stream">The whole file, read from its current position.</param>
+        /// <exception cref="InvalidDataException">The body of a <c>.fafreplay</c> cannot be decompressed.</exception>
+        public static ReplayLayout ReadLayout(Stream stream)
+        {
+            using MemoryStream copy = new MemoryStream();
+            stream.CopyTo(copy);
+            byte[] bytes = copy.ToArray();
+
+            SectionRecorder fileSections = new SectionRecorder();
+            MemoryStream replayStream;
+            if (bytes.Length > 0 && bytes[0] == (byte)'{')
+            {
+                int endOfMetadata = Array.IndexOf(bytes, (byte)'\n');
+                if (endOfMetadata < 0)
+                {
+                    throw new InvalidDataException("The metadata line of the replay has no end.");
+                }
+                ReplayMetadata? metadata = JsonSerializer.Deserialize<ReplayMetadata>(bytes.AsSpan(0, endOfMetadata));
+                ReplayCompression compression = metadata?.compression == "zstd" ? ReplayCompression.Zstd : ReplayCompression.Gzip;
+
+                fileSections.Add("metadata", 0, endOfMetadata + 1, "a line of JSON");
+                fileSections.Add("body", endOfMetadata + 1, bytes.Length - endOfMetadata - 1, compression == ReplayCompression.Zstd
+                    ? "the replay stream, compressed with zstd"
+                    : "the replay stream, compressed with zlib after four bytes of size, as base64 text");
+
+                MemoryStream body = new MemoryStream(bytes, endOfMetadata + 1, bytes.Length - endOfMetadata - 1, false, true);
+                replayStream = DecompressReplay(body, compression)
+                    ?? throw new InvalidDataException("The body of the replay cannot be decompressed.");
+            }
+            else
+            {
+                fileSections.Add("stream", 0, bytes.Length, "the replay stream, not compressed");
+                replayStream = new MemoryStream(bytes, 0, bytes.Length, false, true);
+            }
+
+            SectionRecorder streamSections = new SectionRecorder();
+            using ReplayBinaryReader reader = new ReplayBinaryReader(WithAccessibleBuffer(replayStream));
+            streamSections.Begin("header", reader.BaseStream.Position);
+            LoadReplayHeader(reader, streamSections);
+            streamSections.End(reader.BaseStream.Position);
+            RecordMessages(reader, streamSections);
+
+            return new ReplayLayout(
+                fileSections.Finish<ReplaySection>(bytes.Length, CreateSection),
+                streamSections.Finish<ReplaySection>(reader.BaseStream.Length, CreateSection));
+        }
+
+        private static ReplaySection CreateSection(string name, long offset, long length, string? detail, IReadOnlyList<ReplaySection> children) =>
+            new ReplaySection(name, offset, length, detail, children);
+
+        /// <summary>
+        /// Records each message of the body by its frame, as <see cref="LoadReplayInputs"/> steps through
+        /// them, without decoding it; only the messages that move the tick and change the source are read.
+        /// A frame that does not fit the stream ends the walk: the rest is left unrecorded.
+        /// </summary>
+        private static void RecordMessages(ReplayBinaryReader reader, SectionRecorder sections)
+        {
+            Stream stream = reader.BaseStream;
+            long streamLength = stream.Length;
+            sections.Begin("body", stream.Position, "the input messages");
+
+            int tick = 0;
+            int source = 0;
+            for (int index = 0; stream.Position + 3 <= streamLength; index++)
+            {
+                long messageStart = stream.Position;
+                ReplayInputType type = (ReplayInputType)reader.ReadByte();
+                int length = reader.ReadUInt16();
+                if (length < 3 || messageStart + length > streamLength)
+                {
+                    stream.Position = messageStart;
+                    break;
+                }
+
+                string detail;
+                if (type == ReplayInputType.Advance && length == 7)
+                {
+                    int beats = reader.ReadInt32();
+                    tick += beats;
+                    detail = $"Advance by {beats} to tick {tick}";
+                }
+                else if (type == ReplayInputType.SetCommandSource && length == 4)
+                {
+                    source = reader.ReadByte();
+                    detail = $"SetCommandSource {source}";
+                }
+                else
+                {
+                    detail = $"{type}, tick {tick}, source {source}";
+                }
+
+                sections.Add($"[{index}]", messageStart, length, detail);
+                stream.Position = messageStart + length;
+            }
+
+            sections.End(stream.Position);
         }
 
         /// <summary>

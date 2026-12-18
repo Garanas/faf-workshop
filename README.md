@@ -99,11 +99,12 @@ faf-map pack theta_passage "<game>/maps" --watch            # pack again on ever
 ```
 
 `faf-inspect` (`src/FAForever.Inspect`) shows what a game file holds, as the libraries read it, whole
-or one part of it ([its README](src/FAForever.Inspect/README.md)):
+or one part of it, and where each part lies in the file ([its README](src/FAForever.Inspect/README.md)):
 
 ```sh
 faf-inspect show theta_passage.scmap skybox                 # one part of a map
 faf-inspect show 23225104.fafreplay header --json           # a replay's header, without reading its body
+faf-inspect layout theta_passage.scmap                      # the offset and length of each block of a map
 ```
 
 [AGENTS.md](AGENTS.md) and the guides in each project hold the architecture, conventions and the

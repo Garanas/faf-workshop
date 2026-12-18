@@ -13,4 +13,9 @@
     <InternalsVisibleTo Include="FAForever.FileFormats.Map.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Shared with the other libraries that report where they read each part of a file. -->
+    <Compile Include="..\Shared\SectionRecorder.cs" Link="SectionRecorder.cs" />
+  </ItemGroup>
+
 </Project>

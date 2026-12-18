@@ -1,11 +1,13 @@
 # faf-inspect
 
 Shows what is in a file of the game as the FileFormats libraries read it, whole or one part of it:
-the skybox of a map, the header of a replay, the bones of a mesh, a weapon of a blueprint. For
-reading in a terminal, or as JSON for scripts and agents.
+the skybox of a map, the header of a replay, the bones of a mesh, a weapon of a blueprint (`show`),
+and where each part lies in the file (`layout`). For reading in a terminal, or as JSON for scripts
+and agents.
 
 ```sh
 dotnet run --project src/FAForever.Inspect -- show <file> [path] [--json] [--depth n] [--items n] [--all] [--format f]
+dotnet run --project src/FAForever.Inspect -- layout <file> [path] [--json] [--depth n] [--items n] [--all] [--format f]
 ```
 
 | File | Read with | The model |
@@ -63,3 +65,42 @@ paths. What the limits leave out is an object with `$` keys: `{"$fields": 12}`,
 
 The exit code is 0 when it wrote, 1 when the file or the path is wrong (the reason on standard
 error), 2 when the arguments are.
+
+## layout
+
+Where each part of a binary file lies: its offset (hexadecimal), its length in bytes and its name,
+with a detail where the name does not say what the bytes hold. The parts come from the libraries'
+own readers (`ScmapParser.ReadSections`, `ScmParser.ReadSections`, `ReplayLoader.ReadLayout`), which
+note where they read each part while they read it, so the layout is what the parser does. The parts
+cover the file without gaps: bytes a reader skips are a part named `(not read)` (the padding before
+each section of a mesh; a map has none).
+
+| File | Parts |
+|---|---|
+| `.scmap` | the blocks in the order of the file (`header`, `preview`, `heightmap`, `lighting`, `water`, `decals`, `skybox`, `props`, …), each list with its `count` and its elements `[i]` |
+| `.scm` | `header`, `boneNames`, `bones`, `vertices`, `indices`, `information` and the padding between them |
+| `.fafreplay` | two spaces of offsets: `file` (the `metadata` line and the compressed `body`) and `stream` (the decompressed replay: the `header`, by field, and the `body`, one part per message with its type, tick and source) |
+| `.scfareplay` | the same `stream`; the file is the stream |
+| `.zip` | each file's local header and compressed data, the directory and the end record |
+
+Lua files and blueprints are text: `layout` refuses them (use `show`).
+
+Paths select parts by the names the layout gives: `skybox`, `decals[3]`, `props[10..20]`,
+`heightmap[*]`. A replay's path goes into its stream unless it starts with `file`. Without a path
+`layout` writes the parts of the file; with one, the selected part and one level below it
+(`--depth` sets either). A list writes at most `--items` of its elements (20 by default) and says
+where the rest start; parts with a name are always written.
+
+```sh
+faf-inspect layout theta_passage.scmap
+faf-inspect layout theta_passage.scmap skybox
+faf-inspect layout theta_passage.scmap "decals[3..4]" --depth 0
+faf-inspect layout 25717491.fafreplay header
+faf-inspect layout 25717491.fafreplay "body[0..30]"
+faf-inspect layout 25717491.fafreplay file --json
+faf-inspect layout theta_passage.v0001.zip
+```
+
+`--json` writes each part as `{"name", "offset", "length", "detail", "children"}`; children past the
+depth are `{"$parts": n}`, a list past the limit `{"$elements": n, "first": [...]}`. The whole of a
+replay is an object with `file` and `stream`.
