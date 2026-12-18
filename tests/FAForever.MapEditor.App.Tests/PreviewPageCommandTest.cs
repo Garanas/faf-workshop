@@ -254,6 +254,57 @@ namespace FAForever.MapEditor.App.Tests
             StringAssert.Contains(quiet.Why, "path");
         }
 
+        /// <summary>
+        /// Answers the size question with the texts given in turn and the save dialog with a file.
+        /// </summary>
+        private sealed class SizeAnswers(string saveTo, params string?[] sizes) : IEditorDialogs
+        {
+            private readonly Queue<string?> _sizes = new Queue<string?>(sizes);
+
+            public List<string> Messages { get; } = [];
+
+            public string? SaveTitle { get; private set; }
+
+            public Task<string?> PickFolderAsync(string title, string? startIn = null) => Task.FromResult<string?>(null);
+
+            public Task<SaveChoice> AskToSaveChangesAsync(string mapName) => Task.FromResult(SaveChoice.Cancel);
+
+            public Task<(int Button, string Text)?> AskTextAsync(string title, string message, string label, string text, IReadOnlyList<string> buttons)
+            {
+                Messages.Add(message);
+                return Task.FromResult<(int, string)?>(_sizes.Dequeue() is string answer ? (0, answer) : null);
+            }
+
+            public Task<string?> PickSaveFileAsync(string title, string suggestedName, IReadOnlyList<string> extensions, string? startIn = null)
+            {
+                SaveTitle = title;
+                return Task.FromResult<string?>(saveTo);
+            }
+        }
+
+        [TestMethod]
+        public async Task RenderNowAsksAPersonForTheLongSideAndKeepsItForTheSession()
+        {
+            ViewRenderer renderer = new ViewRenderer();
+            string stem = Path.Combine(Root, Guid.NewGuid().ToString("N"), "now");
+            SizeAnswers answers = new SizeAnswers(stem + ".png", "banana", "8192", null);
+            MainViewModel model = new MainViewModel(answers);
+            await model.OpenAsync(HardFfa);
+            model.MapRenderer = renderer;
+
+            CommandRun run = await model.Commands.TryRunAsync("view.renderNow", [], interactive: true);
+
+            Assert.IsTrue(run.Ran, run.Why);
+            Assert.AreEqual(8192, renderer.Renders.Single().Request.LongSide);
+            Assert.AreEqual(8192, model.LastRenderNowSize);
+            StringAssert.Contains(answers.SaveTitle, "long side");
+            StringAssert.Contains(answers.Messages[1], "whole number", "a wrong answer is asked again with why");
+
+            await model.Commands.TryRunAsync("view.renderNow", [], interactive: true);
+            Assert.AreEqual(1, renderer.Renders.Count, "cancelling the size renders nothing");
+            Assert.AreEqual(8192, model.LastRenderNowSize);
+        }
+
         [TestMethod]
         public async Task AsksForAFolderOnlyWithAPerson()
         {

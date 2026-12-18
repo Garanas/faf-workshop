@@ -1119,7 +1119,7 @@ maths the library's (`Generation/Walkability`, `TerrainImages`, `Checks/`; its g
   shows for a plain `view.render`.
 - **Ctrl+F12** (`view.renderNow {size?, path?}`, View, Render the 3D view...; F12 is the Plugins mode's): renders
   the 3D camera as it is (field of view 60, the view's shape, everything drawn, the map's sky). A person gets a
-  save dialog named `<map> <date time>`, the size is the last one given (`LastRenderNowSize`, 4096 first) and
+  question for the long side first (any size from 1 to 16384, the last one given in the session at first, `LastRenderNowSize`, 4096 at the start), then a save dialog named `<map> <date time>` and
   the folder the last one used; automation names `path`. Same progress.
 - **Problems** (`ViewModels/ProblemsViewModel`, `model.Problems`, the dock's Problems tab): the
   library's `ProblemChecks` (`Problems.Checks`; a feature registers an `IProblemCheck` of its own),
