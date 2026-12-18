@@ -14,8 +14,9 @@ namespace FAForever.MapEditor.App.Rendering.Snapshots;
 public sealed record RenderFile(string Path, int Width, int Height, string Format, long Bytes);
 
 /// <summary>
-/// The sizes a render is written in and how the files are named: the largest as a PNG for printing, every
-/// halving of it down to <see cref="SmallestLongSide"/> pixels on the long side as a WebP for the web.
+/// The sizes a render is written in and how the files are named: the largest as a PNG for printing, and every
+/// size from <see cref="SmallestLongSide"/> up to <see cref="LargestWebLongSide"/> pixels on the long side (the
+/// largest size itself when it is that small, then each halving) as a WebP for the web.
 /// </summary>
 public static class RenderSizes
 {
@@ -23,6 +24,12 @@ public static class RenderSizes
     /// The smallest long side a halved copy is made at.
     /// </summary>
     public const int SmallestLongSide = 1024;
+
+    /// <summary>
+    /// The largest long side a WebP is made at: a WebP cannot be larger than 16383 pixels, and beyond 8192 the
+    /// file is too large for a page; the print file (PNG) is the one at the largest size.
+    /// </summary>
+    public const int LargestWebLongSide = 8192;
 
     /// <summary>
     /// The sizes of the files of a picture <paramref name="width"/> by <paramref name="height"/>: the picture
@@ -40,6 +47,14 @@ public static class RenderSizes
         }
         return sizes;
     }
+
+    /// <summary>
+    /// The sizes that also get a WebP: those of <see cref="Of"/> whose long side lies from
+    /// <see cref="SmallestLongSide"/> to <see cref="LargestWebLongSide"/>. A largest size of 8192 or less has one
+    /// too, beside its PNG.
+    /// </summary>
+    public static IReadOnlyList<(int Width, int Height)> WebOf(int width, int height) =>
+        [.. Of(width, height).Where(size => Math.Max(size.Width, size.Height) is >= SmallestLongSide and <= LargestWebLongSide)];
 
     /// <summary>
     /// The file of a size: the stem, the long side in pixels and the format's extension, <c>view-16384.png</c>
@@ -60,10 +75,11 @@ public static class RenderSizes
 
 /// <summary>
 /// Takes a picture's rows as the renderer finishes them, top to bottom, and writes its files: the picture
-/// as a PNG at once, strip by strip (<see cref="PngStreamWriter"/>), and, from the same rows, a copy at half
-/// the size by averaging 2 by 2 pixels (weighted by alpha, so the edge of a transparent picture takes no
-/// colour from outside it) from which every further halving and its WebP is made when the last row is in.
-/// The picture is never held whole; the copy at half the size is.
+/// as a PNG at once, strip by strip (<see cref="PngStreamWriter"/>), and the WebPs (<see cref="RenderSizes.WebOf"/>)
+/// when the last row is in. A picture of 8192 pixels or less on the long side is held whole, since its own size
+/// gets a WebP; a larger one is never held whole, only a copy at half the size (2 by 2 pixels averaged,
+/// weighted by alpha so the edge of a transparent picture takes no colour from outside it). Each further halving
+/// is made from the one before.
 /// </summary>
 public sealed class RenderSink : IDisposable
 {
@@ -75,6 +91,7 @@ public sealed class RenderSink : IDisposable
     private readonly bool _alpha;
     private readonly PngStreamWriter _png;
     private readonly string _pngPath;
+    private readonly byte[]? _full;
     private readonly byte[]? _half;
     private readonly int _halfWidth;
     private readonly int _halfHeight;
@@ -98,7 +115,13 @@ public sealed class RenderSink : IDisposable
         _png = new PngStreamWriter(File.Create(_pngPath), width, height, alpha, dotsPerInch);
         _evenRow = new byte[width * 4];
         (_halfWidth, _halfHeight) = (width >> 1, height >> 1);
-        if (RenderSizes.Of(width, height).Count > 1)
+        int longSide = Math.Max(width, height);
+        if (longSide is >= RenderSizes.SmallestLongSide and <= RenderSizes.LargestWebLongSide)
+        {
+            // a picture that gets a WebP of its own size is held whole (179 MB at most)
+            _full = new byte[(long)width * height * 4];
+        }
+        else if (longSide > RenderSizes.LargestWebLongSide)
         {
             _half = new byte[(long)_halfWidth * _halfHeight * 4];
         }
@@ -116,7 +139,12 @@ public sealed class RenderSink : IDisposable
     {
         using Performance.Span measure = Performance.Measure("render.encode");
         _png.WriteRows(rgba);
-        if (_half is not null)
+        if (_full is not null)
+        {
+            rgba.CopyTo(_full.AsSpan(_rowsIn * _width * 4));
+            _rowsIn += rgba.Length / (_width * 4);
+        }
+        else if (_half is not null)
         {
             int stride = _width * 4;
             for (int offset = 0; offset < rgba.Length; offset += stride, _rowsIn++)
@@ -139,7 +167,7 @@ public sealed class RenderSink : IDisposable
     }
 
     /// <summary>
-    /// Ends the PNG and writes the WebP copies, each halved from the one before.
+    /// Ends the PNG and writes the WebPs of <see cref="RenderSizes.WebOf"/>, each halved from the one before.
     /// </summary>
     /// <returns>Every file, the largest first.</returns>
     public IReadOnlyList<RenderFile> Complete()
@@ -147,14 +175,14 @@ public sealed class RenderSink : IDisposable
         _png.Finish();
         _png.Dispose();
         List<RenderFile> files = [new RenderFile(_pngPath, _width, _height, "png", new FileInfo(_pngPath).Length)];
-        if (_half is null)
+        if (_full is null && _half is null)
         {
             return files;
         }
         using Performance.Span measure = Performance.Measure("render.encode");
-        byte[] current = _half;
-        int width = _halfWidth;
-        int height = _halfHeight;
+        byte[] current = _full ?? _half!;
+        int width = _full is null ? _halfWidth : _width;
+        int height = _full is null ? _halfHeight : _height;
         while (true)
         {
             string path = Path.GetFullPath(RenderSizes.FileName(_stem, width, height, print: false));

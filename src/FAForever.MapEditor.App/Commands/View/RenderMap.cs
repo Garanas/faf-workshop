@@ -23,9 +23,10 @@ public sealed record RenderedMap(
 
 /// <summary>
 /// Draws the map as the 3D view does, from a camera of the request's, up to 16384 pixels on the long side,
-/// without the editor's own drawing (user story M-12). Writes the largest size as a PNG (sRGB, 300 dpi) and each
-/// halving down to 1024 pixels as a WebP, beside <paramref name="Path"/>: <c>view-16384.png</c>,
-/// <c>view-8192.webp</c>, ... The 3D tab shows while it runs (the answer comes at the end; <c>state.render</c>
+/// without the editor's own drawing (user story M-12). Writes the largest size as a PNG (sRGB, 300 dpi) and every size
+/// from 1024 up to the largest or 8192, whichever is smaller (each halving), as a WebP, beside <paramref name="Path"/>:
+/// <c>view-16384.png</c>, <c>view-8192.webp</c>, ...; with 4096 the largest has a WebP too (<c>view-4096.png</c>,
+/// <c>view-4096.webp</c>). The 3D tab shows while it runs (the answer comes at the end; <c>state.render</c>
 /// says how far it is, and <c>view.cancelRender</c> stops it).
 /// </summary>
 /// <param name="X">The place of the ground the camera looks at, in ogrids; the 3D camera's when left out.</param>

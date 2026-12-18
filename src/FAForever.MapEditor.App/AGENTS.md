@@ -812,8 +812,11 @@ User stories S-4, L-1 and V-3. What the views draw follows the map's settings as
   middle up (`saturate(mask * 2 - 1)`), stratum 8 and the upper layer as textures or left out as
   map-wide data. The generated preview blends alike.
 - **The sky's lower half**: the game shows a cube map's upper half (below the horizon lie the map
-  and its skirt), so `SkyFragment` draws below the horizon the horizon's colour fading within a few
-  degrees into a haze of the sky low above it; the default cube map's photo landscape never wraps
+  and its skirt), so `SkyFragment` draws below the horizon the horizon's colour, blurred (a high level of the
+  cube map's mipmaps), fading over the first 15 degrees into a haze of the sky low above it; a sharp sample would
+  depend on the azimuth alone and show as vertical streaks, and the cloud band at the horizon as stripes. The sky
+  carries interleaved gradient noise of one level before the 8-bit write, so the gradient does not band at 16K
+  (the terrain gets none). The default cube map's photo landscape never wraps
   the map. A cube map of the map's own files (one generated from the map, whose lower half is the
   map itself) shows whole (`uWhole`), so a planet across its horizon is not cut off. Uncompressed DDS cube maps are decoded by their own masks (`CubeMaps.Uncompressed`):
   ImageMagick mixes the faces with their smaller levels when the pixel format has no alpha
@@ -1176,14 +1179,17 @@ backdrop) or `transparent` (alpha 0 wherever the map's geometry does not cover t
   the finest meshes. None of the editor's drawing: no brush, hover, highlight, markers, path nodes, sketch,
   overlays, tool shapes, grids; a hidden decal group stays hidden. A transparent background is drawn
   premultiplied (cleared to 0, 0, 0, 0; the blends keep alpha at 1 over geometry) and the read back turns it
-  straight; an opaque picture has alpha 255 everywhere.
+  straight; an opaque picture has alpha 255 everywhere. The water seen across the map's edge with no terrain
+  behind it (the side below the surface) is filled by a second water pass (`uFill`: the straight colour, alpha 1,
+  only where the first pass left alpha short), so the map, water included, is opaque to its edge.
 - **Files** (`RenderSink`): `<path>-<long side>.png` is the largest size, 8 bits, sRGB (`sRGB` and `gAMA`) with a
   `pHYs` of 300 dpi (11811 pixels a metre), written strip by strip as tile rows finish (the strip of two tile rows
   at most is in memory, 128 MB at 16384 across; the PNG's rows are filtered "up" and deflated by `ZLibStream`),
-  and `<path>-<long side>.webp`, quality 90 through Magick.NET, for every halving (each side shifted right by
-  one) while the long side stays at least 1024: 16384 gives PNG 16384 and WebP 8192, 4096, 2048 and 1024. The
-  halved copies are 2 by 2 box averages weighted by alpha; the first (half the size) is held whole while the
-  picture is drawn, since a WebP cannot be written in strips.
+  and `<path>-<long side>.webp`, quality 90 through Magick.NET, for every size from 1024 up to the largest or
+  8192 on the long side, whichever is smaller (`RenderSizes.WebOf`): 16384 gives PNG 16384 and WebP 8192, 4096, 2048
+  and 1024; 4096 gives PNG 4096 and WebP 4096, 2048 and 1024; below 1024 there is a PNG only. The halved copies
+  are 2 by 2 box averages weighted by alpha. A WebP cannot be written in strips, so the picture is held whole
+  while it is drawn when it is 8192 or less on the long side (179 MB at most), else its half-size copy is.
 - **Measured** (Seton's Clutch, 1024 ogrids, 2230 decals and 8000 props, AMD Radeon RX 7800 XT under ANGLE and
   Direct3D 11, editor idle at about 700 MB): 1536 by 1024 in one tile 0.2 s; 4096 by 2731 in 12 tiles of 1024
   1.8 s and in one tile (8192 by 8192 internally) 2.1 s, the two pictures differing by a mean of 0.002 % and by
