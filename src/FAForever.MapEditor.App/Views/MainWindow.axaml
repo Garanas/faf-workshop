@@ -175,6 +175,7 @@
               <!-- over the 3D view (MainWindow.ShowChosenView gives it the view's column): the text box of a label begun there -->
               <Grid x:Name="ThreeDOverlays" IsVisible="False">
                 <sketchviews:LabelEditor DataContext="{Binding Sketch}" ThreeD="True" />
+                <views:RenderProgressOverlay />
               </Grid>
             </Grid>
             <GridSplitter x:Name="DockSplitter" Grid.Row="1" Classes="layoutsplitter" ResizeDirection="Rows"
@@ -203,6 +204,7 @@
     <views:DiagnosticsPage x:Name="DiagnosticsPageView" IsVisible="{Binding Diagnostics.IsOpen}" />
     <views:VersionControlPage x:Name="VersionControlPageView" IsVisible="{Binding VersionControl.IsOpen}" />
     <views:ReportProblemPage x:Name="ReportProblemPageView" IsVisible="{Binding Report.IsOpen}" />
+    <views:PreviewPageDialog x:Name="PreviewPageDialogView" IsVisible="{Binding PreviewDialog.IsOpen}" />
     <views:NewMapPage x:Name="NewMapPageView" IsVisible="{Binding NewMapPage.IsOpen}" />
     <views:ShortcutsPage x:Name="ShortcutsPageView" IsVisible="{Binding Shortcuts.IsOpen}" />
     <views:WorkspaceSettingsPage x:Name="WorkspaceSettingsPageView" IsVisible="{Binding WorkspaceSettings.IsOpen}" />

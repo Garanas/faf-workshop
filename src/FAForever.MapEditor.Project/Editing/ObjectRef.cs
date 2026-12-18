@@ -12,6 +12,11 @@ namespace FAForever.MapEditor.Project.Editing
         Decal,
         Unit,
         Area,
+
+        /// <summary>
+        /// A camera of the map (user story V-6), kept in the project and never exported.
+        /// </summary>
+        Snapshot,
     }
 
     /// <summary>
@@ -31,17 +36,22 @@ namespace FAForever.MapEditor.Project.Editing
         Decals = 8,
         Units = 16,
         Areas = 32,
-        All = Markers | PathNodes | Props | Decals | Units | Areas,
+
+        /// <summary>
+        /// The map's snapshots (user story V-6): no symmetry mirrors them.
+        /// </summary>
+        Snapshots = 64,
+        All = Markers | PathNodes | Props | Decals | Units | Areas | Snapshots,
     }
 
     /// <summary>
-    /// Names one thing on the map: a marker, prop or decal by its id (in memory only), a unit or an
+    /// Names one thing on the map: a marker, prop or decal by its id (in memory only), a snapshot by its id (kept in the project), a unit or an
     /// area by its name (units are named per map, <c>UNIT_5</c>). It stays valid across versions of
     /// the document, as long as the thing exists.
     /// </summary>
     /// <remarks>
     /// Written as text it is the kind and the id or name: <c>marker:12</c>, <c>prop:5</c>,
-    /// <c>decal:3</c>, <c>unit:UNIT_5</c>, <c>area:AREA_1</c> (<see cref="Parse"/>).
+    /// <c>decal:3</c>, <c>unit:UNIT_5</c>, <c>area:AREA_1</c>, <c>snapshot:2</c> (<see cref="Parse"/>).
     /// </remarks>
     public readonly record struct ObjectRef
     {
@@ -55,7 +65,7 @@ namespace FAForever.MapEditor.Project.Editing
         public ObjectKind Kind { get; }
 
         /// <summary>
-        /// The id of a marker, prop or decal; 0 for a unit or an area.
+        /// The id of a marker, prop, decal or snapshot; 0 for a unit or an area.
         /// </summary>
         public int Id { get; }
 
@@ -69,6 +79,8 @@ namespace FAForever.MapEditor.Project.Editing
         public static ObjectRef Prop(int id) => new ObjectRef(ObjectKind.Prop, id, null);
 
         public static ObjectRef Decal(int id) => new ObjectRef(ObjectKind.Decal, id, null);
+
+        public static ObjectRef Snapshot(int id) => new ObjectRef(ObjectKind.Snapshot, id, null);
 
         public static ObjectRef Unit(string name) => new ObjectRef(ObjectKind.Unit, 0, name);
 
@@ -88,6 +100,7 @@ namespace FAForever.MapEditor.Project.Editing
             ObjectKind.Prop => ObjectKinds.Props,
             ObjectKind.Decal => ObjectKinds.Decals,
             ObjectKind.Unit => ObjectKinds.Units,
+            ObjectKind.Snapshot => ObjectKinds.Snapshots,
             _ => ObjectKinds.Areas,
         };
 
@@ -103,7 +116,7 @@ namespace FAForever.MapEditor.Project.Editing
             int colon = text.IndexOf(':');
             if (colon <= 0 || colon == text.Length - 1 || !Enum.TryParse(text[..colon], ignoreCase: true, out ObjectKind kind) || !Enum.IsDefined(kind))
             {
-                throw new FormatException($"'{text}' names nothing on the map: write marker:12, prop:5, decal:3, unit:UNIT_5 or area:AREA_1");
+                throw new FormatException($"'{text}' names nothing on the map: write marker:12, prop:5, decal:3, snapshot:2, unit:UNIT_5 or area:AREA_1");
             }
             string key = text[(colon + 1)..];
             if (kind is ObjectKind.Unit or ObjectKind.Area)

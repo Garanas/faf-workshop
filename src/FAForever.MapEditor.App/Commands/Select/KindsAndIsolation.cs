@@ -34,7 +34,7 @@ public sealed class LockKindHandler(MainViewModel model) : IRequestHandler<LockK
 /// picked either. Markers, path nodes, props, units and areas are the overlays of the same names;
 /// decals are hidden in the 3D view.
 /// </summary>
-/// <param name="Kind"><c>markers</c>, <c>pathNodes</c>, <c>props</c>, <c>decals</c>, <c>units</c> or <c>areas</c>.</param>
+/// <param name="Kind"><c>markers</c>, <c>pathNodes</c>, <c>props</c>, <c>decals</c>, <c>units</c>, <c>areas</c> or <c>snapshots</c>.</param>
 /// <param name="Hidden">Left out, it turns it over.</param>
 /// <returns>Whether the kind is hidden now.</returns>
 [EditorCommand("select.hideKind", "Hide a kind", Story = "F-11")]
@@ -65,6 +65,9 @@ public sealed class HideKindHandler(MainViewModel model, SelectionViewModel sele
                 break;
             case ObjectKinds.Areas:
                 model.ShowAreas = !hidden;
+                break;
+            case ObjectKinds.Snapshots:
+                model.ShowSnapshots = !hidden;
                 break;
         }
         // what is hidden is not picked: it leaves the selection too
@@ -112,7 +115,7 @@ public static class SelectionKinds
     /// <summary>
     /// The kinds one can lock or hide, in the order the options show them.
     /// </summary>
-    public static IReadOnlyList<ObjectKinds> All { get; } = [ObjectKinds.Markers, ObjectKinds.PathNodes, ObjectKinds.Props, ObjectKinds.Decals, ObjectKinds.Units, ObjectKinds.Areas];
+    public static IReadOnlyList<ObjectKinds> All { get; } = [ObjectKinds.Markers, ObjectKinds.PathNodes, ObjectKinds.Props, ObjectKinds.Decals, ObjectKinds.Units, ObjectKinds.Areas, ObjectKinds.Snapshots];
 
     /// <exception cref="ArgumentException">No such kind.</exception>
     public static ObjectKinds Parse(string name) => name.Trim().ToLowerInvariant() switch
@@ -123,7 +126,8 @@ public static class SelectionKinds
         "decals" or "decal" => ObjectKinds.Decals,
         "units" or "unit" => ObjectKinds.Units,
         "areas" or "area" => ObjectKinds.Areas,
-        _ => throw new ArgumentException($"'{name}' is no kind of thing: markers, pathNodes, props, decals, units or areas"),
+        "snapshots" or "snapshot" => ObjectKinds.Snapshots,
+        _ => throw new ArgumentException($"'{name}' is no kind of thing: markers, pathNodes, props, decals, units, areas or snapshots"),
     };
 
     public static string Title(ObjectKinds kind) => kind switch
@@ -134,6 +138,7 @@ public static class SelectionKinds
         ObjectKinds.Decals => "Decals",
         ObjectKinds.Units => "Units",
         ObjectKinds.Areas => "Areas",
+        ObjectKinds.Snapshots => "Snapshots",
         _ => kind.ToString(),
     };
 

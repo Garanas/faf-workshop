@@ -1,0 +1,27 @@
+<!-- The progress of a render over the 3D view (user story M-12): which snapshot, the tile or phase, and Cancel. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FAForever.MapEditor.App.ViewModels"
+             x:Class="FAForever.MapEditor.App.Views.RenderProgressOverlay"
+             x:DataType="vm:MainViewModel"
+             IsVisible="{Binding ShowsRenderProgress}">
+  <Border Classes="scrim">
+    <Border Classes="dialog question" AutomationProperties.Name="Render progress">
+      <StackPanel>
+        <Border Classes="dialogpart">
+          <StackPanel Classes="stack">
+            <TextBlock Classes="heading" Text="Rendering" />
+            <TextBlock x:Name="ProgressText" Classes="lead" Text="{Binding RenderProgressText}" TextWrapping="Wrap"
+                       AutomationProperties.Name="Render progress text" />
+            <ProgressBar Minimum="0" Maximum="1" Value="{Binding RenderFraction}" AutomationProperties.Name="Render progress bar" />
+            <TextBlock Classes="caption" Text="The picture is drawn in tiles on the 3D view's graphics context; the window stays usable." TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <Border Classes="dialogpart pickerfoot">
+          <Button x:Name="CancelButton" Content="Cancel" HorizontalAlignment="Right" Command="{Binding CancelRunningRenderCommand}"
+                  AutomationProperties.Name="Cancel render" ToolTip.Tip="Stops the render and removes its files; a preview page being generated stops with it" />
+        </Border>
+      </StackPanel>
+    </Border>
+  </Border>
+</UserControl>

@@ -103,6 +103,8 @@ public sealed partial class MainWindow : Window
         if (_model is not null)
         {
             _model.PropertyChanged -= OnModelChanged;
+            _model.DocumentChanged -= OnSnapshotsMayHaveChanged;
+            _model.MapChanged -= OnSnapshotsMayHaveChanged;
             _model.Commands.CanRunChanged -= OnCanRunChanged;
             _model.Palette.PropertyChanged -= OnPaletteChanged;
             _model.FitRequested -= OnFitRequested;
@@ -118,6 +120,8 @@ public sealed partial class MainWindow : Window
         if (_model is not null)
         {
             _model.PropertyChanged += OnModelChanged;
+            _model.DocumentChanged += OnSnapshotsMayHaveChanged;
+            _model.MapChanged += OnSnapshotsMayHaveChanged;
             _model.Commands.CanRunChanged += OnCanRunChanged;
             _model.Palette.PropertyChanged += OnPaletteChanged;
             _model.FitRequested += OnFitRequested;
@@ -143,12 +147,13 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private void BuildOverlayChips(MainViewModel model)
     {
+        _chipsShowSnapshots = HasSnapshots(model);
         foreach (Control chip in ViewOptions.Children.Where(child => child.Classes.Contains("chip") && child.DataContext is OverlayItem).ToList())
         {
             ViewOptions.Children.Remove(chip);
         }
         Avalonia.Automation.AutomationProperties.SetName(ViewOptions.MoreButton, "More of what the views show");
-        foreach (OverlayItem overlay in model.Overlays)
+        foreach (OverlayItem overlay in ChipOrder(model))
         {
             Avalonia.Controls.Primitives.ToggleButton chip = new Avalonia.Controls.Primitives.ToggleButton
             {
@@ -204,6 +209,39 @@ public sealed partial class MainWindow : Window
                 ToolTip.SetTip(chip, $"{overlay.Definition.CommandTitle} ({gesture})");
             }
             ViewOptions.Children.Add(chip);
+        }
+    }
+
+    private bool _chipsShowSnapshots;
+
+    private static bool HasSnapshots(MainViewModel model) => model.ShownDocument is { Snapshots.IsEmpty: false };
+
+    /// <summary>
+    /// The overlays in the order of the chips. The row keeps the chips from the left that fit and puts the rest behind
+    /// its More, so the order says which show: a map that has snapshots takes the Snapshots chip up to stand after the
+    /// Sketch's, since the person making them toggles it; a map without keeps it with the overlays only a few need.
+    /// </summary>
+    private static IEnumerable<OverlayItem> ChipOrder(MainViewModel model)
+    {
+        if (!HasSnapshots(model))
+        {
+            return model.Overlays;
+        }
+        List<OverlayItem> order = [.. model.Overlays];
+        OverlayItem snapshots = order.Single(overlay => overlay.Id == "snapshots");
+        order.Remove(snapshots);
+        order.Insert(order.FindIndex(overlay => overlay.Id == "sketch") + 1, snapshots);
+        return order;
+    }
+
+    /// <summary>
+    /// Makes the chips again when the map has gained its first snapshot or lost its last, or another map opened.
+    /// </summary>
+    private void OnSnapshotsMayHaveChanged(object? sender, EventArgs e)
+    {
+        if (_model is not null && HasSnapshots(_model) != _chipsShowSnapshots)
+        {
+            BuildOverlayChips(_model);
         }
     }
 
@@ -538,6 +576,7 @@ public sealed partial class MainWindow : Window
         "tours" => ToursPageView,
         "newMap" => NewMapPageView,
         "report" => ReportProblemPageView,
+        "previewPage" => PreviewPageDialogView,
         "versionControl" => VersionControlPageView,
         "diagnostics" => DiagnosticsPageView,
         _ => null,

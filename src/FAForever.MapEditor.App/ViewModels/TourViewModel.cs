@@ -383,6 +383,8 @@ public sealed partial class TourViewModel : ObservableObject
         IsDone = false;
         Problem = null;
         CardBounds = null;
+        // a step may have opened the preview page's dialog to ring its parts; it is closed with the tour
+        _model.PreviewDialog.IsOpen = false;
         Place = TourPlace.Middle;
         await RefreshStageAsync();
         TourRestore? restore = _restore;

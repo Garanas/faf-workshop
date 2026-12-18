@@ -13,6 +13,25 @@ namespace FAForever.MapEditor.Project
     public static class EditorBuild
     {
         /// <summary>
+        /// The address of the repository the editor is built from; the editor's releases and commits are under it.
+        /// </summary>
+        public const string Repository = "https://github.com/Garanas/faf-workshop";
+
+        /// <summary>
+        /// Where the build of a version is found: a release (a version without a stage) has a page of its
+        /// own, tagged with the version; any other build (<c>1.0.0-beta</c>) is made on every push, so the
+        /// newest release is the nearest page.
+        /// </summary>
+        public static string ReleaseUrl(string version) => version.Contains('-')
+            ? $"{Repository}/releases/latest"
+            : $"{Repository}/releases/tag/{Uri.EscapeDataString(version)}";
+
+        /// <summary>
+        /// The page of a commit of the repository, given its hash (the short one as well).
+        /// </summary>
+        public static string CommitUrl(string commit) => $"{Repository}/commit/{Uri.EscapeDataString(commit)}";
+
+        /// <summary>
         /// The version without the commit, e.g. <c>1.0.0</c>.
         /// </summary>
         public static string Version { get; } = Split().Version;

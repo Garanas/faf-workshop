@@ -346,6 +346,7 @@ public static class EditorOverlays
         new OverlayDefinition("decals", "Decals", "Show decals", "V-3"),
         new OverlayDefinition("navigation", "Connected regions", "Show the connected regions: where units of a layer can path between", "T-8") { Swatch = "MapRegion1Brush" },
         new OverlayDefinition("generatedPathNodes", "Generated nodes", "Show the generated path nodes", "R-3") { Panel = "procedural" },
+        new OverlayDefinition("snapshots", "Snapshots", "Show the snapshots", "V-6"),
         new OverlayDefinition("images", "Images", "Show the projected images in the top view", "N-2") { Gesture = "Ctrl+Shift+J" },
     ];
 }

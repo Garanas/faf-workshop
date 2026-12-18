@@ -576,6 +576,24 @@ public sealed partial class AutomationServer(MainWindow window, MainViewModel mo
             },
             ["painting"] = PaintingState.Describe(model),
             ["sketch"] = SketchState.Describe(model, window.MapView, window.View3D),
+            ["render"] = new JsonObject
+            {
+                ["running"] = model.IsRendering,
+                ["phase"] = model.RenderProgress?.Phase,
+                ["tile"] = model.RenderProgress?.Tile,
+                ["tiles"] = model.RenderProgress?.Tiles,
+                ["ready"] = model.MapRenderer?.IsReady ?? false,
+                ["last"] = model.LastRender is { } last
+                    ? new JsonObject
+                    {
+                        ["seconds"] = Math.Round(last.Elapsed.TotalSeconds, 2),
+                        ["tiles"] = last.Tiles,
+                        ["tileSize"] = last.TileSize,
+                        ["settled"] = last.Settled,
+                        ["files"] = new JsonArray([.. last.Files.Select(file => (JsonNode?)file.Path)]),
+                    }
+                    : null,
+            },
             ["zoom"] = window.MapView.Zoom,
             ["tab"] = MapViews.First(view => view.View == model.View).Name,
             ["camera"] = new JsonObject
@@ -693,7 +711,7 @@ public sealed partial class AutomationServer(MainWindow window, MainViewModel mo
             ["loading"] = LoadingState(),
             ["handles"] = DescribeHandles(),
             ["hover"] = model.Selection.Hovered?.ToString(),
-            ["dialog"] = model.Question.Describe(),
+            ["dialog"] = DialogState(),
             ["popups"] = PopupsState(),
             ["overlays"] = OverlaysState(),
             ["paletteResults"] = PaletteState(),
@@ -711,6 +729,7 @@ public sealed partial class AutomationServer(MainWindow window, MainViewModel mo
             ["workspaceSettings"] = model.WorkspaceSettings.Describe(),
             ["inspector"] = model.DescribeInspector(),
             ["images"] = ImagesState(),
+            ["snapshots"] = SnapshotsState(),
         };
     }
 
@@ -833,7 +852,7 @@ public sealed partial class AutomationServer(MainWindow window, MainViewModel mo
         using RenderTargetBitmap bitmap = new RenderTargetBitmap(
             new PixelSize(Math.Max(1, (int)(size.Width * scale)), Math.Max(1, (int)(size.Height * scale))),
             new Vector(96 * scale, 96 * scale));
-        bitmap.Render(visual);
+        RenderForScreenshot(bitmap, visual);
         if (!mapOnly)
         {
             DrawPopups(bitmap, scale);
@@ -842,6 +861,23 @@ public sealed partial class AutomationServer(MainWindow window, MainViewModel mo
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         bitmap.Save(full, new PngBitmapEncoderOptions());
         return full;
+    }
+
+    /// <summary>
+    /// Renders a visual into a bitmap as the window shows it. The labels of the views are drawn as outlines meanwhile:
+    /// a bitmap loses what a control draws after a glyph run that follows a clip (<see cref="LabelDrawing"/>).
+    /// </summary>
+    private static void RenderForScreenshot(RenderTargetBitmap bitmap, Visual visual)
+    {
+        Controls.LabelDrawing.AsOutlines = true;
+        try
+        {
+            bitmap.Render(visual);
+        }
+        finally
+        {
+            Controls.LabelDrawing.AsOutlines = false;
+        }
     }
 
     private string? HitAt(double x, double y)

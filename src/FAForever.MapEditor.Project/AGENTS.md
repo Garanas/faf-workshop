@@ -379,6 +379,36 @@ exception's message. Hidden folders (`.git`) are no files of the project: `Proje
 A `-0` in a marker's orientation becomes `0` on import: they turn a marker the same, and the
 project leaves an orientation of zero out.
 
+## Snapshots
+
+User story V-6 (`Snapshot`, `SnapshotEdits`, `MapProjectStore.Snapshots.cs`): a camera on the map, the 3D
+view's state at a moment with the frame of the picture it takes; the preview page renders them. A
+`Snapshot` is an immutable record in `MapDocument.Snapshots` (the order they were made in): `Id` (stable,
+in memory and on disk, `NextSnapshotId` is one more than the highest), `Name`, the pivot `X`, `Z` (the point
+of the ground it looks at, in ogrids; this is its place: moving shifts it), `Distance`, `Yaw` (degrees, 0
+north, counterclockwise in the top view as `EditorCamera`'s), `Pitch` (10 to 90), `FieldOfView` (10 to 120,
+default 60, the vertical angle), `Frame` (`SnapshotFrame`: 3:2, 4:3, 16:9, 2:1, 1:1 and A, the square root
+of 2) and `Portrait`. `Aspect` (width over height) follows from the frame and the orientation
+(`SnapshotFrames.Aspect`). `Clamped()` keeps the ranges and the yaw in 0 to 360; the edits apply it.
+
+- **Edits** (`SnapshotEdits`): `AddSnapshot` (next id, `FreeSnapshotName`), `UpdateSnapshot`,
+  `RemoveSnapshot(s)`, `MoveSnapshots` (the pivot over the ground) and `TurnSnapshots` (about a point: the
+  yaw changes by the angle and the pivot goes round the point; about a snapshot's own pivot, only the yaw).
+  Symmetry never mirrors a snapshot and the export never holds one; a resize moves the pivots with the
+  ground, as it moves the sketch.
+- **File**: `snapshots/snapshots.json` (`MapProjectLayout.SnapshotsFile`, `SnapshotsFileDto`): `{ snapshots:
+  [{ id, name, x, z, distance, yaw, pitch, fieldOfView, frame: "3:2", portrait }], previewPage? }`. Absent
+  while the map has no snapshot (and its folder goes with the file); not exported, no change of the project's
+  format version (an older editor ignores the folder). `previewPage` is the place for the preview page
+  dialog's choices (`PreviewPageChoices` in memory as `MapDocument.PreviewPage`, `PreviewPageChoicesDto` on disk:
+  `folder`, `snapshots` (ids; absent for every snapshot), `include` (`water`, `decals`, `mapWideDecals`, `props`,
+  `unitsAndWrecks`, `sky`; absent for all), `background` (`transparent`; absent for the map's sky) and `maxSize`
+  (2048, 4096, 8192, 16384; absent for 16384, any other value reads as 16384)). The file also exists for a map
+  with choices and no snapshots. A duplicate id or a frame that is
+  none of the six is a `MapProjectException`; numbers out of range are clamped on reading, and places and distances are written to a hundredth, angles to a tenth. `Reload` reads
+  the file again when it changes and does nothing when it holds what the document has.
+- Tests: `SnapshotTest`.
+
 ## The preview page
 
 User story M-11 (`Generation/PreviewPageFiles`, `PreviewPage`, `StartSurroundings`): a page about the
@@ -397,6 +427,14 @@ files never hold it, and the map does not change.
   samples them: its alpha is the share covered, a zone's colour the region most of them belong to. A
   map that is not square fills the picture from the top left, as the preview. `assets/icons/<unit>.png`
   holds the build icons of the units whose wrecks lie on the map, only those (`AssetEntry.Icon`).
+- **The views** (`PreviewView`, `PreviewViewFile`, passed to `PreviewPageFiles.Render` and `Write` as `views`; the
+  library does not render them, the editor does, into `assets/views/<slug>-<long side>.png|webp` before the page
+  is written): a section "Views" right under the hero: the first snapshot at the page's width, the others in two
+  columns below (one on a narrow screen), each a link to its largest WebP around an `img` with `srcset` over every
+  WebP (1024 up to the largest below the print size) and `sizes`, `width` and `height`, `alt` the snapshot's name;
+  under it the plain link "Full size for print · 16384 × 10923 · 174 MB" to the print PNG and its size in cm at 300
+  and 150 dpi. The section "Pictures in this folder" lists the views with their sizes. No views, no section.
+  Tests: `PreviewPageTest`, `PreviewPageFilesTest`.
 - **The page** (`PreviewPage`, its style the embedded `Generation/PreviewPage.css`): one HTML file with
   no scripts. The map with switches (water, cliffs, dimmed ground, one pathing layer, starts, no-rush
   circles, mass in green, hydrocarbons in yellow, wrecks as grey blocks in three sizes); the switches are
@@ -406,7 +444,12 @@ files never hold it, and the map does not change.
   (under water, too steep, an SVG of the heights with the water line). Below: the starts (mass within
   30 / 60 ogrids, hydrocarbons within 60, reclaim within 30 / 60 and all reclaim closest to it, land
   region, the twin by a symmetry of two parts), the wrecks by unit (value, count, closest starts), the
-  pathing layers with their regions, the pictures, and a footer with the `EditorStamp`. The system's
+  pathing layers with their regions, the pictures, and a footer with the `EditorStamp`. The header's
+  badge and the footer link to the build that made the page, as an address only (nothing is fetched,
+  the page stays offline): `EditorBuild.ReleaseUrl` is `<repo>/releases/latest` for a version with a
+  stage (`1.0.0-beta`, made on every push) and `<repo>/releases/tag/<version>` for a release;
+  "built from <sha>" in the footer links `EditorBuild.CommitUrl` when the stamp knows its commit.
+  `EditorBuild.Repository` holds the repository's address. The system's
   fonts (Bahnschrift on Windows), so the page works from its folder without a network. Map sizes are
   named as the game names them (51.2 ogrids a km: 1024 is 20 km); region areas are the AI's
   (`NavRegion.Area`, 20 m an ogrid).

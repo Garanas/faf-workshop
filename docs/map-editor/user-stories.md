@@ -218,7 +218,24 @@ reads again when it changes; and nothing that generates runs by itself.
       the map with switchable layers (water, cliffs, pathing regions, starts, deposits, wrecks), its
       facts and terrain, what lies around each start (deposits, reclaim), its wrecks and pathing
       layers, and the pictures at three sizes. One HTML file without scripts and its pictures. Today:
-      Generate, Preview page (`generate.previewPage {folder}`) and `faf-map preview`.
+      Generate, Preview page opens a dialog (folder, which snapshots, what is drawn, the map's sky or
+      transparent, the largest size 2K to 16K, with an estimate; the choices are kept in the map) and
+      renders each chosen snapshot through the 3D view with a progress and Cancel; the page has a
+      Views section under the hero (an `img` with a srcset over the WebPs, a link to the print PNG with
+      its size in cm at 300 and 150 dpi) and lists the views with the pictures.
+      `generate.previewPage {folder?, snapshots?, include?, background?, maxSize?}` does the same without
+      the dialog; `faf-map preview` writes the page without the views and says that they need the editor.
+- [x] **M-12 Render for print.** A picture of the map as the 3D view draws it, from any camera
+      (the pivot, distance, yaw, pitch and a field of view of its own) and any frame, up to 16384
+      pixels on the long side, to print on canvas: water, decals, map-wide decals, props, units and
+      wrecks and the sky each on or off (the terrain always), on the map's sky or transparent;
+      none of the editor's own drawing (brush, hover, selection, markers, path nodes, sketch,
+      overlays, grids). Drawn in tiles on the graphics card at twice the size and averaged down,
+      every model at its first level of detail, so that tiles never show seams; the largest size is
+      a PNG (sRGB, 300 dpi) and every halving down to 1024 pixels a WebP. Today:
+      `view.render {size, path, x?, z?, distance?, yaw?, pitch?, fieldOfView?, aspect? | frame?,
+      portrait?, include?, background?}` and `view.cancelRender`; the dialog and the preview page's
+      pictures come with the snapshots (V-6).
 
 ## T: Terrain
 
@@ -608,6 +625,19 @@ reads again when it changes; and nothing that generates runs by itself.
 - [x] **V-5 Ruler.** Measure distances and heights: the ruler tool (Terrain mode), the distance in
       ogrids and km, the rise and slope, drawn in the top view and in the status line.
 
+- [x] **V-6 Snapshots.** A camera on the map for the pictures of the preview page (M-11, M-12). The map
+      maker makes one from the 3D view as it is (Ctrl+Shift+N) and it is a thing like a prop: selected
+      (click, box, the select toolbars' kinds), moved (the pivot, the ground it looks at, shifts over the
+      ground), turned (the yaw changes about the pivot), copied and deleted, one step of undo each, never
+      mirrored by the symmetry. It holds a name, the pivot, the distance, yaw, pitch (10 to 90 degrees),
+      field of view (60 degrees at first) and a frame: 3:2, 4:3, 16:9, 2:1, 1:1 or A (the square root of 2),
+      landscape or portrait; the inspector edits them. The Snapshots overlay (on by default, every mode)
+      draws a camera at the pivot with the footprint of its view in the top view, and a camera with the
+      edges of its view down to the ground in 3D. Looking through one (double-click, Enter) puts the 3D
+      camera there and shows the frame as dark bars until the camera moves; "Update from the 3D view"
+      writes the camera into it. Kept in the project (`snapshots/snapshots.json`), never exported.
+      Commands: `snapshot.add`, `snapshot.set`, `snapshot.look`, `snapshot.fromView`, `snapshot.remove`.
+
 ## N: Notes and sketches
 
 Drafts of the map maker's own, kept in the project and never exported: pencil strokes to work out a
@@ -702,6 +732,8 @@ own sit beside the editor's.
       tours finished). The tour of the window (twelve steps) is the first, then the tour of the Sketch mode
       ("Drafting a map", fourteen: the tools, a line to draw and a symbol to stamp, colours and widths, Mirror and
       the symmetry, sheets and the legend, labels, the eraser, projected images, showing the sketch, the sketch in 3D);
+      the tour of the snapshots and the preview page ("Snapshots and the preview page", nine: the View menu, a snapshot in the
+      views, its inspector and Look through, the chip, Generate and the Preview page dialog);
       the tours of the Terrain
       (twelve steps: tools, brush, draft and final, height layers, curves, history), Masks (ten: the
       list, adding a mask, the brush, the stack and its rules, where masks are used), Paint (thirteen:

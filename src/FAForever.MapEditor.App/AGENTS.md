@@ -101,7 +101,7 @@ and so keeps those choices: refresh on `MapChanged`, forget on `AnotherMap`.
     `presets.delete`, `view.walkability`, `problems.show`, `markers.showKind`, `markers.select`, `markers.clear`, `markers.set`,
     `markers.setChain`, `markers.renameChain`, `markers.deleteChain`, `markers.setWeather`,
     `markers.addOptionalGroup`, `lighting.setSkybox`, `lighting.setCirrusLayer`, `map.setScmapVersion`, `file.showCommit`, `file.restoreCommit`, `view.togglePanel`,
-    `view.resizePanel`, `view.movePanel`, `view.returnPanel`, `view.setToolbar`, `view.addToToolbar`, `view.removeFromToolbar`,
+    `view.resizePanel`, `view.movePanel`, `view.returnPanel`, `view.render`, `view.cancelRender`, `view.setToolbar`, `view.addToToolbar`, `view.removeFromToolbar`,
     `view.inspectPart`, `presets.showFolder`, `help.tour`, `help.tourNext`, `help.tourBack`, `help.tourEnd`, `help.tourDo`, `help.tourOffer`), it selects what one
     clicks (`assets.select`) or drops what one drags (`assets.drop`), it is what a tool's click does
     (`markers.place`, `markers.link`), it is the mouse's or a view's own key in
@@ -144,7 +144,10 @@ and so keeps those choices: refresh on `MapChanged`, forget on `AnotherMap`.
   overlay), with a swatch of the colour it tints the terrain in when its definition names one
   (`OverlayDefinition.Swatch`: walkability, mask, areas). What does not fit at the window's width
   lies behind the row's More, over the views (the bar has `ZIndex` 1, the tool's options 2, so their
-  More lies over this bar). At 1280 by 800 the top view is 464 pixels high (`TheViewsBarIsOneRow...`).
+  More lies over this bar). The order of the chips says which stay on the row (Markers, Sketch and the 3D camera
+  at 1280 pixels): a map that has snapshots puts the Snapshots chip after the Sketch's (`MainWindow.ChipOrder`,
+  made again when the first snapshot is made or the last removed), which moves the 3D camera's behind More
+  at that width; a map without keeps it among the overlays only a few need. At 1280 by 800 the top view is 464 pixels high (`TheViewsBarIsOneRow...`).
   Walkability and a mask tint the terrain in turn: turning one on turns the other off. The tints
   (mask, walkability, regions) belong to the mode they were turned on in
   (`MainViewModel.FollowModeTints`): leaving a mode keeps what it showed, entering one shows what it
@@ -812,8 +815,11 @@ User stories S-4, L-1 and V-3. What the views draw follows the map's settings as
   middle up (`saturate(mask * 2 - 1)`), stratum 8 and the upper layer as textures or left out as
   map-wide data. The generated preview blends alike.
 - **The sky's lower half**: the game shows a cube map's upper half (below the horizon lie the map
-  and its skirt), so `SkyFragment` draws below the horizon the horizon's colour fading within a few
-  degrees into a haze of the sky low above it; the default cube map's photo landscape never wraps
+  and its skirt), so `SkyFragment` draws below the horizon the horizon's colour, blurred (a high level of the
+  cube map's mipmaps), fading over the first 15 degrees into a haze of the sky low above it; a sharp sample would
+  depend on the azimuth alone and show as vertical streaks, and the cloud band at the horizon as stripes. The sky
+  carries interleaved gradient noise of one level before the 8-bit write, so the gradient does not band at 16K
+  (the terrain gets none). The default cube map's photo landscape never wraps
   the map. A cube map of the map's own files (one generated from the map, whose lower half is the
   map itself) shows whole (`uWhole`), so a planet across its horizon is not cut off. Uncompressed DDS cube maps are decoded by their own masks (`CubeMaps.Uncompressed`):
   ImageMagick mixes the faces with their smaller levels when the pixel format has no alpha
@@ -1086,13 +1092,40 @@ maths the library's (`Generation/Walkability`, `TerrainImages`, `Checks/`; its g
   inputs are the heightmap, the water, the strata, their masks, the lighting and the terrain
   shader. Both are out of date when the heightmap changes, the preview also
   with the water level.
-- **The preview page** (M-11, `generate.previewPage {folder?}`, Generate, Preview page;
-  `MainViewModel.PreviewPage.cs`): the library's `PreviewPageFiles.Write` with the workspace's textures
-  and `Assets.Catalog`, on a pool thread (span `model.preview-page`, operation `previewPage`), into the
-  folder given, else one asked for (starting in the folder used last in the session,
-  `PreviewPageFolder`); it answers the page's file. The map does not change: no step of undo. The
-  status line says where it went, and that reclaim is left out when the workspace has no assets.
+- **The preview page** (M-11, `generate.previewPage {folder?, snapshots?, include?, background?, maxSize?,
+  dialog?}`, Generate, Preview page; `MainViewModel.PreviewPage.cs`): the library's `PreviewPageFiles.Write`
+  with the workspace's textures and `Assets.Catalog`, on a pool thread (span `model.preview-page`, operation
+  `previewPage`), into the folder, and before it the pictures of the chosen snapshots (below). A person's run
+  (menu, palette) opens the dialog; a run by automation names the folder (else the folder used
+  last, `PreviewPageFolder`: this session's, else the map's remembered one) and generates at once with the
+  map's remembered choices and what the arguments override (`snapshots` ids separated by commas or as a JSON list `[1,2]`, `""` or `[]` for none;
+  `include` as `view.render`'s; `background` `sky` or `transparent`; `maxSize` 2048, 4096, 8192 or 16384);
+  `dialog: true` opens the dialog for automation. It answers the page's file, null when the dialog opened or the
+  generation was cancelled. The map's document does not change: no step of undo. The status line says where it
+  went, how many views it has, and that reclaim is left out when the workspace has no assets.
   Tests: `PreviewPageCommandTest`.
+- **The preview page's dialog** (`Views/PreviewPageDialog`, `PreviewPageDialogViewModel`, `model.PreviewDialog`, a
+  page like Report a problem: Escape and Cancel close it; `OpenPageName` is `previewPage`): the folder
+  (`FolderField`), the snapshots as check boxes with frame and pitch (no thumbnails), the layers (Terrain
+  checked and disabled), the background, the largest size as four radio buttons, an estimate (files, MB, drawing
+  time from the measured 1 byte a pixel of the PNG, 0.055 of a WebP and half a second a 2048 tile) and Cancel and
+  Generate. Without snapshots it says so and the page is made as before. The choices go into the map
+  (`MapDocument.PreviewPage`, `snapshots/snapshots.json`) when Generate is pressed through
+  `MainViewModel.RememberPreviewChoices`, which uses `EditSession.Derive`: a setting of the page, so no step of
+  undo (the editor's other settings that are not the map's content work that way), but the map counts as
+  modified and a save writes them. The pictures (`RenderViewsAsync`, `PreviewViewNames`): per snapshot a
+  `RenderRequest` from its camera, frame, field of view and the choices, into `<folder>/assets/views/<slug of
+  the name>-<size>.png|webp` (a slug is unique; an earlier generation's files of it are removed first, and once the page is written every other `name-number.png|webp` of `assets/views` it does not list), the 3D
+  tab up throughout, `RenderJob` ("Snapshot 2 of 3: Harbour"). Cancel (the progress's button, Escape, or
+  `view.cancelRender`) ends the whole generation: the files made so far are removed, no page is written.
+- **The render's progress** (`Views/RenderProgressOverlay`, in the 3D view's overlay grid;
+  `MainViewModel.ShowsRenderProgress`, `RenderProgressText`, `RenderFraction`): over the 3D view while a render
+  or a page's pictures run: the snapshot, the tile or phase, a bar, Cancel (which has the keyboard). It also
+  shows for a plain `view.render`.
+- **Ctrl+F12** (`view.renderNow {size?, path?}`, View, Render the 3D view...): renders
+  the 3D camera as it is (field of view 60, the view's shape, everything drawn, the map's sky). A person gets a
+  question for the long side first (any size from 1 to 16384, the last one given in the session at first, `LastRenderNowSize`, 4096 at the start), then a save dialog named `<map> <date time>` and
+  the folder the last one used; automation names `path`. Same progress.
 - **Problems** (`ViewModels/ProblemsViewModel`, `model.Problems`, the dock's Problems tab): the
   library's `ProblemChecks` (`Problems.Checks`; a feature registers an `IProblemCheck` of its own),
   run on the window's thread (span `model.problems`, about 3 ms on Archsimkats Valley's 8304
@@ -1110,6 +1143,68 @@ maths the library's (`Generation/Walkability`, `TerrainImages`, `Checks/`; its g
   the checks now and shows the tab. The check `uneven-reclaim` (library, `ReclaimChecks`) warns for an
   army whose nearest reclaim is far from the average; the command `props.reclaimPerArmy` (Props menu)
   answers the totals per army.
+
+## Renders up to 16K
+
+User story M-12. `view.render {size, path, x?, z?, distance?, yaw?, pitch?, fieldOfView?, aspect? | frame?,
+portrait?, include?, background?, tile?, supersample?}` (Ctrl+F12 and the preview page's dialog use the same renderer) draws the map as the 3D view does, from the request's camera, `size` pixels on the long side (1 to
+16384), and answers the files, the sizes, the time and the peak memory; `view.cancelRender` stops it and removes
+the files; `state.render` says how far it is (`running`, `phase`, `tile`, `tiles`, the last result) while the
+command is waiting for its answer. A camera argument left out is the 3D camera's; `frame` is `3:2`, `4:3`,
+`16:9`, `2:1`, `1:1` or `A` (a long side to a short one of the square root of 2), `portrait: true` stands it;
+`include` is a comma list of `water`, `decals`, `mapWideDecals`, `props`, `units` (wrecks too) and `sky` (the
+terrain is always drawn; all when left out); `background` is `sky` (the map's cube map, else the 3D view's flat
+backdrop) or `transparent` (alpha 0 wherever the map's geometry does not cover the picture; no sky then).
+
+- **The pieces** (`Rendering/Snapshots/`, pure and tested without a card): `RenderRequest` (the camera in
+  degrees, the aspect, the long side, what is drawn, the background, the tile size and supersampling),
+  `TileLayout` (square tiles from the top left along each row), `PngStreamWriter`, `RenderSizes` and `RenderSink`
+  (the files). `EditorCamera.ViewProjectionFor` gives a view and projection for any state and field of view, and
+  for one tile the part of the whole frustum it covers (`FrustumWindow`, `EditorCamera.CreatePerspective`, an
+  off-center `Matrix4x4.CreatePerspectiveOffCenter`), so tiles compose exactly: the same ray at the edge between
+  two tiles, the same depth in the view (the decals fade by it). Tests: `RenderTilesTest`, `RenderOutputsTest`,
+  `RenderCommandTest`.
+- **The renderer** is the 3D view's (`Controls/TerrainViewGpu.Render.cs`, `IMapRenderer`; the core's side
+  `MainViewModel.RenderMapAsync`): while a render runs, each frame of the view is a slice of it instead of the
+  view's own picture (the view shows the canvas colour meanwhile). It needs the 3D tab: the command shows it and
+  puts the old tab back. Three phases: **settling** (the whole frustum drawn small, again and again, until two
+  passes in a row find no texture or model still being read: the same wait as a settled screenshot, at most 120
+  s, then it goes on and logs a warning), **drawing** (tiles, as many as fit in 60 ms a frame, at least one) and
+  **encoding** (the pool writes the last strip, the WebPs). Spans `render.settle`, `render.tile`, `render.read`
+  (the read back of a tile) and `render.encode`; a GL error is logged as a warning (`Rendering`); the status line
+  and the operation `render` (the editor is busy meanwhile) say what it does.
+- **Tiles**: 2048 pixels a side by default, drawn at twice that (4096 by 4096; with `supersample: 1` at their own
+  size) into a framebuffer of their own (RGBA8 and 24-bit depth renderbuffers) and then averaged to a second
+  framebuffer by the card's linear blit, which for a 2 to 1 scale takes the exact mean of 2 by 2 pixels; the card
+  limits (`GL_MAX_RENDERBUFFER_SIZE`, `GL_MAX_TEXTURE_SIZE`) and a framebuffer it refuses make the tiles smaller
+  (`TileLayout.FitTileSize`, halving down to 256). Every tile is drawn whole, its frustum reaching past the
+  picture's edge where the last tiles are cut, so the framebuffer and the frame's normal buffer (the normal
+  decals' tilt) are one size throughout; only the used part is read. Every model is drawn at its first level of
+  detail whatever its depth (`ObjectFrame.HighestDetail`), so tiles never disagree about a level and a print shows
+  the finest meshes. None of the editor's drawing: no brush, hover, highlight, markers, path nodes, sketch,
+  overlays, tool shapes, grids; a hidden decal group stays hidden. A transparent background is drawn
+  premultiplied (cleared to 0, 0, 0, 0; the blends keep alpha at 1 over geometry) and the read back turns it
+  straight; an opaque picture has alpha 255 everywhere. The water seen across the map's edge with no terrain
+  behind it (the side below the surface) is filled by a second water pass (`uFill`: the straight colour, alpha 1,
+  only where the first pass left alpha short), so the map, water included, is opaque to its edge.
+- **Files** (`RenderSink`): `<path>-<long side>.png` is the largest size, 8 bits, sRGB (`sRGB` and `gAMA`) with a
+  `pHYs` of 300 dpi (11811 pixels a metre), written strip by strip as tile rows finish (the strip of two tile rows
+  at most is in memory, 128 MB at 16384 across; the PNG's rows are filtered "up" and deflated by `ZLibStream`),
+  and `<path>-<long side>.webp`, quality 90 through Magick.NET, for every size from 1024 up to the largest or
+  8192 on the long side, whichever is smaller (`RenderSizes.WebOf`): 16384 gives PNG 16384 and WebP 8192, 4096, 2048
+  and 1024; 4096 gives PNG 4096 and WebP 4096, 2048 and 1024; below 1024 there is a PNG only. The halved copies
+  are 2 by 2 box averages weighted by alpha. A WebP cannot be written in strips, so the picture is held whole
+  while it is drawn when it is 8192 or less on the long side (179 MB at most), else its half-size copy is.
+- **Measured** (Seton's Clutch, 1024 ogrids, 2230 decals and 8000 props, AMD Radeon RX 7800 XT under ANGLE and
+  Direct3D 11, editor idle at about 700 MB): 1536 by 1024 in one tile 0.2 s; 4096 by 2731 in 12 tiles of 1024
+  1.8 s and in one tile (8192 by 8192 internally) 2.1 s, the two pictures differing by a mean of 0.002 % and by
+  at most 17 levels, only among the trees (depth precision of the models; no line at a tile edge); 16384 by 10923
+  in 48 tiles 23 s from request to the last file, 174 MB for the PNG and 3.7 MB for the 8192 WebP, peak working
+  set 1.9 GB (the strips, the half-size picture, ImageMagick's copy for the WebPs). A tile row's encoding runs
+  on the pool beside the next row's drawing, so the window answers throughout.
+- Traps: a render needs a card with framebuffers of 4096 by 4096 (or smaller tiles, found by itself); hidden by
+  another tab or window state, the 3D view draws nothing and the render waits (cancel it); the view's own picture
+  is blank while it runs; Linux with Mesa's software GL draws the same but takes minutes at 16K.
 
 ## The Procedural mode: generated results, the navigation mesh, export steps
 
@@ -1407,6 +1502,63 @@ that moves stays selected. Another map clears it. The core's side is
 - **R and a drag turn**: while R is held (the views track it as `ToolModifiers.Turn`, as X and Z),
   dragging with a select tool turns the selection as the mouse goes round its middle (about the
   handles' pivot; shift snaps to 15 degrees, structures in quarter turns), one step of undo.
+
+## Snapshots: cameras on the map (V-6)
+
+A snapshot is a camera the map keeps (`Project/AGENTS.md`, "Snapshots"): a pivot on the ground, a
+distance, a yaw and pitch, a field of view and a frame. The App makes it a thing of the map and draws it.
+
+- **Commands** (`Commands/Snapshots/Snapshots.cs`): `snapshot.add` (Ctrl+Shift+N; the camera as it is,
+  the frame last chosen in the session, 3:2 first; selects the new one), `snapshot.set` (every field;
+  out-of-range values throw, the file reader clamps; one undo step, merged per snapshot and field),
+  `snapshot.look` (puts the 3D camera there; Enter or a double click on a selected snapshot does too),
+  `snapshot.fromView` (the camera into the snapshot) and `snapshot.remove`. An id left out means the
+  one selected snapshot. Through automation `id` is also the command's name (`run id=...`), so a
+  snapshot's id goes in the JSON form: `faf-map editor run snapshot.look --args '{"id":3}'` (section
+  "Automation"). They are in the View menu; `snapshot.set` is for the inspector and automation.
+- **Selection**: `ObjectKind.Snapshot` (`snapshot:<id>`). Move, rotate (about the pivot or the group's
+  centre; the yaw turns the other way, since the yaw counts counterclockwise), place, heading, delete,
+  copy and paste all go through `ObjectEdits`. Snapshots have no symmetry partner and are not in
+  selection presets. Only the generic select tool takes them (the Map mode's Select),
+  so the Markers, Props, Decals and Units tools never pick a camera by accident.
+- **Overlay** `snapshots` (on by default): `MainViewModel.ShowSnapshots` shows, picks and isolates them.
+- **Top view** (`HeightmapView.Snapshots.cs`): a camera symbol at the eye's place on the ground (constant
+  size on screen), pointing along the yaw; a dashed line to the pivot, which is a ring (what a click
+  picks and a drag moves, Q2); the footprint clipped to the map (`SnapshotGeometry.ClipToMap`): dashed
+  outline when unselected, filled and in the selection's colour when selected. A snapshot whose eye lies
+  outside the map has its symbol at the map's nearest edge point and a small arrow beside it pointing at
+  the real eye, so it stays visible however small the map. **3D view** (`TerrainViewGpu.Snapshots.cs`):
+  a camera body at the eye and a short pyramid: the frame as a rectangle with the snapshot's aspect and
+  orientation, `FrameReach` (0.3) of the distance to the pivot in front of the eye, its four edges back
+  to the eye and a triangle on its top edge; a dashed line to the pivot; and, faint, the footprint
+  clipped to the map. Nothing runs to the ground or the horizon, so a tilted camera adds no long lines.
+  All are tool shapes of fixed screen size; the eye and the pivot can be picked. Unselected snapshots
+  use `ToolInk.SnapshotQuiet` (token `MapSnapshotQuietBrush`) and their footprint
+  `ToolInk.SnapshotFootprint` (`MapSnapshotFootprintBrush`), selected ones `ToolInk.Selection`.
+- **Looking through** (`MainViewModel.LookedSnapshot`, computed, not stored): while the 3D camera equals
+  the snapshot's, the frame shows as dark bars (`ToolInk.Letterbox`, token `MapSnapshotBarsBrush`) and the
+  view uses the snapshot's field of view (`EditorCamera.ViewFieldOfView`, 60 otherwise; the 3D view calls
+  `MainViewModel.SyncLookFieldOfView` every frame, so it is 60 again as soon as the camera moves or
+  another map opens). A view narrower than the frame widens the vertical field of view so that the
+  frame's whole width shows, which makes the bars (or the view's edges) the picture's edges exactly.
+  Automation's `state.snapshots.viewFieldOfView` reads it.
+- **Screenshots of the top view**: a window screenshot (`RenderTargetBitmap`) loses a text draw that follows a
+  clip in the same `Render` and every drawing after it (the spawn numbers after the first marker, so the
+  snapshots drawn later vanished); the real window is unaffected. The views' labels go through
+  `Controls/LabelDrawing.DrawLabel`, which draws the letters' outlines while a screenshot renders
+  (`AutomationServer.RenderForScreenshot` sets `LabelDrawing.AsOutlines`), so the screenshot shows what the window
+  shows, markers overlay on. A new `DrawText` in a view's `Render` uses `DrawLabel` too.
+- **Inspector**: `SnapshotSelection` (name, pitch, distance, field of view, frame, portrait) and the
+  buttons Look through and Update from the 3D view.
+- **Details** (wave 41): looking through a snapshot leaves its own camera, footprint and gizmo out of the 3D view
+  (`drawn3d` counts the others); a number typed in the inspector outside its range (pitch, distance, field of view)
+  is taken as the nearest end (`NumberSetting.Clamps`), while `snapshot.set` refuses it; a snapshot whose frame or
+  orientation was set last gives the shape of the next new one, whole (`lastFrame`); hiding the Snapshots overlay
+  deselects them; pasted where it was, a snapshot moves a tenth of its distance aside; the preview page dialog marks a
+  snapshot whose picture holds none of the map "sees no ground" and hides what the pictures draw and their sizes while the
+  map has no snapshots; its Sky box is off and disabled behind a transparent background.
+- **Automation**: `state.snapshots` (items with the pivot's and camera's pixels in both views, `shown`,
+  `drawnTop`, `drawn3d`, `bars`, `lastFrame`, `looking`). Tests: `SnapshotsTest`.
 
 ## Decals: placing, scaling, order and groups
 
@@ -3017,6 +3169,11 @@ step points at and explains it on a card. Code: `Tours/` (the format, the catalo
   the map by `ref` or `x` and `z` (as `view-point`), or nothing: the card stands in the middle. An action is
   `{"run": "<command id>", ...its arguments}`; a command with an argument called `id` or `run` takes them in
   `args`. Write tour text as the UI text: English, plain, short sentences, the names the window shows.
+- **The snapshots tour** (`snapshots.tour.json`, order 65: View, New snapshot, a snapshot in the top view, the inspector
+  with Look through, the Snapshots chip, Generate, and the Preview page dialog's snapshot list and Generate button) starts in the
+  Map mode's Select tool with one snapshot made (its `start`). It relies on the labels `View` and `Generate` (menu
+  items), `Top view`, `Look through the snapshot`, `Show Snapshots`, `Snapshots to picture` and `Generate preview page`, and
+  opens the dialog from the step's `before` (`generate.previewPage {dialog: true}`); ending a tour closes the dialog.
 - **The catalogue** (`TourCatalog`, `EditorTours`): the editor's own tours are embedded (`Tours/*.tour.json`) and
   written into the workspace's `tours/` when it opens: `.examples`
   names those written, so a deleted one stays deleted; a copy equal to an earlier shipped version
@@ -3376,6 +3533,13 @@ faf-map editor undo
 faf-map editor close                                      # closes without asking about changes
 ```
 
+- **Arguments for any command.** `name=value` pairs carry what shell quoting allows (a value that reads as
+  JSON is sent as JSON). For an argument called `id`, an array or an object, pass the arguments as one JSON
+  object with `--args '<json>'` (or `--args @file.json`): `faf-map editor run snapshot.look --args '{"id":3}'`,
+  `faf-map editor run select.set --args '{"refs":["snapshot:3"]}'`. For `run`, `id` names the command, so its
+  first bare word is the command and `--args` is the command's own arguments (sent as `args`); for another
+  command the object's members join the pairs in the body. On PowerShell, put the JSON in single quotes or
+  in a file (`--args @args.json`), since PowerShell strips the double quotes of an argument.
 - The state's `gpu` says which OpenGL the 3D view runs on, its error if it could not start, the
   textures on the card, the last texture that could not be read, the decals with their draws
   and textures, `normalBuffer` (whether the card draws the normal decals' buffer and whether the
@@ -3485,8 +3649,10 @@ faf-map editor close                                      # closes without askin
   with `min`, `max` and `mean`.
   `faf-map editor grid target=stratum:1 x0=0 z0=0 x1=256 z1=256 step=32 --port 5372`
 - `screenshot {path, part}`: one part of the window: `options` (with what shows under More),
-  `inspector`, `panel`, `dock`, `rail`, `top`, `window`; `3d` reads the 3D view's frame from the
-  card as `gpu: true` does.
+  `inspector`, `panel`, `dock`, `rail`, `top`, `window`, `dialog` (the open question or the preview page's
+  dialog); `3d` reads the 3D view's frame from the card as `gpu: true` does. Crops and the popups drawn into
+  the picture (menus) are placed in pixels, so they are right at any render scaling (300 % included;
+  `AutomationServer.PictureRect`).
   `faf-map editor screenshot part=options path=<scratch>/options.png settle=true --port 5372`
 - Fixtures for such tests: `TestMaps.Slope(degrees)` (256 ogrids, flat at 40, a ramp of exactly
   one rise per ogrid from x 96 to 160, flat above; `SlopeProject` saves it as a project) beside
@@ -3571,7 +3737,9 @@ last frame drawn.
   the system's file and folder pickers are windows of their own (and are refused without a person).
   A new question is `model.Question.AskAsync(title, message, buttons, cancel, focus)` behind an
   `IEditorDialogs` method, never a `Window`.
-- Automation: `state.dialog` (`title`, `message`, `buttons`, `cancel`, null when none),
+- Automation: `state.dialog` (`kind: "question"`, `title`, `message`, `buttons`, `cancel`, null when none; while
+  the preview page's dialog is open `kind: "previewPage"` with `folder`, `snapshots[]` (`id`, `name`, `description`, `chosen`, `seesNoGround`), `chosenCount`,
+  `include`, `background`, `maxSize`, `estimate` and `error`),
   `dialog {button}` presses one by its text (ignoring case), `ui`, `screenshot` and `key` reach it
   like any control. `run {id, interactive: true, wait: false}` or a shortcut (`key Ctrl+N`) starts a
   command that asks.

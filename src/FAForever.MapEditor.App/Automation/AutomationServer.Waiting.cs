@@ -159,6 +159,7 @@ public sealed partial class AutomationServer
         Marker marker => marker.Name,
         Decal decal => decal.Textures.FirstOrDefault(texture => texture.Length > 0),
         Area area => area.Name,
+        Snapshot snapshot => snapshot.Name,
         _ => null,
     };
 
@@ -167,6 +168,7 @@ public sealed partial class AutomationServer
         PlacedUnit unit => unit.Unit.Name,
         Marker marker => marker.Name,
         Area area => area.Name,
+        Snapshot snapshot => snapshot.Name,
         _ => null,
     };
 

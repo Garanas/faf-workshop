@@ -147,7 +147,7 @@ public sealed partial class AutomationServer
             PixelSize size = new PixelSize(Math.Max(1, (int)(popup.Bounds.Width * scale)), Math.Max(1, (int)(popup.Bounds.Height * scale)));
             using RenderTargetBitmap drawn = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
             drawn.Render(popup);
-            context.DrawImage(drawn, new Rect(drawn.Size), new Rect(inWindow.X, inWindow.Y, popup.Bounds.Width, popup.Bounds.Height));
+            context.DrawImage(drawn, PictureRect(new Rect(drawn.Size), scale), new Rect(inWindow.X, inWindow.Y, popup.Bounds.Width, popup.Bounds.Height));
         }
     }
 }

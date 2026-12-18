@@ -102,6 +102,7 @@ namespace FAForever.MapEditor.Project
             SaveImages(document, folder, previous);
             SaveRules(document, folder);
             SaveSketch(document, folder);
+            SaveSnapshots(document, folder);
             SaveHeightStack(document, folder, previous);
             SaveCoverageStacks(document, folder, previous);
 
@@ -168,7 +169,7 @@ namespace FAForever.MapEditor.Project
             try
             {
                 MapDocument document = MapProjectMapping.ToDocument(map, props, decals, markers, armies, images, script, files);
-                return LoadHeightStack(LoadCoverageStacks(WithSketch(WithRules(WithImages(WithWalkabilityMarks(document, folder), folder), folder), folder), folder), folder);
+                return LoadHeightStack(LoadCoverageStacks(WithSnapshots(WithSketch(WithRules(WithImages(WithWalkabilityMarks(document, folder), folder), folder), folder), folder), folder), folder);
             }
             catch (ArgumentException exception)
             {
@@ -263,6 +264,9 @@ namespace FAForever.MapEditor.Project
                         break;
                     case MapProjectLayout.Sketch:
                         document = ReloadSketch(document, folder);
+                        break;
+                    case MapProjectLayout.SnapshotsFile:
+                        document = ReloadSnapshots(document, folder);
                         break;
                     case MapProjectLayout.ImagesFile:
                         document = ReloadImages(document, folder);

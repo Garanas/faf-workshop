@@ -186,6 +186,11 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
             _model.HiddenDecalIds,
             _model.ShownMarkerKinds,
             _model.Isolated is null ? null : _model.IsPickable);
+        // a snapshot's camera is drawn over everything at a fixed size: it wins where the mouse is on it
+        if (chosen.HasFlag(ObjectKinds.Snapshots) && SnapshotAt(at, document) is ObjectRef snapshot)
+        {
+            return snapshot;
+        }
         return ObjectPicking.Pick(document, origin, direction, shown, _models.BoundsOf, terrain);
     }
 
@@ -347,6 +352,10 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
         double scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         int width = Math.Max(1, (int)(Bounds.Width * scaling));
         int height = Math.Max(1, (int)(Bounds.Height * scaling));
+        if (StepRender(fb, width, height))
+        {
+            return;
+        }
         _gl.BindFramebuffer(FramebufferTarget.Framebuffer, (uint)fb);
         _gl.Viewport(0, 0, (uint)width, (uint)height);
         if (GlVersion.Type != GlProfileType.OpenGLES)
@@ -369,6 +378,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
         {
             EditorCamera camera = _model!.Camera;
             camera.Aspect = (float)width / height;
+            _model.SyncLookFieldOfView();
             TimeSpan now = _clock.Elapsed;
             float seconds = (float)Math.Min(0.1, (now - _lastFrame).TotalSeconds);
             _lastFrame = now;
@@ -615,6 +625,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
             _model.Sketch.ChosenChanged += OnDocumentChanged;
             _model.PropertyChanged += OnModelPropertyChanged;
             AttachSkyCube();
+            _model.MapRenderer = this;
         }
         RequestNextFrameRendering();
     }
@@ -852,7 +863,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
     private ToolInput InputAt(Vector3 place, KeyModifiers modifiers)
     {
         float distance = _model is null ? 1 : Vector3.Distance(_model.Camera.Eye, place);
-        float ogridsPerPixel = 2 * distance * MathF.Tan(EditorCamera.FieldOfView / 2) / (float)Math.Max(1, Bounds.Height);
+        float ogridsPerPixel = 2 * distance * MathF.Tan((_model?.Camera.FieldOfViewNow ?? EditorCamera.FieldOfView) / 2) / (float)Math.Max(1, Bounds.Height);
         return new ToolInput(HeightmapView.ModifiersOf(modifiers) | _axes, ogridsPerPixel, View: ToolViewOf());
     }
 
@@ -897,7 +908,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
                 : new Vector2((clip.X / clip.W + 1) / 2 * width, (1 - clip.Y / clip.W) / 2 * (float)size.Height);
         }
         return new ToolView(false, mouse, ToScreen,
-            place => 2 * Vector3.Distance(camera.Eye, place) * MathF.Tan(EditorCamera.FieldOfView / 2) / height,
+            place => 2 * Vector3.Distance(camera.Eye, place) * MathF.Tan(camera.FieldOfViewNow / 2) / height,
             camera.RayAt(InView(_mouse)), camera.Eye);
     }
 
@@ -916,6 +927,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
         using Performance.Span measure = Performance.Measure("3d.tool-shapes");
         ToolView view = ToolViewOf();
         List<ToolShape> shapes = [];
+        SnapshotShapes(document, view, shapes);
         if ((_model.ShownMarkerKinds & MarkerKinds.PathNodes) != 0)
         {
             PathLinks(document, view, shapes);
@@ -1001,7 +1013,13 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
                     : new ToolDisc(at, chosen ? 6 : 4, fill, ToolInk.Selection));
             }
         }
-        shapes.AddRange(tool.Shapes(view));
+        // looking through a snapshot is judging its picture: its own gizmo stays out of the way
+        bool onlyTheLookedSnapshot = _model.LookedSnapshot is Snapshot looked
+            && _model.Selection.Items.All(thing => thing == ObjectRef.Snapshot(looked.Id));
+        if (!onlyTheLookedSnapshot)
+        {
+            shapes.AddRange(tool.Shapes(view));
+        }
         return shapes;
     }
 
@@ -1112,6 +1130,9 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
             ToolInk.Handle => "MapSketchHandleBrush",
             ToolInk.Danger => "DangerBrush",
             ToolInk.Skirt => "MapSkirtBrush",
+            ToolInk.Letterbox => "MapSnapshotBarsBrush",
+            ToolInk.SnapshotQuiet => "MapSnapshotQuietBrush",
+            ToolInk.SnapshotFootprint => "MapSnapshotFootprintBrush",
             _ => "WarningBrush",
         };
         return ThemeColorWithAlpha(key);
@@ -1197,7 +1218,7 @@ public sealed partial class TerrainViewGpu : OpenGlControlBase, ICustomHitTest
         TerrainOverlays overlays = new TerrainOverlays(walkOf, walk, walkWidth, walkHeight, painted, shownGrid?.Palette, ThemeColorWithAlpha("MapMaskBrush"),
             areas, states, guides, ThemeColorWithAlpha("MapAreaBrush"), ThemeColorWithAlpha("MapSelectionBrush"), hover,
             ThemeColorWithAlpha("MapOutsidePlayableBrush"), ThemeColorWithAlpha("OverlayStrokeBrush"), ThemeColorWithAlpha("OverlayShadowBrush"),
-            model.Camera.Eye, 2 * MathF.Tan(EditorCamera.FieldOfView / 2) / (float)Math.Max(1, Bounds.Height),
+            model.Camera.Eye, 2 * MathF.Tan(model.Camera.FieldOfViewNow / 2) / (float)Math.Max(1, Bounds.Height),
             model.ShowGrid ? model.GridSpacing : 0, ThemeColorWithAlpha("MapGridLineBrush"), symmetry ? model.Symmetry.GuidePoint(document) : null);
         return overlays.IsEmpty ? null : overlays;
     }

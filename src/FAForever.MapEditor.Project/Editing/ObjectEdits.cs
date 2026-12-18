@@ -17,7 +17,7 @@ namespace FAForever.MapEditor.Project.Editing
     public static class ObjectEdits
     {
         /// <summary>
-        /// Moves the things across the map by an offset.
+        /// Moves the things across the map by an offset. A snapshot's pivot moves over the ground.
         /// </summary>
         public static MapDocument MoveObjects(this MapDocument document, IEnumerable<ObjectRef> things, float dx, float dz)
         {
@@ -28,7 +28,8 @@ namespace FAForever.MapEditor.Project.Editing
                 decal => decal with { Position = Move(decal.Position) },
                 marker => marker with { Position = Deposited(document, marker, Move(marker.Position)) },
                 unit => unit with { Position = Move(unit.Position) },
-                area => area with { X0 = area.X0 + dx, X1 = area.X1 + dx, Z0 = area.Z0 + dz, Z1 = area.Z1 + dz });
+                area => area with { X0 = area.X0 + dx, X1 = area.X1 + dx, Z0 = area.Z0 + dz, Z1 = area.Z1 + dz },
+                snapshot => snapshot with { X = snapshot.X + dx, Z = snapshot.Z + dz });
         }
 
         /// <summary>
@@ -54,7 +55,8 @@ namespace FAForever.MapEditor.Project.Editing
                     double ox = x is float cx ? cx - (area.X0 + area.X1) / 2 : 0;
                     double oz = z is float cz ? cz - (area.Z0 + area.Z1) / 2 : 0;
                     return area with { X0 = area.X0 + ox, X1 = area.X1 + ox, Z0 = area.Z0 + oz, Z1 = area.Z1 + oz };
-                });
+                },
+                snapshot => snapshot with { X = x ?? snapshot.X, Z = z ?? snapshot.Z });
         }
 
         /// <summary>
@@ -69,7 +71,8 @@ namespace FAForever.MapEditor.Project.Editing
                 decal => TurnDecal(heights, decal, Wrap(decal.Rotation.Y + radians)),
                 marker => marker with { Orientation = marker.Orientation with { Y = Wrap(marker.Orientation.Y + radians) } },
                 unit => unit with { Orientation = unit.Orientation with { Y = Wrap(unit.Orientation.Y + radians) } },
-                area => area);
+                area => area,
+                snapshot => snapshot with { Yaw = snapshot.Yaw - radians * 180 / Math.PI });
         }
 
         /// <summary>
@@ -108,6 +111,12 @@ namespace FAForever.MapEditor.Project.Editing
                     Vector2 centre = new Vector2((float)(area.X0 + area.X1) / 2, (float)(area.Z0 + area.Z1) / 2);
                     Vector2 d = Orbit(centre) - centre;
                     return area with { X0 = area.X0 + d.X, X1 = area.X1 + d.X, Z0 = area.Z0 + d.Y, Z1 = area.Z1 + d.Y };
+                },
+                snapshot =>
+                {
+                    // the pivot goes round the place and the camera turns with it: an orbit
+                    Vector2 to = Orbit(new Vector2((float)snapshot.X, (float)snapshot.Z));
+                    return snapshot with { X = to.X, Z = to.Y, Yaw = snapshot.Yaw - radians * 180 / Math.PI };
                 });
         }
 
@@ -163,6 +172,12 @@ namespace FAForever.MapEditor.Project.Editing
                     double hx = Math.Abs(area.X1 - area.X0) / 2 * x;
                     double hz = Math.Abs(area.Z1 - area.Z0) / 2 * z;
                     return area with { X0 = to.X - hx, X1 = to.X + hx, Z0 = to.Y - hz, Z1 = to.Y + hz };
+                },
+                // a camera does not scale; with a pivot its place spreads from it
+                snapshot =>
+                {
+                    Vector2 to = Spread(new Vector2((float)snapshot.X, (float)snapshot.Z));
+                    return pivot is null ? snapshot : snapshot with { X = to.X, Z = to.Y };
                 });
         }
 
@@ -178,7 +193,8 @@ namespace FAForever.MapEditor.Project.Editing
                 decal => TurnDecal(heights, decal, heading),
                 marker => marker with { Orientation = marker.Orientation with { Y = heading } },
                 unit => unit with { Orientation = unit.Orientation with { Y = heading } },
-                area => area);
+                area => area,
+                snapshot => snapshot with { Yaw = Snapshot.YawOf(heading) });
         }
 
         /// <summary>
@@ -190,6 +206,10 @@ namespace FAForever.MapEditor.Project.Editing
             ObjectRef[] list = [.. things.Where(document.Exists)];
             HashSet<int> props = [.. list.Where(t => t.Kind == ObjectKind.Prop).Select(t => t.Id)];
             HashSet<int> decals = [.. list.Where(t => t.Kind == ObjectKind.Decal).Select(t => t.Id)];
+            if (list.Any(thing => thing.Kind == ObjectKind.Snapshot))
+            {
+                document = document.RemoveSnapshots(list.Where(t => t.Kind == ObjectKind.Snapshot).Select(t => t.Id).ToHashSet());
+            }
             if (props.Count > 0)
             {
                 document = document with { Props = [.. document.Props.Where(prop => !props.Contains(prop.Id))] };
@@ -269,6 +289,14 @@ namespace FAForever.MapEditor.Project.Editing
                         document = document.AddUnit(unit.Army, unit.Group, unit.Unit with { Name = name, Position = Move(unit.Unit.Position) });
                         refs.Add(ObjectRef.Unit(name));
                         break;
+                    case Snapshot snapshot:
+                        // a pasted camera is a new one, moved like the rest: the preview page does not render it twice by accident
+                        // pasted where it was (no place given), a camera would lie exactly on its original: it
+                        // moves a tenth of its distance so that the copy can be seen and picked
+                        float apart = dx == 0 && dz == 0 ? (float)(snapshot.Distance * 0.1) : 0;
+                        document = document.AddSnapshot(snapshot with { X = snapshot.X + dx + apart, Z = snapshot.Z + dz + apart, Name = "" }, out Snapshot addedSnapshot);
+                        refs.Add(ObjectRef.Snapshot(addedSnapshot.Id));
+                        break;
                     case Area area:
                         document = document.AddArea(area with { X0 = area.X0 + dx, X1 = area.X1 + dx, Z0 = area.Z0 + dz, Z1 = area.Z1 + dz }, out Area addedArea);
                         refs.Add(ObjectRef.Area(addedArea.Name));
@@ -291,17 +319,20 @@ namespace FAForever.MapEditor.Project.Editing
         /// The document with each named thing changed by its kind's function, in one pass per kind.
         /// </summary>
         private static MapDocument Change(this MapDocument document, IEnumerable<ObjectRef> things,
-            Func<Prop, Prop> prop, Func<Decal, Decal> decal, Func<Marker, Marker> marker, Func<Unit, Unit> unit, Func<Area, Area> area)
+            Func<Prop, Prop> prop, Func<Decal, Decal> decal, Func<Marker, Marker> marker, Func<Unit, Unit> unit, Func<Area, Area> area,
+            Func<Snapshot, Snapshot> snapshot)
         {
             HashSet<int> props = [];
             HashSet<int> decals = [];
             HashSet<int> markers = [];
             HashSet<string> units = new HashSet<string>(StringComparer.Ordinal);
             HashSet<string> areas = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<int> snapshots = [];
             foreach (ObjectRef thing in things)
             {
                 _ = thing.Kind switch
                 {
+                    ObjectKind.Snapshot => snapshots.Add(thing.Id),
                     ObjectKind.Prop => props.Add(thing.Id),
                     ObjectKind.Decal => decals.Add(thing.Id),
                     ObjectKind.Marker => markers.Add(thing.Id),
@@ -356,6 +387,10 @@ namespace FAForever.MapEditor.Project.Editing
                         Areas = Each(set.Areas, a => areas.Contains(a.Name), area),
                     },
                 };
+            }
+            if (snapshots.Count > 0)
+            {
+                document = document with { Snapshots = Each(document.Snapshots, s => snapshots.Contains(s.Id), s => snapshot(s).Clamped()) };
             }
             if (units.Count > 0)
             {

@@ -23,7 +23,25 @@ public sealed class EditorCamera(Func<float, float, float, float> smoothHeight, 
     // the eye stays this far above the terrain itself
     private const float Clearance = 2;
 
+    /// <summary>
+    /// The vertical field of view the view has unless something sets another (<see cref="ViewFieldOfView"/>), in radians.
+    /// </summary>
     public const float FieldOfView = 60 * MathF.PI / 180;
+
+    /// <summary>
+    /// The view's own vertical field of view, in degrees above 0 and below 180; 60 normally. Looking
+    /// through a snapshot sets that snapshot's, and it goes back to 60 when the look ends.
+    /// </summary>
+    public float ViewFieldOfView
+    {
+        get;
+        set => field = Math.Clamp(value, 1, 170);
+    } = 60;
+
+    /// <summary>
+    /// <see cref="ViewFieldOfView"/> in radians, for what the view works out from it.
+    /// </summary>
+    public float FieldOfViewNow => ViewFieldOfView * MathF.PI / 180;
 
     // in the FAF map editor's units of ten ogrids: MinDistance 0.45, MaxDistance 1100, ScrollStep 0.033, three steps a notch
     private const float MinDistance = 4.5f;
@@ -93,7 +111,7 @@ public sealed class EditorCamera(Func<float, float, float, float> smoothHeight, 
         _target = _target with
         {
             Pivot = center,
-            Distance = Math.Clamp(radius / MathF.Tan(FieldOfView / 2) * 1.1f, MinDistance, MaxDistance),
+            Distance = Math.Clamp(radius / MathF.Tan(FieldOfViewNow / 2) * 1.1f, MinDistance, MaxDistance),
         };
 
     /// <summary>
@@ -191,7 +209,7 @@ public sealed class EditorCamera(Func<float, float, float, float> smoothHeight, 
     public void Pan(Vector2 delta, float viewHeight)
     {
         // a pixel covers this much of the ground at the pivot
-        float scale = 2 * _target.Distance * MathF.Tan(FieldOfView / 2) / Math.Max(1, viewHeight);
+        float scale = 2 * _target.Distance * MathF.Tan(FieldOfViewNow / 2) / Math.Max(1, viewHeight);
         (float sin, float cos) = MathF.SinCos(_target.Yaw * MathF.PI / 180);
         Vector2 right = new Vector2(cos, -sin);
         Vector2 up = new Vector2(-sin, -cos);
@@ -236,7 +254,51 @@ public sealed class EditorCamera(Func<float, float, float, float> smoothHeight, 
 
     public Matrix4x4 ViewProjection(float aspect) => ViewProjectionOf(_current, aspect);
 
-    private Matrix4x4 ViewProjectionOf(State state, float aspect)
+    /// <summary>
+    /// The view and projection of a camera that is not the view's own, as the camera would have them at
+    /// that state: the pivot, distance and angles as <see cref="Look"/> takes them (degrees; pitch 10 to
+    /// 90), a field of view of its own and, for one tile of a larger picture, the part of the frustum the
+    /// tile covers. The eye keeps clear of the terrain as the view's does.
+    /// </summary>
+    /// <param name="fieldOfView">The vertical field of view, in degrees, above 0 and below 180.</param>
+    /// <param name="aspect">The width of the whole picture divided by its height.</param>
+    /// <param name="window">The part of the whole picture the matrix draws; null for all of it.</param>
+    public Matrix4x4 ViewProjectionFor(float x, float z, float distance, float yaw, float pitch, float fieldOfView, float aspect, FrustumWindow? window = null) =>
+        ViewProjectionOf(Posed(x, z, distance, yaw, pitch), aspect, fieldOfView * MathF.PI / 180, window ?? FrustumWindow.Whole);
+
+    /// <summary>
+    /// Where the eye of a camera that is not the view's own is (see <see cref="ViewProjectionFor"/>).
+    /// </summary>
+    public Vector3 EyeFor(float x, float z, float distance, float yaw, float pitch) => EyeOf(Posed(x, z, distance, yaw, pitch));
+
+    private static State Posed(float x, float z, float distance, float yaw, float pitch) =>
+        new State(new Vector2(x, z), Math.Clamp(distance, MinDistance, MaxDistance), yaw, Math.Clamp(pitch, MinPitch, MaxPitch));
+
+    /// <summary>
+    /// A perspective projection whose frustum is the part <paramref name="window"/> of the whole one:
+    /// tiles drawn with their own windows compose, pixel for pixel, into the picture the whole frustum
+    /// would draw.
+    /// </summary>
+    /// <param name="fieldOfView">The vertical field of view of the whole frustum, in radians.</param>
+    /// <param name="aspect">The width of the whole frustum divided by its height.</param>
+    public static Matrix4x4 CreatePerspective(float fieldOfView, float aspect, float near, float far, FrustumWindow window)
+    {
+        float top = near * MathF.Tan(fieldOfView / 2);
+        float right = top * aspect;
+        float width = 2 * right;
+        float height = 2 * top;
+        return Matrix4x4.CreatePerspectiveOffCenter(
+            -right + width * window.Left,
+            -right + width * window.Right,
+            top - height * window.Bottom,
+            top - height * window.Top,
+            near,
+            far);
+    }
+
+    private Matrix4x4 ViewProjectionOf(State state, float aspect) => ViewProjectionOf(state, aspect, FieldOfViewNow, FrustumWindow.Whole);
+
+    private Matrix4x4 ViewProjectionOf(State state, float aspect, float fieldOfView, FrustumWindow window)
     {
         Vector3 eye = EyeOf(state);
         Vector3 target = Ground(state.Pivot, state.Distance);
@@ -245,7 +307,7 @@ public sealed class EditorCamera(Func<float, float, float, float> smoothHeight, 
         Vector3 up = state.Pitch > 89.9f ? new Vector3(-sin, 0, -cos) : Vector3.UnitY;
         float near = Math.Max(0.5f, state.Distance * 0.01f);
         float far = state.Distance * 4 + 20000;
-        return Matrix4x4.CreateLookAt(eye, target, up) * Matrix4x4.CreatePerspectiveFieldOfView(FieldOfView, aspect, near, far);
+        return Matrix4x4.CreateLookAt(eye, target, up) * CreatePerspective(fieldOfView, aspect, near, far, window);
     }
 
     private Vector3 EyeOf(State state)
@@ -350,4 +412,24 @@ public sealed class EditorCamera(Func<float, float, float, float> smoothHeight, 
         }
         return null;
     }
+}
+
+/// <summary>
+/// A rectangle of a picture as fractions of its width and height, 0 to 1 from the top left: the part of
+/// a camera's frustum one tile of the picture draws.
+/// </summary>
+public readonly record struct FrustumWindow(float Left, float Top, float Right, float Bottom)
+{
+    /// <summary>
+    /// The whole picture.
+    /// </summary>
+    public static FrustumWindow Whole { get; } = new FrustumWindow(0, 0, 1, 1);
+
+    /// <summary>
+    /// The window of the pixels <paramref name="x"/>, <paramref name="y"/>, <paramref name="width"/> by
+    /// <paramref name="height"/> of a picture <paramref name="imageWidth"/> by <paramref name="imageHeight"/>
+    /// pixels, rows counted from the top.
+    /// </summary>
+    public static FrustumWindow OfPixels(int x, int y, int width, int height, int imageWidth, int imageHeight) =>
+        new FrustumWindow((float)x / imageWidth, (float)y / imageHeight, (float)(x + width) / imageWidth, (float)(y + height) / imageHeight);
 }

@@ -25,6 +25,7 @@ namespace FAForever.MapEditor.Project
     /// sketch/sketch.json           the map maker's sketch: sheets of pencil strokes with their legends (N-1), when the map has any; never exported
     /// sketch/images.json           the pictures projected onto the map (N-2), in drawing order; absent without images, never exported
     /// sketch/images/NAME.png       the picture of the projected image NAME, copied into the project (at most 4096 pixels on a side)
+    /// snapshots/snapshots.json     the cameras on the map (V-6) and the preview page's choices; absent without snapshots, never exported
     /// stacks/heightmap.json        the heightmap's stack of layers (T-5), lowest first; absent without layers
     /// stacks/heightmap/NAME.png    16-bit grey, (width + 1) by (height + 1): a height layer's values
     /// stacks/heightmap/NAME.coverage.png   8-bit grey, the same size: how much of the layer there is, when not all
@@ -278,6 +279,17 @@ namespace FAForever.MapEditor.Project
         /// The sketch's sheets of pencil strokes and their legends (user story N-1); absent while the map has no sheet.
         /// </summary>
         public const string Sketch = "sketch/sketch.json";
+
+        /// <summary>
+        /// The folder of the map's snapshots (user story V-6): the project's own, optional, never exported.
+        /// </summary>
+        public const string SnapshotsFolder = "snapshots";
+
+        /// <summary>
+        /// The map's snapshots, cameras on the map with a frame (user story V-6), and the choices of the
+        /// preview page's dialog. Absent while the map has no snapshot; never exported.
+        /// </summary>
+        public const string SnapshotsFile = "snapshots/snapshots.json";
 
         /// <summary>
         /// The pictures projected onto the map (user story N-2): their places, sizes, turns and looks,

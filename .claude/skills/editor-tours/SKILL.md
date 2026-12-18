@@ -23,7 +23,7 @@ example: it has every kind of step.
   in `Tours/TourCatalog.cs` as `"<file>:<hash>"`, so an untouched old copy is brought up to date.
   A copy the person changed stays theirs.
 - **The order on the Tours page**: `order` (window 10, sketch 15, terrain 20, masks 30, paint 40, markers 50,
-  units 60, procedural 70). A new mode's tour takes a free number in that order.
+  units 60, snapshots 65, procedural 70). A new mode's tour takes a free number in that order.
 
 ## The file
 

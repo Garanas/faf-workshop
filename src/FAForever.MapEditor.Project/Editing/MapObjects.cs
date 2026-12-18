@@ -5,7 +5,7 @@ using FAForever.MapEditor.Project.Files.InMemory;
 namespace FAForever.MapEditor.Project.Editing
 {
     /// <summary>
-    /// What lies on a map (markers, props, decals, units, areas) as one kind of thing to select:
+    /// What lies on a map (markers, props, decals, units, areas, snapshots) as one kind of thing to select:
     /// where each is, which way it faces, and which lies under a place (<see cref="Nearest"/>) or in a
     /// rectangle (<see cref="Inside"/>). Places are in ogrids, x and z across the map.
     /// </summary>
@@ -15,14 +15,15 @@ namespace FAForever.MapEditor.Project.Editing
     /// the up axis in radians, from +x towards +z (clockwise in the top view, where z grows
     /// downwards): a decal's <see cref="Decal.Rotation"/> y, a marker's or unit's orientation y, and
     /// for a prop the direction its own x axis points in (<see cref="Prop.RotationX"/> and the others
-    /// are the rows of its rotation matrix). Areas do not turn.
+    /// are the rows of its rotation matrix), and for a snapshot the direction its camera faces
+    /// (<see cref="Snapshot.Heading"/>); its place is its pivot, the ground it looks at. Areas do not turn.
     /// </remarks>
     public static class MapObjects
     {
         private static readonly ConditionalWeakTable<MapDocument, Index> Indexes = [];
 
         /// <summary>
-        /// Every thing of the chosen kinds, markers first, then areas, props, units and decals.
+        /// Every thing of the chosen kinds, markers first, then areas, props, units, decals and snapshots.
         /// Of the markers, only the kinds of <paramref name="markers"/>.
         /// </summary>
         public static IEnumerable<ObjectRef> All(this MapDocument document, ObjectKinds kinds, MarkerKinds markers = MarkerKinds.All)
@@ -69,12 +70,19 @@ namespace FAForever.MapEditor.Project.Editing
                     yield return ObjectRef.Decal(decal.Id);
                 }
             }
+            if (kinds.HasFlag(ObjectKinds.Snapshots))
+            {
+                foreach (Snapshot snapshot in document.Snapshots)
+                {
+                    yield return ObjectRef.Snapshot(snapshot.Id);
+                }
+            }
         }
 
         public static bool Exists(this MapDocument document, ObjectRef thing) => Indexes.GetValue(document, d => new Index(d)).Find(thing) is not null;
 
         /// <summary>
-        /// The marker, prop, decal, unit (<see cref="PlacedUnit"/>) or area a reference names, or null.
+        /// The marker, prop, decal, unit (<see cref="PlacedUnit"/>), area or <see cref="Snapshot"/> a reference names, or null.
         /// </summary>
         public static object? Find(this MapDocument document, ObjectRef thing) => Indexes.GetValue(document, d => new Index(d)).Find(thing);
 
@@ -93,6 +101,7 @@ namespace FAForever.MapEditor.Project.Editing
             PlacedUnit unit => unit.Unit.Position,
             Decal decal => DecalCentre(decal),
             Area area => AreaCentre(document, area),
+            Snapshot snapshot => new Vector3((float)snapshot.X, document.Terrain.Heightmap.HeightAt((float)snapshot.X, (float)snapshot.Z), (float)snapshot.Z),
             _ => null,
         };
 
@@ -105,6 +114,7 @@ namespace FAForever.MapEditor.Project.Editing
             Prop prop => PropHeading(prop),
             PlacedUnit unit => unit.Unit.Orientation.Y,
             Decal decal => decal.Rotation.Y,
+            Snapshot snapshot => (float)snapshot.Heading,
             _ => null,
         };
 
@@ -121,7 +131,8 @@ namespace FAForever.MapEditor.Project.Editing
 
         /// <summary>
         /// The thing of the chosen kinds nearest to a place, as a click picks it: a marker, prop or
-        /// unit within a few pixels of its centre (more for a spawn, which is drawn larger), an area
+        /// unit within a few pixels of its centre (more for a spawn, which is drawn larger; more still for
+        /// a snapshot's camera, at its pivot), an area
         /// within a few pixels of its edge, a decal when the place lies in its rectangle. Things picked
         /// by their centre win over decals; among decals the one on top (the last) wins.
         /// </summary>
@@ -198,6 +209,13 @@ namespace FAForever.MapEditor.Project.Editing
                     float outside = MathF.Sqrt(dx * dx + dz * dz);
                     float inside = MathF.Min(MathF.Min(x - (float)area.X0, (float)area.X1 - x), MathF.Min(z - (float)area.Z0, (float)area.Z1 - z));
                     Consider(ObjectRef.Area(area.Name), outside > 0 ? outside : MathF.Max(inside, 0), 5);
+                }
+            }
+            if (kinds.HasFlag(ObjectKinds.Snapshots))
+            {
+                foreach (Snapshot snapshot in document.Snapshots)
+                {
+                    Consider(ObjectRef.Snapshot(snapshot.Id), MathF.Sqrt(MathF.Pow((float)snapshot.X - x, 2) + MathF.Pow((float)snapshot.Z - z, 2)), 12);
                 }
             }
             if (best is null && kinds.HasFlag(ObjectKinds.Decals))
@@ -364,6 +382,7 @@ namespace FAForever.MapEditor.Project.Editing
             private Dictionary<int, Decal>? _decals;
             private Dictionary<string, PlacedUnit>? _units;
             private Dictionary<string, Area>? _areas;
+            private Dictionary<int, Snapshot>? _snapshots;
 
             public object? Find(ObjectRef thing)
             {
@@ -374,6 +393,7 @@ namespace FAForever.MapEditor.Project.Editing
                         ObjectKind.Marker => (_markers ??= Dictionary(document.Markers.All, marker => marker.Id)).GetValueOrDefault(thing.Id),
                         ObjectKind.Prop => (_props ??= Dictionary(document.Props, prop => prop.Id)).GetValueOrDefault(thing.Id),
                         ObjectKind.Decal => (_decals ??= Dictionary(document.Decals, decal => decal.Id)).GetValueOrDefault(thing.Id),
+                        ObjectKind.Snapshot => (_snapshots ??= Dictionary(document.Snapshots, snapshot => snapshot.Id)).GetValueOrDefault(thing.Id),
                         ObjectKind.Unit => (_units ??= Dictionary(document.AllUnits(), unit => unit.Unit.Name)).GetValueOrDefault(thing.Name ?? ""),
                         _ => (_areas ??= Dictionary(document.Markers.Areas, area => area.Name)).GetValueOrDefault(thing.Name ?? ""),
                     };

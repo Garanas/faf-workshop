@@ -215,6 +215,18 @@ namespace FAForever.MapEditor.Project.Files.InMemory
         public ImmutableArray<ProjectedImage> Images { get; init; } = [];
 
         /// <summary>
+        /// The map's snapshots (user story V-6): cameras on the map, in the order the map maker made them.
+        /// The project's own, kept as <c>snapshots/snapshots.json</c>, never exported.
+        /// </summary>
+        public ImmutableArray<Snapshot> Snapshots { get; init; } = [];
+
+        /// <summary>
+        /// The choices of the preview page's dialog (user story M-11), kept with the snapshots in
+        /// <c>snapshots/snapshots.json</c>; null until the dialog has been used. Never exported.
+        /// </summary>
+        public PreviewPageChoices? PreviewPage { get; init; }
+
+        /// <summary>
         /// Whether the map may be uploaded to the vault. An upload (user story M-8) refuses a map
         /// for which this is false; exporting to the game's maps folder works for every map.
         /// </summary>
@@ -224,5 +236,10 @@ namespace FAForever.MapEditor.Project.Files.InMemory
         /// An id for a new prop: one more than the highest in use.
         /// </summary>
         public int NextPropId() => Props.IsEmpty ? 1 : Props.Max(prop => prop.Id) + 1;
+
+        /// <summary>
+        /// An id for a new snapshot: one more than the highest in use.
+        /// </summary>
+        public int NextSnapshotId() => Snapshots.IsEmpty ? 1 : Snapshots.Max(snapshot => snapshot.Id) + 1;
     }
 }

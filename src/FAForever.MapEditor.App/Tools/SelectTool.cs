@@ -326,6 +326,14 @@ public sealed partial class SelectTool(MainViewModel model, ObjectKinds kinds) :
             _gesture = Gesture.Turn;
             return;
         }
+        if (input.Clicks >= 2 && change == SelectionChange.Replace && under is { Kind: ObjectKind.Snapshot } snapshot)
+        {
+            // a double click on a snapshot puts the 3D camera there and shows its frame (V-6); before the handles, as for a unit
+            model.Selection.Set([snapshot]);
+            _ = model.RunWithAsync("snapshot.look", new JsonObject { ["id"] = snapshot.Id });
+            _gesture = Gesture.Click;
+            return;
+        }
         if (input.Clicks >= 2 && change == SelectionChange.Replace && under is { Kind: ObjectKind.Unit } doubled
             && model.ShownDocument!.FindUnit(doubled.Name!) is PlacedUnit hit)
         {
@@ -470,6 +478,11 @@ public sealed partial class SelectTool(MainViewModel model, ObjectKinds kinds) :
         if (model.Selection.IsEmpty || modifiers.HasFlag(ToolModifiers.Control) || modifiers.HasFlag(ToolModifiers.Alt))
         {
             return false;
+        }
+        if (key is "Enter" or "Return" && model.Selection is { Count: 1 } one && one.Items[0].Kind == ObjectKind.Snapshot)
+        {
+            _ = model.RunWithAsync("snapshot.look", new JsonObject { ["id"] = one.Items[0].Id });
+            return true;
         }
         float step = shift ? 8 : 1;
         float turn = shift || model.SelectionTurnsInQuarters ? 90 : 15;

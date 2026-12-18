@@ -163,6 +163,7 @@ public sealed partial class MainViewModel : ObservableObject
         MapChanged += (_, _) => SavedBack.Clear();
         InitializeSketch();
         InitializeImages();
+        InitializeSnapshots();
         InitializeShell();
         InitializeSelection();
         InitializeSelectionTools();

@@ -39,12 +39,13 @@ public sealed class SketchLabelPainter(Func<Typeface> typeface)
             text = (Make(label.Text, pixels, Ink(label.Colour)), Make(label.Text, pixels, Ink(halo)));
             _texts[(label.Text, label.Colour, pixels)] = text;
         }
+        SketchColour haloColour = label.Colour == SketchColour.Black ? SketchColour.White : SketchColour.Black;
         Point at = new Point(centre.X - text.Ink.Width / 2, centre.Y - text.Ink.Height / 2);
         foreach ((double dx, double dz) in (ReadOnlySpan<(double, double)>)[(-1, 0), (1, 0), (0, -1), (0, 1)])
         {
-            context.DrawText(text.Halo, new Point(at.X + dx, at.Y + dz));
+            context.DrawLabel(text.Halo, Ink(haloColour), new Point(at.X + dx, at.Y + dz));
         }
-        context.DrawText(text.Ink, at);
+        context.DrawLabel(text.Ink, Ink(label.Colour), at);
     }
 
     /// <summary>

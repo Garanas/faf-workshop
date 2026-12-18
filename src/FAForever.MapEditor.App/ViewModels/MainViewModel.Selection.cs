@@ -78,7 +78,8 @@ public sealed partial class MainViewModel
         | (ShowProps ? ObjectKinds.Props : ObjectKinds.None)
         | (ShowUnits ? ObjectKinds.Units : ObjectKinds.None)
         | (ShowAreas ? ObjectKinds.Areas : ObjectKinds.None)
-        | (ShowDecals ? ObjectKinds.Decals : ObjectKinds.None);
+        | (ShowDecals ? ObjectKinds.Decals : ObjectKinds.None)
+        | (ShowSnapshots ? ObjectKinds.Snapshots : ObjectKinds.None);
 
     /// <summary>
     /// The kinds the selected mode works on: the Markers mode its markers and areas, the Props mode

@@ -145,6 +145,12 @@ public sealed partial class NumberSetting(string label, string command, string a
     public bool HasSlider { get; init; }
 
     /// <summary>
+    /// Whether a number typed outside <see cref="Minimum"/> and <see cref="Maximum"/> is taken as the nearest end, as
+    /// the slider does, instead of being refused by the command.
+    /// </summary>
+    public bool Clamps { get; init; }
+
+    /// <summary>
     /// The number as text; a number typed is given, anything else shows the value again.
     /// </summary>
     public string Text
@@ -166,7 +172,7 @@ public sealed partial class NumberSetting(string label, string command, string a
                 return;
             }
             string typed = value;
-            Give(number, () => ShowAgain(typed, _text, text => _text = text, nameof(Text)));
+            Give(Clamps ? Math.Clamp(number, Minimum, Maximum) : number, () => ShowAgain(typed, _text, text => _text = text, nameof(Text)));
         }
     }
 

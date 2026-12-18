@@ -283,17 +283,17 @@ public sealed partial class HeightmapView
         double dot = size * 0.5;
         bool named = keys.Count > 1;
 
-        List<(FormattedText Text, SketchColour? Colour)> rows = [];
+        List<(FormattedText Text, SketchColour? Colour, IBrush Ink)> rows = [];
         double width = 0;
         foreach ((string sheet, IReadOnlyList<(SketchColour Colour, string Text)> entries) in keys)
         {
             if (named)
             {
-                rows.Add((new FormattedText(sheet, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(font.FontFamily, FontStyle.Normal, FontWeight.Bold), size, heading), null));
+                rows.Add((new FormattedText(sheet, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(font.FontFamily, FontStyle.Normal, FontWeight.Bold), size, heading), null, heading));
             }
             foreach ((SketchColour colour, string label) in entries)
             {
-                rows.Add((new FormattedText(label, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, font, size, text), colour));
+                rows.Add((new FormattedText(label, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, font, size, text), colour, text));
             }
         }
         double rowHeight = rows.Max(row => row.Text.Height) + gap / 2;
@@ -310,7 +310,7 @@ public sealed partial class HeightmapView
         using IDisposable faded = context.PushOpacity(opacity);
         context.DrawRectangle(Token<IBrush>("SurfaceBrush"), new Pen(Token<IBrush>("InputStrokeBrush"), 1), box, 4, 4);
         double y = box.Y + gap;
-        foreach ((FormattedText row, SketchColour? colour) in rows)
+        foreach ((FormattedText row, SketchColour? colour, IBrush ink) in rows)
         {
             double x = box.X + gap;
             if (colour is SketchColour swatch)
@@ -318,7 +318,7 @@ public sealed partial class HeightmapView
                 context.DrawEllipse(SketchBrush(swatch), new Pen(new SolidColorBrush(Color.FromUInt32(SketchLook.RimArgb(swatch))), 1), new Point(x + dot, y + rowHeight / 2 - gap / 4), dot, dot);
                 x += dot * 2 + gap;
             }
-            context.DrawText(row, new Point(x, y));
+            context.DrawLabel(row, ink, new Point(x, y));
             y += rowHeight;
         }
     }
