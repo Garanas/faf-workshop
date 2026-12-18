@@ -190,6 +190,54 @@ namespace FAForever.MapEditor.App.Tests
             Assert.AreEqual("snapshot:1", model.Selection.Items.Single().ToString());
         }
 
+
+        [TestMethod]
+        public async Task ANewSnapshotTakesTheShapeOfTheOneEditedLastWholeAndTypedValuesOutOfRangeClampToTheirEnds()
+        {
+            MainViewModel model = await Open();
+            await Run(model, "snapshot.add");
+            await Run(model, "snapshot.add");
+            await Run(model, "snapshot.set", new JsonObject { ["id"] = 1, ["frame"] = "A", ["portrait"] = true });
+            await Run(model, "snapshot.set", new JsonObject { ["id"] = 2, ["frame"] = "2:1" });
+
+            Assert.AreEqual((SnapshotFrame.TwoByOne, false), (model.LastSnapshotFrame, model.LastSnapshotPortrait), "snapshot 2 is landscape");
+
+            await Run(model, "select.set", new JsonObject { ["refs"] = new JsonArray("snapshot:1") });
+            SnapshotSelection section = model.Selection.Inspector.Sections.OfType<SnapshotSelection>().Single();
+            NumberSetting Field(string label) => (NumberSetting)section.Fields.Settings.Single(setting => setting.Label == label);
+            Field("Pitch").Text = "5";
+            Field("Field of view").Text = "200";
+            Field("Distance").Text = "-20";
+            Snapshot typed = model.ShownDocument!.FindSnapshot(1)!;
+            Assert.AreEqual((Snapshot.MinPitch, Snapshot.MaxFieldOfView, Snapshot.MinDistance), (typed.Pitch, typed.FieldOfView, typed.Distance));
+        }
+
+        [TestMethod]
+        public async Task HidingTheSnapshotsOverlayDeselectsThem()
+        {
+            MainViewModel model = await Open();
+            await Run(model, "snapshot.add");
+            Assert.AreEqual(1, model.Selection.Items.Length);
+
+            await Run(model, "view.overlay.snapshots", new JsonObject { ["on"] = false });
+
+            Assert.IsTrue(model.Selection.IsEmpty);
+        }
+
+        [TestMethod]
+        public async Task APastedSnapshotLiesApartFromItsOriginal()
+        {
+            MainViewModel model = await Open();
+            model.Camera.Look(100, 80, 150, 30, 40);
+            await Run(model, "snapshot.add");
+            await Run(model, "edit.copy");
+
+            await Run(model, "edit.paste");
+
+            Snapshot[] both = [.. model.ShownDocument!.Snapshots];
+            Assert.AreEqual(2, both.Length);
+            Assert.IsTrue(Math.Abs(both[1].X - both[0].X) + Math.Abs(both[1].Z - both[0].Z) > 1);
+        }
         [TestMethod]
         public async Task ASelectedSnapshotShowsItsFieldsInTheInspectorAndAFieldTypedChangesIt()
         {
