@@ -56,6 +56,44 @@ namespace FAForever.MapEditor.Project.Tests
             StringAssert.Contains(page, "<meta charset=\"utf-8\">");
         }
 
+        private static PreviewView FakeView(string name, string slug) => new PreviewView(name,
+        [
+            new PreviewViewFile($"assets/views/{slug}-16384.png", 16384, 10923, 174_000_000),
+            new PreviewViewFile($"assets/views/{slug}-8192.webp", 8192, 5461, 3_700_000),
+            new PreviewViewFile($"assets/views/{slug}-4096.webp", 4096, 2731, 1_100_000),
+            new PreviewViewFile($"assets/views/{slug}-1024.webp", 1024, 683, 90_000),
+        ]);
+
+        [TestMethod]
+        public void TheViewsSectionComesRightUnderTheHeroWithASrcsetAndAPrintLink()
+        {
+            MapDocument document = MapImporter.ImportFolder(ProjectFolders.ThetaPassage);
+
+            string page = PageOf(PreviewPageFiles.Render(document, null, views: [FakeView("Over the valley", "over-the-valley"), FakeView("Harbour & docks", "harbour-docks")]));
+
+            Assert.IsFalse(page.Contains("<script", StringComparison.OrdinalIgnoreCase));
+            int hero = page.IndexOf("class=\"hero\"", StringComparison.Ordinal);
+            int views = page.IndexOf("<h2>Views</h2>", StringComparison.Ordinal);
+            int starts = page.IndexOf("class=\"starts", StringComparison.Ordinal);
+            Assert.IsTrue(hero < views && (starts < 0 || views < starts), "the section follows the hero and comes before the rest");
+            StringAssert.Contains(page, "srcset=\"assets/views/over-the-valley-1024.webp 1024w, assets/views/over-the-valley-4096.webp 4096w, assets/views/over-the-valley-8192.webp 8192w\"");
+            StringAssert.Contains(page, "width=\"8192\" height=\"5461\" alt=\"Over the valley\"");
+            StringAssert.Contains(page, "<a href=\"assets/views/over-the-valley-8192.webp\">", "the picture opens the largest WebP");
+            StringAssert.Contains(page, "Full size for print · 16384 × 10923 · 174 MB");
+            StringAssert.Contains(page, "139 × 92 cm at 300 dpi, 277 × 185 cm at 150 dpi");
+            StringAssert.Contains(page, "alt=\"Harbour &amp; docks\"", "the name is encoded");
+            Assert.AreEqual(1, Regex.Matches(page, "class=\"view view-first\"").Count, "only the first snapshot is full width");
+            StringAssert.Contains(page, "href=\"assets/views/harbour-docks-16384.png\"");
+        }
+
+        [TestMethod]
+        public void WithoutViewsThePageHasNoViewsSection()
+        {
+            MapDocument document = MapImporter.ImportFolder(ProjectFolders.ThetaPassage);
+
+            Assert.IsFalse(PageOf(PreviewPageFiles.Render(document, null)).Contains("<h2>Views</h2>", StringComparison.Ordinal));
+        }
+
         [TestMethod]
         [DataRow("1.0.0-beta", "eb63fd8", "releases/latest", "commit/eb63fd8")]
         [DataRow("1.0.0-beta", null, "releases/latest", null)]

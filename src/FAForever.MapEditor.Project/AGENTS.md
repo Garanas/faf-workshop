@@ -402,7 +402,11 @@ of 2) and `Portrait`. `Aspect` (width over height) follows from the frame and th
   [{ id, name, x, z, distance, yaw, pitch, fieldOfView, frame: "3:2", portrait }], previewPage? }`. Absent
   while the map has no snapshot (and its folder goes with the file); not exported, no change of the project's
   format version (an older editor ignores the folder). `previewPage` is the place for the preview page
-  dialog's choices (`PreviewPageChoicesDto`, filled with the dialog). A duplicate id or a frame that is
+  dialog's choices (`PreviewPageChoices` in memory as `MapDocument.PreviewPage`, `PreviewPageChoicesDto` on disk:
+  `folder`, `snapshots` (ids; absent for every snapshot), `include` (`water`, `decals`, `mapWideDecals`, `props`,
+  `unitsAndWrecks`, `sky`; absent for all), `background` (`transparent`; absent for the map's sky) and `maxSize`
+  (2048, 4096, 8192, 16384; absent for 16384, any other value reads as 16384)). The file also exists for a map
+  with choices and no snapshots. A duplicate id or a frame that is
   none of the six is a `MapProjectException`; numbers out of range are clamped on reading. `Reload` reads
   the file again when it changes and does nothing when it holds what the document has.
 - Tests: `SnapshotTest`.
@@ -425,6 +429,14 @@ files never hold it, and the map does not change.
   samples them: its alpha is the share covered, a zone's colour the region most of them belong to. A
   map that is not square fills the picture from the top left, as the preview. `assets/icons/<unit>.png`
   holds the build icons of the units whose wrecks lie on the map, only those (`AssetEntry.Icon`).
+- **The views** (`PreviewView`, `PreviewViewFile`, passed to `PreviewPageFiles.Render` and `Write` as `views`; the
+  library does not render them, the editor does, into `assets/views/<slug>-<long side>.png|webp` before the page
+  is written): a section "Views" right under the hero: the first snapshot at the page's width, the others in two
+  columns below (one on a narrow screen), each a link to its largest WebP around an `img` with `srcset` over every
+  WebP (1024 up to the largest below the print size) and `sizes`, `width` and `height`, `alt` the snapshot's name;
+  under it the plain link "Full size for print · 16384 × 10923 · 174 MB" to the print PNG and its size in cm at 300
+  and 150 dpi. The section "Pictures in this folder" lists the views with their sizes. No views, no section.
+  Tests: `PreviewPageTest`, `PreviewPageFilesTest`.
 - **The page** (`PreviewPage`, its style the embedded `Generation/PreviewPage.css`): one HTML file with
   no scripts. The map with switches (water, cliffs, dimmed ground, one pathing layer, starts, no-rush
   circles, mass in green, hydrocarbons in yellow, wrecks as grey blocks in three sizes); the switches are

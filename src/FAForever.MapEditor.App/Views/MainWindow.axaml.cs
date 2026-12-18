@@ -549,6 +549,7 @@ public sealed partial class MainWindow : Window
         "tours" => ToursPageView,
         "newMap" => NewMapPageView,
         "report" => ReportProblemPageView,
+        "previewPage" => PreviewPageDialogView,
         "versionControl" => VersionControlPageView,
         "diagnostics" => DiagnosticsPageView,
         _ => null,

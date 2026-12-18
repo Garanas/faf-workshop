@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
 using FAForever.MapEditor.App.Commands;
+using FAForever.MapEditor.App.Rendering.Snapshots;
 using FAForever.MapEditor.App.ViewModels;
+using FAForever.MapEditor.Project.Files.InMemory;
 
 namespace FAForever.MapEditor.App.Tests
 {
@@ -36,6 +38,222 @@ namespace FAForever.MapEditor.App.Tests
             StringAssert.StartsWith(model.Status, "Generated the preview page");
         }
 
+        /// <summary>
+        /// Writes the files a render makes (empty ones) as the renderer names them, and can stop after a number of renders.
+        /// </summary>
+        private sealed class ViewRenderer : IMapRenderer
+        {
+            public List<(RenderRequest Request, string Stem)> Renders { get; } = [];
+
+            public bool IsReady => true;
+
+            public Func<int, bool>? CancelAfter { get; init; }
+
+            public Task<RenderResult> RenderMapAsync(RenderRequest request, string stem, IProgress<RenderProgress>? progress, CancellationToken cancel)
+            {
+                Renders.Add((request, stem));
+                progress?.Report(new RenderProgress("drawing", 1, 4));
+                List<RenderFile> files = [];
+                Directory.CreateDirectory(Path.GetDirectoryName(stem)!);
+                foreach (((int width, int height), int index) in RenderSizes.Of(request.Width, request.Height).Select((size, index) => (size, index)))
+                {
+                    string path = RenderSizes.FileName(stem, width, height, index == 0);
+                    File.WriteAllBytes(path, new byte[100]);
+                    files.Add(new RenderFile(path, width, height, index == 0 ? "png" : "webp", 100));
+                }
+                if (CancelAfter?.Invoke(Renders.Count) == true)
+                {
+                    foreach (RenderFile file in files)
+                    {
+                        File.Delete(file.Path);
+                    }
+                    throw new OperationCanceledException();
+                }
+                return Task.FromResult(new RenderResult(files, TimeSpan.FromSeconds(1), 4, 1024, true, TimeSpan.Zero, 0));
+            }
+        }
+
+        private static async Task<MainViewModel> OpenWithSnapshotsAsync(IMapRenderer renderer)
+        {
+            MainViewModel model = new MainViewModel(new MainViewModelTest.Answers());
+            await model.OpenAsync(HardFfa);
+            model.MapRenderer = renderer;
+            await model.Commands.RunAsync("snapshot.add", new JsonObject { ["name"] = "Over the valley", ["frame"] = "16:9" }, false);
+            await model.Commands.RunAsync("snapshot.add", new JsonObject { ["name"] = "Harbour & docks", ["frame"] = "A", ["portrait"] = true }, false);
+            return model;
+        }
+
+        [TestMethod]
+        public async Task EachChosenSnapshotIsRenderedIntoTheViewsFolderAndListedOnThePage()
+        {
+            ViewRenderer renderer = new ViewRenderer();
+            MainViewModel model = await OpenWithSnapshotsAsync(renderer);
+            string folder = Path.Combine(Root, Guid.NewGuid().ToString("N"));
+            int steps = model.History.Count;
+
+            CommandRun run = await model.Commands.TryRunAsync("generate.previewPage", new JsonObject
+            {
+                ["folder"] = folder, ["maxSize"] = 4096, ["include"] = "water,props", ["background"] = "transparent",
+            }, interactive: false);
+
+            Assert.IsTrue(run.Ran, run.Why);
+            Assert.AreEqual(2, renderer.Renders.Count);
+            RenderRequest first = renderer.Renders[0].Request;
+            Assert.AreEqual(4096, first.LongSide);
+            Assert.AreEqual(16f / 9, first.Aspect, 1e-5f);
+            Assert.AreEqual(RenderLayers.Water | RenderLayers.Props, first.Include);
+            Assert.AreEqual(RenderBackground.Transparent, first.Background);
+            Assert.IsTrue(renderer.Renders[1].Request.Aspect < 1, "the portrait frame stands");
+            Assert.AreEqual(Path.Combine(folder, "assets", "views", "harbour-docks"), renderer.Renders[1].Stem);
+            string page = File.ReadAllText(Path.Combine(folder, "index.html"));
+            StringAssert.Contains(page, "<h2>Views</h2>");
+            StringAssert.Contains(page, "assets/views/over-the-valley-4096.png");
+            StringAssert.Contains(page, "assets/views/over-the-valley-2048.webp 2048w");
+            StringAssert.Contains(page, "alt=\"Harbour &amp; docks\"");
+            StringAssert.Contains(model.Status, "with 2 views");
+            Assert.IsFalse(model.IsRendering);
+            Assert.AreEqual(steps, model.History.Count, "the render and the page make no step");
+        }
+
+        [TestMethod]
+        public async Task OnlyTheSnapshotsNamedGetPicturesAndAStalerLargerFileIsRemoved()
+        {
+            ViewRenderer renderer = new ViewRenderer();
+            MainViewModel model = await OpenWithSnapshotsAsync(renderer);
+            string folder = Path.Combine(Root, Guid.NewGuid().ToString("N"));
+            string stale = Path.Combine(folder, "assets", "views", "harbour-docks-16384.png");
+            Directory.CreateDirectory(Path.GetDirectoryName(stale)!);
+            File.WriteAllBytes(stale, [1]);
+
+            await model.Commands.TryRunAsync("generate.previewPage", new JsonObject { ["folder"] = folder, ["snapshots"] = "2", ["maxSize"] = 2048 }, false);
+
+            Assert.AreEqual(1, renderer.Renders.Count);
+            Assert.IsFalse(File.Exists(stale));
+            string page = File.ReadAllText(Path.Combine(folder, "index.html"));
+            Assert.IsFalse(page.Contains("over-the-valley", StringComparison.Ordinal));
+
+            await model.Commands.TryRunAsync("generate.previewPage", new JsonObject { ["folder"] = folder, ["snapshots"] = "" }, false);
+            Assert.IsFalse(File.ReadAllText(Path.Combine(folder, "index.html")).Contains("<h2>Views</h2>", StringComparison.Ordinal), "none chosen: a page as without snapshots");
+        }
+
+        [TestMethod]
+        public async Task CancellingEndsTheWholeGenerationAndLeavesNoViewFileAndNoNewPage()
+        {
+            ViewRenderer renderer = new ViewRenderer { CancelAfter = count => count == 2 };
+            MainViewModel model = await OpenWithSnapshotsAsync(renderer);
+            string folder = Path.Combine(Root, Guid.NewGuid().ToString("N"));
+
+            CommandRun run = await model.Commands.TryRunAsync("generate.previewPage", new JsonObject { ["folder"] = folder, ["maxSize"] = 2048 }, false);
+
+            Assert.IsTrue(run.Ran, run.Why);
+            Assert.IsNull(run.Result);
+            Assert.AreEqual(2, renderer.Renders.Count);
+            Assert.IsFalse(File.Exists(Path.Combine(folder, "index.html")));
+            Assert.AreEqual(0, Directory.GetFiles(Path.Combine(folder, "assets", "views")).Length, "the first snapshot's files go too");
+            Assert.AreEqual("Generating the preview page was cancelled", model.Status);
+            Assert.IsFalse(model.ShowsRenderProgress);
+        }
+
+        [TestMethod]
+        public async Task ThePersonGetsTheDialogAndItsChoicesAreRememberedInTheMapWithoutAStepOfUndo()
+        {
+            ViewRenderer renderer = new ViewRenderer();
+            MainViewModel model = await OpenWithSnapshotsAsync(renderer);
+            int steps = model.History.Count;
+
+            Assert.IsTrue(await model.Commands.RunAsync("generate.previewPage"), "a person's run opens the dialog");
+            PreviewPageDialogViewModel dialog = model.PreviewDialog;
+            Assert.IsTrue(dialog.IsOpen);
+            Assert.AreEqual("previewPage", model.OpenPageName);
+            Assert.AreEqual(2, dialog.Snapshots.Count);
+            Assert.IsTrue(dialog.Snapshots.All(snapshot => snapshot.IsChosen), "every snapshot at first");
+            Assert.IsTrue(dialog.Is16K && dialog.Water && dialog.Sky && !dialog.TransparentBackground);
+            StringAssert.Contains(dialog.Estimate, "picture files");
+
+            string folder = Path.Combine(Root, Guid.NewGuid().ToString("N"));
+            dialog.Folder = folder;
+            dialog.Snapshots[0].IsChosen = false;
+            dialog.Is4K = true;
+            dialog.Props = false;
+            dialog.TransparentBackground = true;
+            string? page = await dialog.GenerateAsync();
+
+            Assert.IsNotNull(page);
+            Assert.IsFalse(dialog.IsOpen);
+            Assert.AreEqual(1, renderer.Renders.Count);
+            Assert.AreEqual(4096, renderer.Renders[0].Request.LongSide);
+            Assert.AreEqual(steps, model.History.Count, "remembering is no step of undo");
+            Assert.IsTrue(model.Map!.Session.IsModified, "the map is saved with them");
+            PreviewPageChoices kept = model.ShownDocument!.PreviewPage!;
+            CollectionAssert.AreEqual(new[] { 2 }, kept.Snapshots!.Value.ToArray());
+            Assert.AreEqual((4096, PreviewBackground.Transparent), (kept.MaxSize, kept.Background));
+            Assert.IsFalse(kept.Include.HasFlag(PreviewLayers.Props));
+            Assert.AreEqual(Path.GetFullPath(folder), kept.Folder is null ? null : Path.GetFullPath(kept.Folder));
+
+            model.PreviewDialog.Open();
+            Assert.IsTrue(dialog.Is4K && !dialog.Props && dialog.TransparentBackground && !dialog.Snapshots[0].IsChosen && dialog.Snapshots[1].IsChosen);
+            Assert.AreEqual(folder, dialog.Folder, "the folder used last");
+        }
+
+        [TestMethod]
+        public async Task TheDialogAsksForAFolderAndSaysWhenThereAreNoSnapshots()
+        {
+            MainViewModel model = new MainViewModel(new MainViewModelTest.Answers());
+            await model.OpenAsync(HardFfa);
+            model.PreviewDialog.Open();
+
+            Assert.IsTrue(model.PreviewDialog.HasNoSnapshots);
+            Assert.AreEqual("", model.PreviewDialog.Estimate);
+            Assert.IsNull(await model.PreviewDialog.GenerateAsync());
+            StringAssert.Contains(model.PreviewDialog.Error, "folder");
+            Assert.IsTrue(model.PreviewDialog.IsOpen, "it stays open to be corrected");
+        }
+
+        [TestMethod]
+        public void TheEstimateCountsFilesBytesAndTiles()
+        {
+            PreviewPageEstimate sixteenK = PreviewPageEstimate.Of([1.5], 16384);
+
+            Assert.AreEqual(5, sixteenK.Files, "the PNG and the WebPs 8192 to 1024");
+            Assert.AreEqual(48, sixteenK.Tiles);
+            Assert.IsTrue(sixteenK.Bytes is > 150_000_000 and < 250_000_000, sixteenK.Bytes.ToString());
+            Assert.AreEqual(0, PreviewPageEstimate.Of([], 4096).Files);
+        }
+
+        [TestMethod]
+        public void SlugsAreFileNamesAndStayUnique()
+        {
+            HashSet<string> taken = [];
+
+            Assert.AreEqual("harbour-docks", PreviewViewNames.Slug("Harbour & docks", taken));
+            Assert.AreEqual("harbour-docks-2", PreviewViewNames.Slug("harbour docks", taken));
+            Assert.AreEqual("cafe", PreviewViewNames.Slug("Café", taken));
+            Assert.AreEqual("view", PreviewViewNames.Slug("???", taken));
+        }
+
+        [TestMethod]
+        public async Task RenderNowRendersTheCameraAsItIsToTheFileNamedAndRemembersTheSize()
+        {
+            ViewRenderer renderer = new ViewRenderer();
+            MainViewModel model = new MainViewModel(new MainViewModelTest.Answers());
+            await model.OpenAsync(HardFfa);
+            model.MapRenderer = renderer;
+            model.Camera.Look(120, 90, 200, 20, 45);
+            string stem = Path.Combine(Root, Guid.NewGuid().ToString("N"), "now");
+
+            CommandRun run = await model.Commands.TryRunAsync("view.renderNow", new JsonObject { ["path"] = stem + ".png", ["size"] = 2048 }, false);
+
+            Assert.IsTrue(run.Ran, run.Why);
+            RenderRequest request = renderer.Renders.Single().Request;
+            Assert.AreEqual((120f, 90f, 200f, 20f, 45f, 2048), (request.X, request.Z, request.Distance, request.Yaw, request.Pitch, request.LongSide));
+            Assert.AreEqual(2048, model.LastRenderNowSize);
+            Assert.IsTrue(File.Exists(stem + "-2048.png"));
+
+            CommandRun quiet = await model.Commands.TryRunAsync("view.renderNow", [], false);
+            Assert.IsFalse(quiet.Ran, "automation names the file");
+            StringAssert.Contains(quiet.Why, "path");
+        }
+
         [TestMethod]
         public async Task AsksForAFolderOnlyWithAPerson()
         {
@@ -46,6 +264,20 @@ namespace FAForever.MapEditor.App.Tests
 
             Assert.IsFalse(run.Ran);
             StringAssert.Contains(run.Why, "folder");
+        }
+
+        [TestMethod]
+        public async Task AutomationWithoutAFolderUsesTheFolderUsedLast()
+        {
+            MainViewModel model = new MainViewModel(new MainViewModelTest.Answers());
+            await model.OpenAsync(HardFfa);
+            string folder = Path.Combine(Root, Guid.NewGuid().ToString("N"));
+            await model.Commands.TryRunAsync("generate.previewPage", new JsonObject { ["folder"] = folder }, interactive: false);
+
+            CommandRun again = await model.Commands.TryRunAsync("generate.previewPage", new JsonObject { ["maxSize"] = 2048 }, interactive: false);
+
+            Assert.IsTrue(again.Ran, again.Why);
+            Assert.AreEqual(Path.GetFullPath(Path.Combine(folder, "index.html")), again.Result);
         }
     }
 }

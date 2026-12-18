@@ -1,4 +1,5 @@
 using FAForever.MapEditor.App.Rendering.Snapshots;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 
 namespace FAForever.MapEditor.App.ViewModels;
@@ -28,6 +29,54 @@ public sealed partial class MainViewModel
     public RenderProgress? RenderProgress { get; private set; }
 
     /// <summary>
+    /// The long side Ctrl+F12 renders the 3D view at: the last size it was given, 4096 at first.
+    /// </summary>
+    public int LastRenderNowSize { get; set; } = 4096;
+
+    /// <summary>
+    /// The folder the last render of the 3D view went into; the save dialog starts there.
+    /// </summary>
+    public string? LastRenderNowFolder { get; set; }
+
+    /// <summary>
+    /// What the progress over the 3D view says: the snapshot and the phase, <c>Snapshot 2 of 3: Harbour</c>,
+    /// <c>Tile 5 of 48</c>.
+    /// </summary>
+    public string RenderProgressText => string.Join(" · ", new[] { RenderJob, RenderProgress switch
+    {
+        null => null,
+        { Phase: "settling" } => "Loading textures and models",
+        { Phase: "drawing" } => $"Tile {Math.Min(RenderProgress.Tile + 1, Math.Max(1, RenderProgress.Tiles))} of {RenderProgress.Tiles}",
+        { Phase: "encoding" } => "Writing the files",
+        _ => null,
+    } }.Where(text => text is not null));
+
+    /// <summary>
+    /// How far the running render is as a share of its tiles, 0 to 1; 0 while it settles or writes.
+    /// </summary>
+    public double RenderFraction => RenderProgress is { Tiles: > 0 } progress ? Math.Clamp((double)progress.Tile / progress.Tiles, 0, 1) : 0;
+
+    /// <summary>
+    /// Whether the progress shows over the 3D view: while a render runs and between the snapshots of a page.
+    /// </summary>
+    public bool ShowsRenderProgress => IsRendering || _generationCancel is not null;
+
+    /// <summary>
+    /// Stops the running render, or the page being generated; the progress's Cancel button.
+    /// </summary>
+    [RelayCommand]
+    private void CancelRunningRender() => CancelRender();
+
+    private void RenderChanged()
+    {
+        OnPropertyChanged(nameof(IsRendering));
+        OnPropertyChanged(nameof(ShowsRenderProgress));
+        OnPropertyChanged(nameof(RenderProgress));
+        OnPropertyChanged(nameof(RenderProgressText));
+        OnPropertyChanged(nameof(RenderFraction));
+    }
+
+    /// <summary>
     /// What the last render made; null before the first and after one that failed.
     /// </summary>
     public RenderResult? LastRender { get; private set; }
@@ -54,6 +103,7 @@ public sealed partial class MainViewModel
         using CancellationTokenSource cancel = new CancellationTokenSource();
         _renderCancel = cancel;
         RenderProgress = new RenderProgress("settling", 0, 0);
+        RenderChanged();
         try
         {
             if (!Shows3DView)
@@ -64,6 +114,7 @@ public sealed partial class MainViewModel
             Progress<RenderProgress> progress = new Progress<RenderProgress>(step =>
             {
                 RenderProgress = step;
+                RenderChanged();
                 Status = step.Phase == "drawing"
                     ? $"Rendering: tile {step.Tile} of {step.Tiles}"
                     : $"Rendering: {step.Phase}";
@@ -88,6 +139,7 @@ public sealed partial class MainViewModel
         {
             RenderProgress = RenderProgress is { Phase: "encoding" } or null ? RenderProgress : RenderProgress with { Phase = "ended" };
             _renderCancel = null;
+            RenderChanged();
             if (View != before)
             {
                 View = before;
@@ -101,9 +153,11 @@ public sealed partial class MainViewModel
     /// <returns>Whether one was running.</returns>
     public bool CancelRender()
     {
+        // a page that renders several snapshots stops as a whole, also between two of them
+        _generationCancel?.Cancel();
         if (_renderCancel is not { } cancel)
         {
-            return false;
+            return _generationCancel is not null;
         }
         cancel.Cancel();
         return true;

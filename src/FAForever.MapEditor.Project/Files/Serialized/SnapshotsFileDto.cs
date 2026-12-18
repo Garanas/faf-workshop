@@ -19,7 +19,34 @@ namespace FAForever.MapEditor.Project.Files.Serialized
     /// The choices of the preview page's dialog. Filled in with the dialog; a file written by an
     /// editor that knows more of them is read as far as this record goes.
     /// </summary>
-    public sealed record PreviewPageChoicesDto;
+    public sealed record PreviewPageChoicesDto
+    {
+        /// <summary>
+        /// The folder used last.
+        /// </summary>
+        public string? Folder { get; init; }
+
+        /// <summary>
+        /// The ids of the snapshots chosen; absent for every snapshot.
+        /// </summary>
+        public List<int>? Snapshots { get; init; }
+
+        /// <summary>
+        /// What is drawn besides the terrain: <c>water</c>, <c>decals</c>, <c>mapWideDecals</c>, <c>props</c>,
+        /// <c>unitsAndWrecks</c>, <c>sky</c>; absent for all.
+        /// </summary>
+        public List<string>? Include { get; init; }
+
+        /// <summary>
+        /// <c>sky</c> or <c>transparent</c>; absent for the sky.
+        /// </summary>
+        public string? Background { get; init; }
+
+        /// <summary>
+        /// The largest size, 2048, 4096, 8192 or 16384; absent for 16384.
+        /// </summary>
+        public int? MaxSize { get; init; }
+    }
 
     /// <summary>
     /// A snapshot (<see cref="InMemory.Snapshot"/>) in the file: <c>frame</c> is its text (<c>3:2</c>,

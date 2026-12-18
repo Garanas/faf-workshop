@@ -19,6 +19,7 @@ public sealed partial class MainViewModel
         : Shortcuts?.IsOpen == true ? "shortcuts"
         : Tour?.IsOpen == true ? "tours"
         : NewMapPage?.IsOpen == true ? "newMap"
+        : PreviewDialog.IsOpen ? "previewPage"
         : Report?.IsOpen == true ? "report"
         : VersionControl?.IsOpen == true ? "versionControl"
         : Diagnostics?.IsOpen == true ? "diagnostics"
@@ -42,6 +43,9 @@ public sealed partial class MainViewModel
                 break;
             case "newMap":
                 NewMapPage.IsOpen = false;
+                break;
+            case "previewPage":
+                PreviewDialog.IsOpen = false;
                 break;
             case "report":
                 Report.IsOpen = false;

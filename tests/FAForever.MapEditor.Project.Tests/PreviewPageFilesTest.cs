@@ -164,5 +164,24 @@ namespace FAForever.MapEditor.Project.Tests
             Assert.AreEqual(21, Directory.GetFiles(Path.Combine(folder, "assets")).Length);
             Assert.AreEqual(0, Directory.GetFiles(folder, "*.tmp", SearchOption.AllDirectories).Length, "no file left half written");
         }
+
+        [TestMethod]
+        public void TheViewsAreListedWithThePicturesAndTheirFilesAreLeftAlone()
+        {
+            MapDocument document = MapImporter.ImportFolder(ProjectFolders.HardFfa);
+            string folder = ProjectFolders.New("preview-views");
+            Directory.CreateDirectory(Path.Combine(folder, "assets", "views"));
+            string webp = Path.Combine(folder, "assets", "views", "north-1024.webp");
+            File.WriteAllBytes(webp, [1, 2, 3]);
+            PreviewView view = new PreviewView("North", [new PreviewViewFile("assets/views/north-1024.webp", 1024, 683, 3)]);
+
+            string page = PreviewPageFiles.Write(document, folder, null, views: [view]);
+
+            string html = File.ReadAllText(page);
+            StringAssert.Contains(html, "<span class=\"name\">North</span>");
+            StringAssert.Contains(html, "<a href=\"assets/views/north-1024.webp\">1024</a>");
+            CollectionAssert.AreEqual(new byte[] { 1, 2, 3 }, File.ReadAllBytes(webp), "the page does not render or touch the views");
+            Assert.AreEqual(21, Directory.GetFiles(Path.Combine(folder, "assets")).Length, "the views stay in their own folder");
+        }
     }
 }

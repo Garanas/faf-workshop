@@ -13,7 +13,7 @@ namespace FAForever.MapEditor.Project
         private static void SaveSnapshots(MapDocument document, string folder)
         {
             string file = Path.Combine(folder, MapProjectLayout.SnapshotsFile);
-            if (document.Snapshots.IsEmpty)
+            if (document.Snapshots.IsEmpty && document.PreviewPage is null)
             {
                 string directory = Path.Combine(folder, MapProjectLayout.SnapshotsFolder);
                 if (Directory.Exists(directory))
@@ -27,14 +27,19 @@ namespace FAForever.MapEditor.Project
                 return;
             }
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            ProjectJson.Write(file, ToDto(document.Snapshots));
+            ProjectJson.Write(file, ToDto(document));
         }
 
         /// <exception cref="MapProjectException">The file does not read.</exception>
         private static MapDocument WithSnapshots(MapDocument document, string folder)
         {
             string file = Path.Combine(folder, MapProjectLayout.SnapshotsFile);
-            return File.Exists(file) ? document with { Snapshots = ToModel(ProjectJson.Read<SnapshotsFileDto>(file), file) } : document;
+            if (!File.Exists(file))
+            {
+                return document;
+            }
+            SnapshotsFileDto dto = ProjectJson.Read<SnapshotsFileDto>(file);
+            return document with { Snapshots = ToModel(dto, file), PreviewPage = ChoicesOf(dto.PreviewPage) };
         }
 
         /// <summary>
@@ -46,14 +51,66 @@ namespace FAForever.MapEditor.Project
             string file = Path.Combine(folder, MapProjectLayout.SnapshotsFile);
             if (!File.Exists(file))
             {
-                return document.Snapshots.IsEmpty ? document : document with { Snapshots = [] };
+                return document.Snapshots.IsEmpty && document.PreviewPage is null
+                    ? document
+                    : document with { Snapshots = [], PreviewPage = null };
             }
-            return ReloadJson(document, file, ToDto(document.Snapshots), (d, dto) => d with { Snapshots = ToModel(dto, file) });
+            return ReloadJson(document, file, ToDto(document),
+                (d, dto) => d with { Snapshots = ToModel(dto, file), PreviewPage = ChoicesOf(dto.PreviewPage) });
         }
 
-        private static SnapshotsFileDto ToDto(ImmutableArray<Snapshot> snapshots) => new SnapshotsFileDto
+        private static readonly (PreviewLayers Layer, string Name)[] LayerNames =
+        [
+            (PreviewLayers.Water, "water"),
+            (PreviewLayers.Decals, "decals"),
+            (PreviewLayers.MapWideDecals, "mapWideDecals"),
+            (PreviewLayers.Props, "props"),
+            (PreviewLayers.UnitsAndWrecks, "unitsAndWrecks"),
+            (PreviewLayers.Sky, "sky"),
+        ];
+
+        private static PreviewPageChoicesDto? ToDto(PreviewPageChoices? choices) => choices is null ? null : new PreviewPageChoicesDto
         {
-            Snapshots = [.. snapshots.Select(snapshot => new SnapshotDto
+            Folder = choices.Folder,
+            Snapshots = choices.Snapshots is { } ids ? [.. ids] : null,
+            Include = choices.Include == PreviewLayers.All
+                ? null
+                : [.. LayerNames.Where(l => choices.Include.HasFlag(l.Layer)).Select(l => l.Name)],
+            Background = choices.Background == PreviewBackground.Transparent ? "transparent" : null,
+            MaxSize = choices.MaxSize == PreviewPageChoices.DefaultMaxSize ? null : choices.MaxSize,
+        };
+
+        /// <summary>
+        /// The choices a file holds; a size that is none of the four goes back to the default and a layer that
+        /// is not known is ignored.
+        /// </summary>
+        private static PreviewPageChoices? ChoicesOf(PreviewPageChoicesDto? dto)
+        {
+            if (dto is null)
+            {
+                return null;
+            }
+            PreviewLayers include = dto.Include is null
+                ? PreviewLayers.All
+                : LayerNames
+                    .Where(l => dto.Include.Contains(l.Name, StringComparer.OrdinalIgnoreCase))
+                    .Aggregate(PreviewLayers.None, (all, l) => all | l.Layer);
+            return new PreviewPageChoices
+            {
+                Folder = dto.Folder,
+                Snapshots = dto.Snapshots is null ? null : [.. dto.Snapshots],
+                Include = include,
+                Background = string.Equals(dto.Background, "transparent", StringComparison.OrdinalIgnoreCase)
+                    ? PreviewBackground.Transparent
+                    : PreviewBackground.Sky,
+                MaxSize = dto.MaxSize is int size && PreviewPageChoices.MaxSizes.Contains(size) ? size : PreviewPageChoices.DefaultMaxSize,
+            };
+        }
+
+        private static SnapshotsFileDto ToDto(MapDocument document) => new SnapshotsFileDto
+        {
+            PreviewPage = ToDto(document.PreviewPage),
+            Snapshots = [.. document.Snapshots.Select(snapshot => new SnapshotDto
             {
                 Id = snapshot.Id,
                 Name = snapshot.Name,

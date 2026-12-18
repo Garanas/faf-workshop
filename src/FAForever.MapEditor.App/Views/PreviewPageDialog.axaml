@@ -1,0 +1,87 @@
+<!-- Generate, Preview page (user story M-11): the folder, the snapshots to picture, what the pictures draw, the background and the largest size. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FAForever.MapEditor.App.ViewModels"
+             xmlns:controls="using:FAForever.MapEditor.App.Controls"
+             x:Class="FAForever.MapEditor.App.Views.PreviewPageDialog"
+             x:DataType="vm:MainViewModel">
+  <Border Classes="scrim">
+    <Border Classes="dialog previewpage" KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="Preview page">
+      <StackPanel>
+        <Border Classes="dialogpart">
+          <StackPanel Classes="stack">
+            <TextBlock Classes="heading" Text="Preview page" />
+            <controls:FolderField Heading="Folder" Label="preview page folder"
+                                  Help="The page, index.html, and its pictures go here; other files in it stay."
+                                  Folder="{Binding PreviewDialog.Folder}" BrowseCommand="{Binding PreviewDialog.BrowseCommand}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="dialogpart">
+          <StackPanel Classes="stack">
+            <TextBlock Classes="heading" Text="Snapshots" />
+            <TextBlock Classes="caption" IsVisible="{Binding PreviewDialog.HasNoSnapshots}"
+                       Text="The map has no snapshots, so the page is made without pictures of views. Make one in the 3D view with Ctrl+Shift+N." TextWrapping="Wrap" />
+            <ScrollViewer Classes="previewpagelist" IsVisible="{Binding PreviewDialog.HasSnapshots}">
+              <ItemsControl ItemsSource="{Binding PreviewDialog.Snapshots}" AutomationProperties.Name="Snapshots to picture">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PreviewSnapshotChoice">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Classes="caption" Text="{Binding Description}" VerticalAlignment="Center" />
+                      <CheckBox IsChecked="{Binding IsChosen}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name, StringFormat='Picture of {0}'}" />
+                    </DockPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </StackPanel>
+        </Border>
+        <Border Classes="dialogpart">
+          <StackPanel Classes="stack">
+            <TextBlock Classes="heading" Text="What the pictures show" />
+            <UniformGrid Columns="3">
+              <CheckBox Content="Terrain" IsChecked="True" IsEnabled="False" AutomationProperties.Name="Terrain, always drawn" />
+              <CheckBox Content="Water" IsChecked="{Binding PreviewDialog.Water}" AutomationProperties.Name="Draw the water" />
+              <CheckBox Content="Decals" IsChecked="{Binding PreviewDialog.Decals}" AutomationProperties.Name="Draw the decals" />
+              <CheckBox Content="Map-wide textures" IsChecked="{Binding PreviewDialog.MapWideDecals}" AutomationProperties.Name="Draw the map-wide decals" />
+              <CheckBox Content="Props" IsChecked="{Binding PreviewDialog.Props}" AutomationProperties.Name="Draw the props" />
+              <CheckBox Content="Wrecks and units" IsChecked="{Binding PreviewDialog.UnitsAndWrecks}" AutomationProperties.Name="Draw the wrecks and units" />
+              <CheckBox Content="Sky" IsChecked="{Binding PreviewDialog.Sky}" AutomationProperties.Name="Draw the sky" />
+            </UniformGrid>
+            <TextBlock Classes="label" Text="Behind the map" />
+            <StackPanel Classes="inline">
+              <RadioButton GroupName="PreviewBackground" Content="The map's sky" IsChecked="{Binding PreviewDialog.SkyBackground}" AutomationProperties.Name="Background: the map's sky" />
+              <RadioButton GroupName="PreviewBackground" Content="Transparent" IsChecked="{Binding PreviewDialog.TransparentBackground}" AutomationProperties.Name="Background: transparent" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Classes="dialogpart">
+          <StackPanel Classes="stack">
+            <TextBlock Classes="heading" Text="Largest size (long side)" />
+            <StackPanel Classes="inline">
+              <RadioButton GroupName="PreviewSize" Content="2K · 2048" IsChecked="{Binding PreviewDialog.Is2K}" AutomationProperties.Name="Largest size 2048 pixels" />
+              <RadioButton GroupName="PreviewSize" Content="4K · 4096" IsChecked="{Binding PreviewDialog.Is4K}" AutomationProperties.Name="Largest size 4096 pixels" />
+              <RadioButton GroupName="PreviewSize" Content="8K · 8192" IsChecked="{Binding PreviewDialog.Is8K}" AutomationProperties.Name="Largest size 8192 pixels" />
+              <RadioButton GroupName="PreviewSize" Content="16K · 16384" IsChecked="{Binding PreviewDialog.Is16K}" AutomationProperties.Name="Largest size 16384 pixels" />
+            </StackPanel>
+            <TextBlock Classes="caption" TextWrapping="Wrap"
+                       Text="The largest size is a PNG for printing; every halving down to 1024 pixels is a WebP for the page, so it opens the size that fits the screen." />
+          </StackPanel>
+        </Border>
+        <Border Classes="dialogpart pickerfoot">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Classes="inline">
+              <Button Content="Cancel" Command="{Binding PreviewDialog.CancelCommand}" AutomationProperties.Name="Cancel preview page" />
+              <Button Classes="accent" Content="Generate" Command="{Binding PreviewDialog.GenerateCommand}" AutomationProperties.Name="Generate preview page"
+                      ToolTip.Tip="Remembers these choices in the map, renders the pictures and writes the page" />
+            </StackPanel>
+            <StackPanel Classes="stack">
+              <TextBlock Classes="caption" Text="{Binding PreviewDialog.Estimate}" TextWrapping="Wrap" AutomationProperties.Name="Estimate of the pictures" />
+              <TextBlock Classes="error" Text="{Binding PreviewDialog.Error}" IsVisible="{Binding PreviewDialog.Error, Converter={x:Static ObjectConverters.IsNotNull}}"
+                         AutomationProperties.Name="Preview page error" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+      </StackPanel>
+    </Border>
+  </Border>
+</UserControl>

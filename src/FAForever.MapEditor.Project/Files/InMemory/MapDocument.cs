@@ -221,6 +221,12 @@ namespace FAForever.MapEditor.Project.Files.InMemory
         public ImmutableArray<Snapshot> Snapshots { get; init; } = [];
 
         /// <summary>
+        /// The choices of the preview page's dialog (user story M-11), kept with the snapshots in
+        /// <c>snapshots/snapshots.json</c>; null until the dialog has been used. Never exported.
+        /// </summary>
+        public PreviewPageChoices? PreviewPage { get; init; }
+
+        /// <summary>
         /// Whether the map may be uploaded to the vault. An upload (user story M-8) refuses a map
         /// for which this is false; exporting to the game's maps folder works for every map.
         /// </summary>

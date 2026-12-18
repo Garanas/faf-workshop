@@ -1087,13 +1087,40 @@ maths the library's (`Generation/Walkability`, `TerrainImages`, `Checks/`; its g
   inputs are the heightmap, the water, the strata, their masks, the lighting and the terrain
   shader. Both are out of date when the heightmap changes, the preview also
   with the water level.
-- **The preview page** (M-11, `generate.previewPage {folder?}`, Generate, Preview page;
-  `MainViewModel.PreviewPage.cs`): the library's `PreviewPageFiles.Write` with the workspace's textures
-  and `Assets.Catalog`, on a pool thread (span `model.preview-page`, operation `previewPage`), into the
-  folder given, else one asked for (starting in the folder used last in the session,
-  `PreviewPageFolder`); it answers the page's file. The map does not change: no step of undo. The
-  status line says where it went, and that reclaim is left out when the workspace has no assets.
+- **The preview page** (M-11, `generate.previewPage {folder?, snapshots?, include?, background?, maxSize?,
+  dialog?}`, Generate, Preview page; `MainViewModel.PreviewPage.cs`): the library's `PreviewPageFiles.Write`
+  with the workspace's textures and `Assets.Catalog`, on a pool thread (span `model.preview-page`, operation
+  `previewPage`), into the folder, and before it the pictures of the chosen snapshots (below). A person's run
+  (menu, palette) opens the dialog; a run by automation or a plugin names the folder (else the folder used
+  last, `PreviewPageFolder`: this session's, else the map's remembered one) and generates at once with the
+  map's remembered choices and what the arguments override (`snapshots` ids separated by commas, `""` for none;
+  `include` as `view.render`'s; `background` `sky` or `transparent`; `maxSize` 2048, 4096, 8192 or 16384);
+  `dialog: true` opens the dialog for automation. It answers the page's file, null when the dialog opened or the
+  generation was cancelled. The map's document does not change: no step of undo. The status line says where it
+  went, how many views it has, and that reclaim is left out when the workspace has no assets.
   Tests: `PreviewPageCommandTest`.
+- **The preview page's dialog** (`Views/PreviewPageDialog`, `PreviewPageDialogViewModel`, `model.PreviewDialog`, a
+  page like Report a problem: Escape and Cancel close it; `OpenPageName` is `previewPage`): the folder
+  (`FolderField`), the snapshots as check boxes with frame and pitch (no thumbnails), the layers (Terrain
+  checked and disabled), the background, the largest size as four radio buttons, an estimate (files, MB, drawing
+  time from the measured 1 byte a pixel of the PNG, 0.055 of a WebP and half a second a 2048 tile) and Cancel and
+  Generate. Without snapshots it says so and the page is made as before. The choices go into the map
+  (`MapDocument.PreviewPage`, `snapshots/snapshots.json`) when Generate is pressed through
+  `MainViewModel.RememberPreviewChoices`, which uses `EditSession.Derive`: a setting of the page, so no step of
+  undo (the editor's other settings that are not the map's content work that way), but the map counts as
+  modified and a save writes them. The pictures (`RenderViewsAsync`, `PreviewViewNames`): per snapshot a
+  `RenderRequest` from its camera, frame, field of view and the choices, into `<folder>/assets/views/<slug of
+  the name>-<size>.png|webp` (a slug is unique, an earlier generation's files of it are removed first), the 3D
+  tab up throughout, `RenderJob` ("Snapshot 2 of 3: Harbour"). Cancel (the progress's button, Escape, or
+  `view.cancelRender`) ends the whole generation: the files made so far are removed, no page is written.
+- **The render's progress** (`Views/RenderProgressOverlay`, in the 3D view's overlay grid;
+  `MainViewModel.ShowsRenderProgress`, `RenderProgressText`, `RenderFraction`): over the 3D view while a render
+  or a page's pictures run: the snapshot, the tile or phase, a bar, Cancel (which has the keyboard). It also
+  shows for a plain `view.render`.
+- **Ctrl+F12** (`view.renderNow {size?, path?}`, View, Render the 3D view...; F12 is the Plugins mode's): renders
+  the 3D camera as it is (field of view 60, the view's shape, everything drawn, the map's sky). A person gets a
+  save dialog named `<map> <date time>`, the size is the last one given (`LastRenderNowSize`, 4096 first) and
+  the folder the last one used; automation names `path`. Same progress.
 - **Problems** (`ViewModels/ProblemsViewModel`, `model.Problems`, the dock's Problems tab): the
   library's `ProblemChecks` (`Problems.Checks`; a feature registers an `IProblemCheck` of its own),
   run on the window's thread (span `model.problems`, about 3 ms on Archsimkats Valley's 8304
@@ -1112,8 +1139,7 @@ maths the library's (`Generation/Walkability`, `TerrainImages`, `Checks/`; its g
 ## Renders up to 16K
 
 User story M-12. `view.render {size, path, x?, z?, distance?, yaw?, pitch?, fieldOfView?, aspect? | frame?,
-portrait?, include?, background?, tile?, supersample?}` (in no menu: the dialog and F12 come with the
-snapshots) draws the map as the 3D view does, from the request's camera, `size` pixels on the long side (1 to
+portrait?, include?, background?, tile?, supersample?}` (Ctrl+F12 and the preview page's dialog use the same renderer) draws the map as the 3D view does, from the request's camera, `size` pixels on the long side (1 to
 16384), and answers the files, the sizes, the time and the peak memory; `view.cancelRender` stops it and removes
 the files; `state.render` says how far it is (`running`, `phase`, `tile`, `tiles`, the last result) while the
 command is waiting for its answer. A camera argument left out is the 3D camera's; `frame` is `3:2`, `4:3`,

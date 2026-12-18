@@ -42,6 +42,7 @@ public static class Menus
         [
             "view.top", "view.3d", "view.sideBySide", "view.fit", "camera.home", "camera.focusSelection", "view.frame", Separator,
             "snapshot.add", "snapshot.look", "snapshot.fromView", "snapshot.remove", Separator,
+            "view.renderNow", Separator,
             "view.palette", Separator,
             "view.problems", "view.history", "view.assets", "view.console", Separator,
             "view.modePanel", "view.inspector", "view.dock", "view.toolbar", "view.resetLayout", Separator,
