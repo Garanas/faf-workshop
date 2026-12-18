@@ -1,3 +1,4 @@
+using FAForever.FileFormats.Map;
 using FAForever.MapEditor.Project.Editing;
 using FAForever.MapEditor.Project.Files.InMemory;
 
@@ -85,15 +86,29 @@ namespace FAForever.MapEditor.Project.Tests
             Assert.AreEqual(77, moved.Snapshots[0].Z);
             Assert.AreEqual(10, moved.Snapshots[1].X, "the other does not move");
 
-            // counterclockwise in the top view: what lies east of the point goes north (smaller z), and the yaw grows
-            MapDocument turned = document.TurnSnapshots(new HashSet<int> { 2 }, 0, 0, 90);
+            // clockwise in the top view: what lies east of the point goes south (larger z), and the yaw falls
+            MapDocument turned = document.TurnSnapshots(new HashSet<int> { 2 }, 0, 0, Math.PI / 2);
             Assert.AreEqual(0, turned.Snapshots[1].X, 1e-9);
-            Assert.AreEqual(-10, turned.Snapshots[1].Z, 1e-9);
-            Assert.AreEqual(120, turned.Snapshots[1].Yaw, 1e-9);
+            Assert.AreEqual(10, turned.Snapshots[1].Z, 1e-9);
+            Assert.AreEqual(300, turned.Snapshots[1].Yaw, 1e-9);
 
-            MapDocument spun = document.TurnSnapshots(new HashSet<int> { 1 }, 100, 80, 45);
+            MapDocument spun = document.TurnSnapshots(new HashSet<int> { 1 }, 100, 80, Math.PI / 4);
             Assert.AreEqual(100, spun.Snapshots[0].X, 1e-9, "about its own pivot the pivot stays");
-            Assert.AreEqual(75, spun.Snapshots[0].Yaw, 1e-9);
+            Assert.AreEqual(345, spun.Snapshots[0].Yaw, 1e-9);
+            Assert.AreEqual(Camera().Heading + Math.PI / 4, spun.Snapshots[0].Heading, 1e-9, "the heading grows as a thing's does");
+        }
+
+        [TestMethod]
+        [DataRow(0.0)]
+        [DataRow(90.0)]
+        [DataRow(200.0)]
+        [DataRow(359.0)]
+        public void TheHeadingAndTheYawAreEachOthersInverse(double yaw)
+        {
+            Snapshot snapshot = Camera() with { Yaw = yaw };
+
+            Assert.AreEqual(yaw, Snapshot.YawOf(snapshot.Heading), 1e-9);
+            Assert.AreEqual(-Math.PI / 2, (Camera() with { Yaw = 0 }).Heading, 1e-9, "yaw 0 looks north, towards smaller z");
         }
 
         [TestMethod]
@@ -185,6 +200,90 @@ namespace FAForever.MapEditor.Project.Tests
                 CollectionAssert.AreEqual(bytes, exported[path], path);
             }
             Assert.IsFalse(with.Files.Keys.Any(path => path.Contains("snapshot", StringComparison.OrdinalIgnoreCase)));
+        }
+
+        [TestMethod]
+        public void ASnapshotIsAThingOnTheMapLikeAProp()
+        {
+            MapDocument document = With(With(Map(), Camera()), Camera() with { X = 200, Z = 200 });
+            ObjectRef first = ObjectRef.Snapshot(1);
+
+            Assert.AreEqual("snapshot:1", first.ToString());
+            Assert.AreEqual(first, ObjectRef.Parse("snapshot:1"));
+            Assert.IsTrue(first.IsIn(ObjectKinds.Snapshots));
+            Assert.IsFalse(first.IsIn(ObjectKinds.Props));
+            Assert.IsTrue(document.Exists(first));
+            Assert.IsFalse(document.Exists(ObjectRef.Snapshot(9)));
+            CollectionAssert.AreEqual(new[] { first, ObjectRef.Snapshot(2) }, document.All(ObjectKinds.Snapshots).ToArray());
+            Assert.AreEqual(2, document.All(ObjectKinds.All).Count(thing => thing.Kind == ObjectKind.Snapshot));
+            Assert.IsFalse(document.All(ObjectKinds.All & ~ObjectKinds.Snapshots).Any(thing => thing.Kind == ObjectKind.Snapshot));
+            Assert.AreEqual(100f, document.PlaceOf(first)!.Value.X);
+            Assert.AreEqual(80f, document.PlaceOf(first)!.Value.Z);
+            Assert.AreEqual((float)Camera().Heading, document.HeadingOf(first)!.Value, 1e-6);
+            Assert.AreEqual(first, document.Nearest(103, 81, 1, ObjectKinds.Snapshots));
+            Assert.IsNull(document.Nearest(103, 81, 1, ObjectKinds.Props), "not among the kinds");
+            Assert.IsNull(document.Nearest(150, 150, 1, ObjectKinds.Snapshots));
+            CollectionAssert.AreEqual(new[] { ObjectRef.Snapshot(2) }, document.Inside(150, 150, 250, 250, ObjectKinds.Snapshots).ToArray());
+        }
+
+        [TestMethod]
+        public void ThingsEditsMoveTurnPlaceAndRemoveSnapshots()
+        {
+            MapDocument document = With(With(Map(), Camera()), Camera() with { X = 10, Z = 0 });
+            ObjectRef[] first = [ObjectRef.Snapshot(1)];
+
+            MapDocument moved = document.MoveObjects(first, 4, 6);
+            Assert.AreEqual(104, moved.Snapshots[0].X);
+            Assert.AreEqual(86, moved.Snapshots[0].Z);
+
+            MapDocument turned = document.RotateObjects(first, MathF.PI / 2);
+            Assert.AreEqual(100, turned.Snapshots[0].X, "about its own pivot");
+            Assert.AreEqual(300, turned.Snapshots[0].Yaw, 1e-4, "clockwise in the top view is a smaller yaw");
+
+            MapDocument orbited = document.RotateObjectsAbout([ObjectRef.Snapshot(2)], MathF.PI / 2, System.Numerics.Vector2.Zero);
+            Assert.AreEqual(0, orbited.Snapshots[1].X, 1e-4);
+            Assert.AreEqual(10, orbited.Snapshots[1].Z, 1e-4);
+
+            MapDocument placed = document.PlaceObjects(first, 7, null);
+            Assert.AreEqual(7, placed.Snapshots[0].X);
+            Assert.AreEqual(80, placed.Snapshots[0].Z, "what is left out stays");
+
+            MapDocument faced = document.SetHeading(first, MathF.PI / 2);
+            Assert.AreEqual(MathF.PI / 2, (float)faced.Snapshots[0].Heading, 1e-4, "facing +z, south");
+            Assert.AreEqual(180, faced.Snapshots[0].Yaw, 1e-4);
+
+            MapDocument removed = document.RemoveObjects(first);
+            Assert.AreEqual(1, removed.Snapshots.Length);
+            Assert.AreEqual(2, removed.Snapshots[0].Id);
+
+            MapDocument scaled = document.ScaleObjects(first, 2, 2);
+            Assert.AreEqual(document.Snapshots[0], scaled.Snapshots[0], "a camera does not scale");
+        }
+
+        [TestMethod]
+        public void ACopiedSnapshotIsANewOneBesideTheOriginal()
+        {
+            MapDocument document = With(Map(), Camera("Cliffs"));
+
+            MapDocument pasted = document.Paste(document.CopyObjects([ObjectRef.Snapshot(1)]), 5, 5, out System.Collections.Immutable.ImmutableArray<ObjectRef> added);
+
+            Assert.AreEqual(2, pasted.Snapshots.Length);
+            CollectionAssert.AreEqual(new[] { ObjectRef.Snapshot(2) }, added.ToArray());
+            Assert.AreEqual(105, pasted.Snapshots[1].X);
+            Assert.AreEqual("Snapshot 2", pasted.Snapshots[1].Name);
+            Assert.AreEqual(150, pasted.Snapshots[1].Distance);
+        }
+
+        [TestMethod]
+        public void SymmetryDoesNotMirrorASnapshot()
+        {
+            MapDocument document = With(Map(), Camera());
+            IReadOnlyList<MapSymmetryTransform> transforms = MapSymmetry.Transforms(MapSymmetryKind.Rotational, 2, document.Width, document.Height);
+
+            Assert.IsNull(document.PartnerOf(ObjectRef.Snapshot(1), transforms[1]));
+            MapDocument mirrored = document.MirrorObjects([ObjectRef.Snapshot(1)], transforms, out System.Collections.Immutable.ImmutableArray<ObjectRef> added);
+            Assert.AreEqual(1, mirrored.Snapshots.Length);
+            Assert.AreEqual(0, added.Length);
         }
 
         [TestMethod]

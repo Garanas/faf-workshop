@@ -471,7 +471,7 @@ namespace FAForever.MapEditor.Project.Editing
 
             public PartnerIndex(MapDocument document)
             {
-                foreach (ObjectRef thing in document.All(ObjectKinds.All & ~ObjectKinds.Areas))
+                foreach (ObjectRef thing in document.All(ObjectKinds.All & ~ObjectKinds.Areas & ~ObjectKinds.Snapshots))
                 {
                     if (document.Find(thing) is object found && LikenessOf(found) is string likeness && document.PlaceOf(thing) is Vector3 place)
                     {

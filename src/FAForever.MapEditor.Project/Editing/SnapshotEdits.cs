@@ -93,12 +93,13 @@ namespace FAForever.MapEditor.Project.Editing
 
         /// <summary>
         /// Turns the snapshots about the ground point (<paramref name="aboutX"/>, <paramref name="aboutZ"/>) by
-        /// <paramref name="degrees"/> (the change of the yaw, counterclockwise as the top view shows it): the
-        /// pivot goes round the point as the yaw turns. About a snapshot's own pivot (a single snapshot) the pivot stays.
+        /// <paramref name="radians"/>, clockwise in the top view as <see cref="ObjectEdits.RotateObjectsAbout"/>
+        /// turns things: the heading grows by the angle and the pivot goes round the point. About a
+        /// snapshot's own pivot the pivot stays.
         /// </summary>
-        public static MapDocument TurnSnapshots(this MapDocument document, IReadOnlySet<int> ids, double aboutX, double aboutZ, double degrees)
+        public static MapDocument TurnSnapshots(this MapDocument document, IReadOnlySet<int> ids, double aboutX, double aboutZ, double radians)
         {
-            (double sin, double cos) = Math.SinCos(degrees * Math.PI / 180);
+            (double sin, double cos) = Math.SinCos(radians);
             return document with
             {
                 Snapshots = [.. document.Snapshots.Select(snapshot =>
@@ -107,14 +108,13 @@ namespace FAForever.MapEditor.Project.Editing
                     {
                         return snapshot;
                     }
-                    // the top view has x to the right and z down: this is a counterclockwise turn there, as the yaw's
                     double dx = snapshot.X - aboutX;
                     double dz = snapshot.Z - aboutZ;
                     return (snapshot with
                     {
-                        X = aboutX + dx * cos + dz * sin,
-                        Z = aboutZ - dx * sin + dz * cos,
-                        Yaw = snapshot.Yaw + degrees,
+                        X = aboutX + dx * cos - dz * sin,
+                        Z = aboutZ + dx * sin + dz * cos,
+                        Yaw = snapshot.Yaw - radians * 180 / Math.PI,
                     }).Clamped();
                 })],
             };

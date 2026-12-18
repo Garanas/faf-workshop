@@ -76,10 +76,10 @@ namespace FAForever.MapEditor.Project.Workspaces
         /// <exception cref="ArgumentException">None of the things is on the map, or only areas.</exception>
         public static SelectionPresetSettings Capture(MapDocument document, IEnumerable<ObjectRef> things, string name)
         {
-            ObjectRef[] chosen = [.. things.Where(thing => thing.Kind != ObjectKind.Area && document.Find(thing) is not null).Distinct()];
+            ObjectRef[] chosen = [.. things.Where(thing => thing.Kind is not (ObjectKind.Area or ObjectKind.Snapshot) && document.Find(thing) is not null).Distinct()];
             if (chosen.Length == 0)
             {
-                throw new ArgumentException("Nothing to save: select units, props, decals or markers first (areas are left out)");
+                throw new ArgumentException("Nothing to save: select units, props, decals or markers first (areas and snapshots are left out)");
             }
             Vector3[] places = [.. chosen.Select(document.PlaceOf).OfType<Vector3>()];
             Vector2 middle = new Vector2(MathF.Round(places.Average(p => p.X)), MathF.Round(places.Average(p => p.Z)));

@@ -169,6 +169,21 @@ namespace FAForever.MapEditor.Project.Files.InMemory
         public bool Portrait { get; init; }
 
         /// <summary>
+        /// The direction the camera faces across the ground as the map's things have it: in radians, from
+        /// +x towards +z (clockwise in the top view, where z grows downwards).
+        /// </summary>
+        public double Heading => Math.Atan2(-Math.Cos(Yaw * Math.PI / 180), -Math.Sin(Yaw * Math.PI / 180));
+
+        /// <summary>
+        /// The yaw (0 up to 360 degrees) of a camera that faces <paramref name="heading"/>, in radians from +x towards +z.
+        /// </summary>
+        public static double YawOf(double heading)
+        {
+            double yaw = Math.Atan2(-Math.Cos(heading), -Math.Sin(heading)) * 180 / Math.PI;
+            return (yaw + 360) % 360;
+        }
+
+        /// <summary>
         /// The width of the picture divided by its height.
         /// </summary>
         public double Aspect => SnapshotFrames.Aspect(Frame, Portrait);
