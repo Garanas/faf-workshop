@@ -942,13 +942,16 @@ public sealed partial class SnapshotSelection : SelectionSection
             new TextSetting("Name", command, "name", d => Of(d).Name, run, Fixed) { Help = "The preview page names the snapshot's pictures after it" },
             new NumberSetting("Pitch", command, "pitch", d => Of(d).Pitch, run, Fixed)
             {
-                Minimum = Snapshot.MinPitch, Maximum = Snapshot.MaxPitch, HasSlider = true,
+                Minimum = Snapshot.MinPitch, Maximum = Snapshot.MaxPitch, HasSlider = true, Clamps = true,
                 Help = "How steeply the camera looks down, in degrees: 10 to 90 (straight down)",
             },
-            new NumberSetting("Distance", command, "distance", d => Of(d).Distance, run, Fixed) { Help = "From the pivot to the camera, in ogrids" },
+            new NumberSetting("Distance", command, "distance", d => Of(d).Distance, run, Fixed)
+            {
+                Minimum = Snapshot.MinDistance, Maximum = Snapshot.MaxDistance, Clamps = true, Help = "From the pivot to the camera, in ogrids",
+            },
             new NumberSetting("Field of view", command, "fieldOfView", d => Of(d).FieldOfView, run, Fixed)
             {
-                Minimum = Snapshot.MinFieldOfView, Maximum = Snapshot.MaxFieldOfView, HasSlider = true,
+                Minimum = Snapshot.MinFieldOfView, Maximum = Snapshot.MaxFieldOfView, HasSlider = true, Clamps = true,
                 Help = "The vertical angle of the picture, in degrees: 60 is the 3D view's; a narrow one gives the flat look of a long lens",
             },
             new ChoiceSetting("Frame", command, "frame", [.. SnapshotFrames.All.Select(SnapshotFrames.Text)], d => SnapshotFrames.Text(Of(d).Frame), run, Fixed)
