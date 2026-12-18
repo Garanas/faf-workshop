@@ -63,7 +63,7 @@ public sealed partial class MainViewModel
         if (pitch is float angle)
         {
             // oblique and at once: what a screenshot right after is to show (automation's focus)
-            Camera.Look(cx, cz, radius / MathF.Tan(Rendering.Gpu.EditorCamera.FieldOfView / 2) * FrameMargin, pitch: angle);
+            Camera.Look(cx, cz, radius / MathF.Tan(Camera.FieldOfViewNow / 2) * FrameMargin, pitch: angle);
             NotifyCameraMoved();
         }
         else

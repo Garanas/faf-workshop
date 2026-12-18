@@ -362,6 +362,28 @@ namespace FAForever.MapEditor.Project.Tests
         }
 
         [TestMethod]
+        public void TheFrameIsARectangleInFrontOfTheEyeAndTheFootprintClipsToTheMap()
+        {
+            Snapshot north = Camera() with { X = 50, Z = 50, Yaw = 0, Pitch = 45, Distance = 100, FieldOfView = 60, Frame = SnapshotFrame.Square };
+            System.Numerics.Vector3 eye = SnapshotGeometry.Eye(north, 0);
+            System.Numerics.Vector3 forward = SnapshotGeometry.Forward(north);
+
+            System.Numerics.Vector3[] frame = SnapshotGeometry.FrameCorners(north, 0, 30);
+
+            foreach (System.Numerics.Vector3 corner in frame)
+            {
+                Assert.AreEqual(30, System.Numerics.Vector3.Dot(corner - eye, forward), 1e-3, "in a plane across the view, 30 ogrids ahead");
+            }
+            Assert.AreEqual(30 * Math.Tan(Math.PI / 6) * 2, System.Numerics.Vector3.Distance(frame[0], frame[1]), 1e-2, "as wide as the field of view says");
+
+            System.Numerics.Vector2[] square = [new(-50, -50), new(150, -50), new(150, 150), new(-50, 150)];
+            System.Numerics.Vector2[] clipped = SnapshotGeometry.ClipToMap(square, 100, 100);
+            Assert.AreEqual(4, clipped.Length);
+            Assert.IsTrue(clipped.All(p => p.X >= -1e-3 && p.X <= 100.001 && p.Y >= -1e-3 && p.Y <= 100.001));
+            Assert.AreEqual(0, SnapshotGeometry.ClipToMap([new(200, 200), new(300, 200), new(300, 300)], 100, 100).Length, "wholly outside");
+        }
+
+        [TestMethod]
         public void ResizingTheMapMovesThePivots()
         {
             MapDocument document = With(Map(), Camera());

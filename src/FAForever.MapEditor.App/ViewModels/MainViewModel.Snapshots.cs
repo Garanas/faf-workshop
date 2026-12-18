@@ -72,8 +72,35 @@ public sealed partial class MainViewModel
             ?? throw new ArgumentException($"The map has no snapshot {id}");
         Camera.Look((float)snapshot.X, (float)snapshot.Z, (float)snapshot.Distance, (float)snapshot.Yaw, (float)snapshot.Pitch);
         LookedSnapshotId = id;
+        SyncLookFieldOfView();
         NotifyCameraMoved();
     }
 
-    private void InitializeSnapshots() => AnotherMap += (_, _) => LookedSnapshotId = null;
+    /// <summary>
+    /// Gives the 3D view the field of view of the snapshot it looks through, and 60 degrees when it looks
+    /// through none (the camera moved away, another map): the 3D view calls it every frame, after it set
+    /// the camera's aspect. A view narrower than the frame widens the vertical field of view so that the
+    /// frame's whole width shows, which is the width the snapshot's picture has, so the bars (or the
+    /// view's edges) are the picture's edges exactly.
+    /// </summary>
+    public void SyncLookFieldOfView()
+    {
+        if (LookedSnapshot is not Snapshot snapshot)
+        {
+            Camera.ViewFieldOfView = 60;
+            return;
+        }
+        double half = Math.Tan(snapshot.FieldOfView * Math.PI / 360);
+        if (Camera.Aspect < snapshot.Aspect)
+        {
+            half *= snapshot.Aspect / Camera.Aspect;
+        }
+        Camera.ViewFieldOfView = (float)(2 * Math.Atan(half) * 180 / Math.PI);
+    }
+
+    private void InitializeSnapshots() => AnotherMap += (_, _) =>
+    {
+        LookedSnapshotId = null;
+        Camera.ViewFieldOfView = 60;
+    };
 }

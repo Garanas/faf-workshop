@@ -612,6 +612,8 @@ public sealed partial class HeightmapView : Control
         [ToolInk.Danger] = Token<IBrush>("DangerBrush"),
         [ToolInk.Skirt] = Token<IBrush>("MapSkirtBrush"),
         [ToolInk.Letterbox] = Token<IBrush>("MapSnapshotBarsBrush"),
+        [ToolInk.SnapshotQuiet] = Token<IBrush>("MapSnapshotQuietBrush"),
+        [ToolInk.SnapshotFootprint] = Token<IBrush>("MapSnapshotFootprintBrush"),
     })[ink];
 
     /// <summary>

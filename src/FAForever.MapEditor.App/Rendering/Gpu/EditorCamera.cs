@@ -23,7 +23,25 @@ public sealed class EditorCamera(Func<float, float, float, float> smoothHeight, 
     // the eye stays this far above the terrain itself
     private const float Clearance = 2;
 
+    /// <summary>
+    /// The vertical field of view the view has unless something sets another (<see cref="ViewFieldOfView"/>), in radians.
+    /// </summary>
     public const float FieldOfView = 60 * MathF.PI / 180;
+
+    /// <summary>
+    /// The view's own vertical field of view, in degrees above 0 and below 180; 60 normally. Looking
+    /// through a snapshot sets that snapshot's, and it goes back to 60 when the look ends.
+    /// </summary>
+    public float ViewFieldOfView
+    {
+        get;
+        set => field = Math.Clamp(value, 1, 170);
+    } = 60;
+
+    /// <summary>
+    /// <see cref="ViewFieldOfView"/> in radians, for what the view works out from it.
+    /// </summary>
+    public float FieldOfViewNow => ViewFieldOfView * MathF.PI / 180;
 
     // in the FAF map editor's units of ten ogrids: MinDistance 0.45, MaxDistance 1100, ScrollStep 0.033, three steps a notch
     private const float MinDistance = 4.5f;
@@ -93,7 +111,7 @@ public sealed class EditorCamera(Func<float, float, float, float> smoothHeight, 
         _target = _target with
         {
             Pivot = center,
-            Distance = Math.Clamp(radius / MathF.Tan(FieldOfView / 2) * 1.1f, MinDistance, MaxDistance),
+            Distance = Math.Clamp(radius / MathF.Tan(FieldOfViewNow / 2) * 1.1f, MinDistance, MaxDistance),
         };
 
     /// <summary>
@@ -191,7 +209,7 @@ public sealed class EditorCamera(Func<float, float, float, float> smoothHeight, 
     public void Pan(Vector2 delta, float viewHeight)
     {
         // a pixel covers this much of the ground at the pivot
-        float scale = 2 * _target.Distance * MathF.Tan(FieldOfView / 2) / Math.Max(1, viewHeight);
+        float scale = 2 * _target.Distance * MathF.Tan(FieldOfViewNow / 2) / Math.Max(1, viewHeight);
         (float sin, float cos) = MathF.SinCos(_target.Yaw * MathF.PI / 180);
         Vector2 right = new Vector2(cos, -sin);
         Vector2 up = new Vector2(-sin, -cos);
@@ -278,7 +296,7 @@ public sealed class EditorCamera(Func<float, float, float, float> smoothHeight, 
             far);
     }
 
-    private Matrix4x4 ViewProjectionOf(State state, float aspect) => ViewProjectionOf(state, aspect, FieldOfView, FrustumWindow.Whole);
+    private Matrix4x4 ViewProjectionOf(State state, float aspect) => ViewProjectionOf(state, aspect, FieldOfViewNow, FrustumWindow.Whole);
 
     private Matrix4x4 ViewProjectionOf(State state, float aspect, float fieldOfView, FrustumWindow window)
     {

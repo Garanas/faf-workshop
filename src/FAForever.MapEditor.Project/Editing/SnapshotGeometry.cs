@@ -51,6 +51,65 @@ namespace FAForever.MapEditor.Project.Editing
         }
 
         /// <summary>
+        /// The corners of the picture's frame as a rectangle in the air, <paramref name="along"/> ogrids in
+        /// front of the eye measured along the looking direction: top left, top right, bottom right, bottom
+        /// left. Joined to the eye they are a pyramid that stands for the view without running to the ground.
+        /// </summary>
+        public static Vector3[] FrameCorners(Snapshot snapshot, float groundHeight, float along)
+        {
+            Vector3 eye = Eye(snapshot, groundHeight);
+            Vector3 forward = Forward(snapshot);
+            (float X, float Y)[] corners = [(-1, 1), (1, 1), (1, -1), (-1, -1)];
+            return [.. corners.Select(corner =>
+            {
+                Vector3 ray = Ray(snapshot, corner.X, corner.Y);
+                return eye + ray * (along / Vector3.Dot(ray, forward));
+            })];
+        }
+
+        /// <summary>
+        /// The part of a convex polygon of places (x, z) that lies on a map of <paramref name="width"/> by
+        /// <paramref name="height"/> ogrids; empty when none of it does.
+        /// </summary>
+        public static Vector2[] ClipToMap(IReadOnlyList<Vector2> polygon, float width, float height)
+        {
+            List<Vector2> points = [.. polygon];
+            // each side of the map in turn: keep what is inside, add where an edge crosses
+            (Func<Vector2, float> Distance, bool _)[] sides =
+            [
+                (p => p.X, true),
+                (p => width - p.X, true),
+                (p => p.Y, true),
+                (p => height - p.Y, true),
+            ];
+            foreach ((Func<Vector2, float> distance, _) in sides)
+            {
+                List<Vector2> kept = [];
+                for (int i = 0; i < points.Count; i++)
+                {
+                    Vector2 from = points[(i + points.Count - 1) % points.Count];
+                    Vector2 to = points[i];
+                    float a = distance(from);
+                    float b = distance(to);
+                    if ((a >= 0) != (b >= 0))
+                    {
+                        kept.Add(from + (to - from) * (a / (a - b)));
+                    }
+                    if (b >= 0)
+                    {
+                        kept.Add(to);
+                    }
+                }
+                points = kept;
+                if (points.Count == 0)
+                {
+                    break;
+                }
+            }
+            return [.. points];
+        }
+
+        /// <summary>
         /// The ground under the picture's corners (x, z), top left, top right, bottom right, bottom
         /// left, on the plane at <paramref name="groundHeight"/>; a corner above the horizon is cut off
         /// at <see cref="ReachFactor"/> times the distance.

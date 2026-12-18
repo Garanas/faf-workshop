@@ -8,9 +8,9 @@ using FAForever.MapEditor.Project.Files.InMemory;
 namespace FAForever.MapEditor.App.Controls;
 
 /// <summary>
-/// The map's snapshots in the 3D view (user story V-6): a camera at each eye, its view's four edges
-/// down to the ground and the outline of what it covers there, the ray to its pivot; the selected
-/// snapshot in the selection's colour. While the view looks through a snapshot (<c>snapshot.look</c>)
+/// The map's snapshots in the 3D view (user story V-6): a camera at each eye, a short pyramid for its
+/// view (the frame as a rectangle and its four edges), a dashed line to its pivot and, faint, the part of
+/// the picture that lies on the map; the selected snapshot in the selection's colour, the others quieter. While the view looks through a snapshot (<c>snapshot.look</c>)
 /// its frame shows as dark bars over the edges of the view. All are shapes at a fixed size on screen
 /// (<see cref="ToolShapes"/>), so they stay readable at any distance.
 /// </summary>
@@ -42,37 +42,29 @@ public sealed partial class TerrainViewGpu
                     continue;
                 }
                 bool selected = _model.Selection.Contains(thing) || _model.Selection.Hovered == thing;
-                ToolInk ink = selected ? ToolInk.Selection : ToolInk.Handle;
+                ToolInk ink = selected ? ToolInk.Selection : ToolInk.SnapshotQuiet;
                 float pivotHeight = ground.HeightAt((float)snapshot.X, (float)snapshot.Z);
                 Vector3 pivot = new Vector3((float)snapshot.X, pivotHeight, (float)snapshot.Z);
                 Vector3 eye = SnapshotGeometry.Eye(snapshot, pivotHeight);
-                Vector2[] footprint = SnapshotGeometry.Footprint(snapshot, pivotHeight);
                 Vector2? eyeAt = view.ToScreen(eye);
                 Vector2? pivotAt = view.ToScreen(pivot);
                 if (eyeAt is null && pivotAt is null)
                 {
                     continue;
                 }
-                // the outline on the ground, following the hills, closed
-                if (TerrainLine(ground, view, [.. footprint.Select(corner => (corner.X, corner.Y)), (footprint[0].X, footprint[0].Y)]) is Vector2[] outline)
+                // what the picture covers of the map, faint: only where it lies on the map
+                Vector2[] onMap = SnapshotGeometry.ClipToMap(SnapshotGeometry.Footprint(snapshot, pivotHeight), document.Width, document.Height);
+                if (onMap.Length >= 3
+                    && TerrainLine(ground, view, [.. onMap.Select(corner => (corner.X, corner.Y)), (onMap[0].X, onMap[0].Y)]) is Vector2[] outline)
                 {
-                    shapes.Add(new ToolLine(outline, false, 3.5f, ToolInk.Shadow));
-                    shapes.Add(new ToolLine(outline, false, 1.5f, ink));
+                    shapes.Add(new ToolLine(outline, false, selected ? 2 : 1, ToolInk.SnapshotFootprint));
                 }
                 if (eyeAt is Vector2 camera)
                 {
-                    // the edges of the view from the camera to the corners of the outline
-                    foreach (Vector2 corner in footprint)
-                    {
-                        if (view.ToScreen(new Vector3(corner.X, ground.HeightAt(corner.X, corner.Y), corner.Y)) is Vector2 far)
-                        {
-                            shapes.Add(new ToolLine([camera, far], false, 3, ToolInk.Shadow));
-                            shapes.Add(new ToolLine([camera, far], false, 1, ink) { Dash = ToolDash.Dashed });
-                        }
-                    }
+                    FrameShapes(snapshot, pivotHeight, camera, view, ink, selected, shapes);
                     if (pivotAt is Vector2 toPivot)
                     {
-                        shapes.Add(new ToolLine([camera, toPivot], false, 1.5f, ink) { Dash = ToolDash.Dotted });
+                        shapes.Add(new ToolLine([camera, toPivot], false, 1, ink) { Dash = ToolDash.Dashed });
                     }
                     shapes.Add(new ToolSquare(camera, selected ? 7 : 6, ToolInk.Fill, ink));
                     shapes.Add(new ToolDisc(camera, 2.5f, ink, ToolInk.Shadow));
@@ -89,6 +81,48 @@ public sealed partial class TerrainViewGpu
             }
         }
         SnapshotsDrawn = (drawn, bars);
+    }
+
+    /// <summary>
+    /// A fraction of the distance to the pivot: how far in front of the eye the frame is drawn.
+    /// </summary>
+    private const float FrameReach = 0.3f;
+
+    /// <summary>
+    /// The view as a short pyramid: the frame as a rectangle with the snapshot's aspect and orientation
+    /// at <see cref="FrameReach"/> of the way to the pivot, its four edges back to the eye, and a small
+    /// triangle on its top edge that says which way is up. Nothing runs to the ground or the horizon.
+    /// </summary>
+    private static void FrameShapes(Snapshot snapshot, float pivotHeight, Vector2 camera, ToolView view, ToolInk ink, bool selected, List<ToolShape> shapes)
+    {
+        Vector3[] frame = SnapshotGeometry.FrameCorners(snapshot, pivotHeight, (float)snapshot.Distance * FrameReach);
+        Vector2[] corners = new Vector2[4];
+        for (int i = 0; i < 4; i++)
+        {
+            if (view.ToScreen(frame[i]) is not Vector2 corner)
+            {
+                return;
+            }
+            corners[i] = corner;
+        }
+        if (selected)
+        {
+            shapes.Add(new ToolLine(corners, true, 3.5f, ToolInk.Shadow));
+        }
+        shapes.Add(new ToolLine(corners, true, selected ? 1.5f : 1, ink));
+        foreach (Vector2 corner in corners)
+        {
+            shapes.Add(new ToolLine([camera, corner], false, 1, ink));
+        }
+        Vector2 middle = (corners[0] + corners[1]) / 2;
+        Vector2 centre = (corners[0] + corners[1] + corners[2] + corners[3]) / 4;
+        Vector2 outward = middle - centre;
+        if (outward.LengthSquared() > 1)
+        {
+            Vector2 direction = Vector2.Normalize(outward);
+            Vector2 side = new Vector2(-direction.Y, direction.X);
+            shapes.Add(new ToolTriangle(middle + side * 5, middle - side * 5, middle + direction * 8, ink));
+        }
     }
 
     /// <summary>
