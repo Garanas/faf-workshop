@@ -1096,7 +1096,7 @@ maths the library's (`Generation/Walkability`, `TerrainImages`, `Checks/`; its g
   `previewPage`), into the folder, and before it the pictures of the chosen snapshots (below). A person's run
   (menu, palette) opens the dialog; a run by automation or a plugin names the folder (else the folder used
   last, `PreviewPageFolder`: this session's, else the map's remembered one) and generates at once with the
-  map's remembered choices and what the arguments override (`snapshots` ids separated by commas, `""` for none;
+  map's remembered choices and what the arguments override (`snapshots` ids separated by commas or as a JSON list `[1,2]`, `""` or `[]` for none;
   `include` as `view.render`'s; `background` `sky` or `transparent`; `maxSize` 2048, 4096, 8192 or 16384);
   `dialog: true` opens the dialog for automation. It answers the page's file, null when the dialog opened or the
   generation was cancelled. The map's document does not change: no step of undo. The status line says where it
@@ -1527,9 +1527,12 @@ distance, a yaw and pitch, a field of view and a frame. The App makes it a thing
   another map opens). A view narrower than the frame widens the vertical field of view so that the
   frame's whole width shows, which makes the bars (or the view's edges) the picture's edges exactly.
   Automation's `state.snapshots.viewFieldOfView` reads it.
-- **Known trap**: in this test editor a spawn marker's label (`DrawText` in `MarkerLayer.Render`) left
-  everything the top view draws after the markers invisible; hide the markers overlay
-  (`run view.overlay.markers --args '{"on":false}'`) to check the top view's snapshots.
+- **Screenshots of the top view**: a window screenshot (`RenderTargetBitmap`) loses a text draw that follows a
+  clip in the same `Render` and every drawing after it (the spawn numbers after the first marker, so the
+  snapshots drawn later vanished); the real window is unaffected. The views' labels go through
+  `Controls/LabelDrawing.DrawLabel`, which draws the letters' outlines while a screenshot renders
+  (`AutomationServer.RenderForScreenshot` sets `LabelDrawing.AsOutlines`), so the screenshot shows what the window
+  shows, markers overlay on. A new `DrawText` in a view's `Render` uses `DrawLabel` too.
 - **Inspector**: `SnapshotSelection` (name, pitch, distance, field of view, frame, portrait) and the
   buttons Look through and Update from the 3D view.
 - **Automation**: `state.snapshots` (items with the pivot's and camera's pixels in both views, `shown`,
@@ -3276,6 +3279,11 @@ step points at and explains it on a card. Code: `Tours/` (the format, the catalo
   the map by `ref` or `x` and `z` (as `view-point`), or nothing: the card stands in the middle. An action is
   `{"run": "<command id>", ...its arguments}`; a command with an argument called `id` or `run` takes them in
   `args`. Write tour text as the UI text: English, plain, short sentences, the names the window shows.
+- **The snapshots tour** (`snapshots.tour.json`, order 17: View, New snapshot, a snapshot in the top view, the inspector
+  with Look through, the Snapshots chip, Generate, and the Preview page dialog's snapshot list and Generate button) starts in the
+  Map mode's Select tool with one snapshot made (its `start`). It relies on the labels `View` and `Generate` (menu
+  items), `Top view`, `Look through the snapshot`, `Show Snapshots`, `Snapshots to picture` and `Generate preview page`, and
+  opens the dialog from the step's `before` (`generate.previewPage {dialog: true}`); ending a tour closes the dialog.
 - **The catalogue** (`TourCatalog`, `EditorTours`): the editor's own tours are embedded (`Tours/*.tour.json`) and
   written into the workspace's `tours/` when it opens, as the example plugins are into `plugins/`: `.examples`
   names those written, so a deleted one stays deleted; a copy equal to an earlier shipped version
@@ -3754,8 +3762,10 @@ faf-map editor close                                      # closes without askin
   with `min`, `max` and `mean`.
   `faf-map editor grid target=stratum:1 x0=0 z0=0 x1=256 z1=256 step=32 --port 5372`
 - `screenshot {path, part}`: one part of the window: `options` (with what shows under More),
-  `inspector`, `panel`, `dock`, `rail`, `top`, `window`; `3d` reads the 3D view's frame from the
-  card as `gpu: true` does.
+  `inspector`, `panel`, `dock`, `rail`, `top`, `window`, `dialog` (the open question or the preview page's
+  dialog); `3d` reads the 3D view's frame from the card as `gpu: true` does. Crops and the popups drawn into
+  the picture (menus) are placed in pixels, so they are right at any render scaling (300 % included;
+  `AutomationServer.PictureRect`).
   `faf-map editor screenshot part=options path=<scratch>/options.png settle=true --port 5372`
 - Fixtures for such tests: `TestMaps.Slope(degrees)` (256 ogrids, flat at 40, a ramp of exactly
   one rise per ogrid from x 96 to 160, flat above; `SlopeProject` saves it as a project) beside
@@ -3840,7 +3850,9 @@ last frame drawn.
   the system's file and folder pickers are windows of their own (and are refused without a person).
   A new question is `model.Question.AskAsync(title, message, buttons, cancel, focus)` behind an
   `IEditorDialogs` method, never a `Window`.
-- Automation: `state.dialog` (`title`, `message`, `buttons`, `cancel`, null when none),
+- Automation: `state.dialog` (`kind: "question"`, `title`, `message`, `buttons`, `cancel`, null when none; while
+  the preview page's dialog is open `kind: "previewPage"` with `folder`, `snapshots[]` (`id`, `name`, `chosen`),
+  `include`, `background`, `maxSize`, `estimate` and `error`),
   `dialog {button}` presses one by its text (ignoring case), `ui`, `screenshot` and `key` reach it
   like any control. `run {id, interactive: true, wait: false}` or a shortcut (`key Ctrl+N`) starts a
   command that asks.

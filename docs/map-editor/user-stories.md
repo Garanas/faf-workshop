@@ -748,6 +748,8 @@ own sit beside the editor's.
       tours finished). The tour of the window (twelve steps) is the first, then the tour of the Sketch mode
       ("Drafting a map", fourteen: the tools, a line to draw and a symbol to stamp, colours and widths, Mirror and
       the symmetry, sheets and the legend, labels, the eraser, projected images, showing the sketch, the sketch in 3D);
+      the tour of the snapshots and the preview page ("Snapshots and the preview page", nine: the View menu, a snapshot in the
+      views, its inspector and Look through, the chip, Generate and the Preview page dialog);
       the tours of the Terrain
       (twelve steps: tools, brush, draft and final, height layers, curves, history), Masks (ten: the
       list, adding a mask, the brush, the stack and its rules, where masks are used), Paint (thirteen:
