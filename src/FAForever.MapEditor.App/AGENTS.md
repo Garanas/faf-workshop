@@ -144,7 +144,10 @@ and so keeps those choices: refresh on `MapChanged`, forget on `AnotherMap`.
   overlay), with a swatch of the colour it tints the terrain in when its definition names one
   (`OverlayDefinition.Swatch`: walkability, mask, areas). What does not fit at the window's width
   lies behind the row's More, over the views (the bar has `ZIndex` 1, the tool's options 2, so their
-  More lies over this bar). At 1280 by 800 the top view is 464 pixels high (`TheViewsBarIsOneRow...`).
+  More lies over this bar). The order of the chips says which stay on the row (Markers, Sketch and the 3D camera
+  at 1280 pixels): a map that has snapshots puts the Snapshots chip after the Sketch's (`MainWindow.ChipOrder`,
+  made again when the first snapshot is made or the last removed), which moves the 3D camera's behind More
+  at that width; a map without keeps it among the overlays only a few need. At 1280 by 800 the top view is 464 pixels high (`TheViewsBarIsOneRow...`).
   Walkability and a mask tint the terrain in turn: turning one on turns the other off. The tints
   (mask, walkability, regions) belong to the mode they were turned on in
   (`MainViewModel.FollowModeTints`): leaving a mode keeps what it showed, entering one shows what it

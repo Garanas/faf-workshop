@@ -251,7 +251,29 @@ namespace FAForever.MapEditor.App.Tests
         });
 
         [TestMethod]
+        public Task TheSnapshotsChipStandsOnTheViewsRowWhileTheMapHasSnapshots() => HeadlessApp.Run(async () =>
+        {
+            (MainWindow window, MainViewModel model, AutomationServer automation) = await Open();
+            Avalonia.Controls.Control Chip(string name) => UiTree.Find(window, name)!;
+
+            Assert.IsTrue(FAForever.MapEditor.App.Controls.ToolRow.IsInOverflow(Chip("Show Snapshots")), "without snapshots it lies behind More");
+            Assert.IsFalse(FAForever.MapEditor.App.Controls.ToolRow.IsInOverflow(Chip("Show 3D camera")));
+
+            await Send(automation, "run", new JsonObject { ["id"] = "snapshot.add" });
+            Dispatcher.UIThread.RunJobs();
+            Avalonia.Controls.Control chip = Chip("Show Snapshots");
+            Assert.IsFalse(FAForever.MapEditor.App.Controls.ToolRow.IsInOverflow(chip), "with one it stands on the row");
+            Assert.IsFalse(FAForever.MapEditor.App.Controls.ToolRow.IsInOverflow(Chip("Show Sketch")) || FAForever.MapEditor.App.Controls.ToolRow.IsInOverflow(Chip("Show Markers")));
+
+            await Send(automation, "run", new JsonObject { ["id"] = "snapshot.remove" });
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsTrue(FAForever.MapEditor.App.Controls.ToolRow.IsInOverflow(Chip("Show Snapshots")), "and goes back behind More with the last one");
+            window.Close();
+        });
+
+        [TestMethod]
         public void ThePictureOfAPartIsCutInPixelsAtAnyRenderScaling()
+
         {
             Rect part = new Rect(100, 50, 200, 80);
 
