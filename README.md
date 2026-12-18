@@ -67,11 +67,11 @@ The libraries live in `src/` and run on .NET 10, also in the browser (WebAssembl
 | `FAForever.FileFormats.Mesh` | Meshes of units and props (`.scm`): bones, vertices, triangles, written back or as glTF (`.glb`), and small pictures of them. |
 | `FAForever.FileFormats.Lua` | Lua values and an evaluator for the data-only Lua that the game's files are written in. |
 
-They are published on [nuget.org](https://www.nuget.org/packages?q=FAForever.FileFormats) under
-these names, one version for all five, with their doc comments and source link:
+Each one packs into a NuGet package under its name, one version for all five, with its doc
+comments and source link. They are not on nuget.org yet; until they are, pack one yourself:
 
 ```sh
-dotnet add package FAForever.FileFormats.Replay
+dotnet pack src/FAForever.FileFormats.Replay -c Release -o packages
 ```
 
 The replay parser was inspired by FAForever's
