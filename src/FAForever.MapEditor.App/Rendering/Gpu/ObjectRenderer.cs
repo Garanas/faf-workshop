@@ -25,6 +25,7 @@ namespace FAForever.MapEditor.App.Rendering.Gpu;
 /// <param name="MarkerKinds">The kinds of markers that show, of those <paramref name="Markers"/> and <paramref name="PathNodes"/> show (user story R-6).</param>
 /// <param name="Hovered">The object under the mouse, drawn lightly highlighted; null for none.</param>
 /// <param name="EffectColor">The colour of the diamond drawn for a prop the game shows as an effect, from the theme.</param>
+/// <param name="HighestDetail">Whether every model is drawn at its first level of detail whatever its depth (renders for print).</param>
 /// <param name="Ghosts">The units the place tool would place, drawn translucent where they would stand (user story U-12); null for none.</param>
 /// <param name="DangerColor">The colour a ghost that breaks a rule is mixed with, from the theme.</param>
 internal sealed record ObjectFrame(
@@ -42,7 +43,8 @@ internal sealed record ObjectFrame(
     IReadOnlySet<ObjectRef>? Isolated = null,
     Vector3 EffectColor = default,
     IReadOnlyList<UnitGhost>? Ghosts = null,
-    Vector3 DangerColor = default)
+    Vector3 DangerColor = default,
+    bool HighestDetail = false)
 {
     /// <summary>
     /// Whether the thing is drawn: every thing, or only those of the isolated selection.
@@ -166,7 +168,7 @@ internal sealed unsafe class ObjectRenderer : IDisposable
             // the thing under the mouse changes as the mouse moves: only a prop under it makes the props again
             _props.Update((document.Props, frame.Highlighted, frame.Hovered is { Kind: ObjectKind.Prop } hoveredProp ? hoveredProp : (ObjectRef?)null, frame.Isolated), () => document.Props.Where(prop => frame.Shows(ObjectRef.Prop(prop.Id))).Select(prop =>
                 (prop.Blueprint, ObjectPlacement.Prop(prop), frame.HighlightOf(ObjectRef.Prop(prop.Id)), 0f)));
-            _props.Arrange(blueprint => _models.Get(blueprint, frame.Catalog, out _), viewProjection, frame.Eye, _models.Loaded);
+            _props.Arrange(blueprint => _models.Get(blueprint, frame.Catalog, out _), viewProjection, frame.Eye, _models.Loaded, frame.HighestDetail);
             (int drawn, int runs, int boxes) = DrawRuns(_props, frame);
             props = drawn;
             draws += runs;
@@ -182,7 +184,7 @@ internal sealed unsafe class ObjectRenderer : IDisposable
                 return ObjectPlacement.Units(document).Where(placed => frame.Shows(ObjectRef.Unit(placed.Unit.Name))).Select(placed =>
                     (placed.Unit.Blueprint, ObjectPlacement.Unit(placed.Unit), frame.HighlightOf(ObjectRef.Unit(placed.Unit.Name)), wrecks.Contains(placed.Unit.Name) ? 1f : 0f));
             });
-            _units.Arrange(blueprint => _models.Get(blueprint, frame.Catalog, out _), viewProjection, frame.Eye, _models.Loaded);
+            _units.Arrange(blueprint => _models.Get(blueprint, frame.Catalog, out _), viewProjection, frame.Eye, _models.Loaded, frame.HighestDetail);
             (int drawn, int runs, int boxes) = DrawRuns(_units, frame);
             units = drawn;
             draws += runs;
@@ -618,9 +620,9 @@ internal sealed unsafe class ObjectRenderer : IDisposable
         /// </summary>
         /// <param name="modelOf">A blueprint's model, or null while there is none (a box, or nothing yet).</param>
         /// <param name="modelsRead">How many models are read: another number arranges them again.</param>
-        public void Arrange(Func<string, ObjectModels.Model?> modelOf, Matrix4x4 viewProjection, Vector3 eye, int modelsRead)
+        public void Arrange(Func<string, ObjectModels.Model?> modelOf, Matrix4x4 viewProjection, Vector3 eye, int modelsRead, bool highestDetail = false)
         {
-            object key = (viewProjection, eye, modelsRead);
+            object key = (viewProjection, eye, modelsRead, highestDetail);
             if (Equals(key, _arrangedFor))
             {
                 return;
@@ -660,7 +662,7 @@ internal sealed unsafe class ObjectRenderer : IDisposable
                     {
                         int r = i * 16;
                         Vector3 position = new Vector3(rows[r + 12], rows[r + 13], rows[r + 14]);
-                        byLod[model?.LodAt(ObjectLods.ViewDepth(forward, eye, position)) ?? 0].Add(r);
+                        byLod[highestDetail ? 0 : model?.LodAt(ObjectLods.ViewDepth(forward, eye, position)) ?? 0].Add(r);
                     }
                 }
                 for (int level = 0; level < levels; level++)

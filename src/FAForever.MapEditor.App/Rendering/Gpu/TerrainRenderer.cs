@@ -266,11 +266,12 @@ internal sealed unsafe class TerrainRenderer : IDisposable
     /// sky's is drawn behind everything and the water reflects its own (user story L-1); null for none.</param>
     /// <param name="eye">Where the camera is, for the water's reflection.</param>
     /// <param name="showDecals">Whether the decals are drawn (the Decals overlay, user story V-3).</param>
+    /// <param name="drawSky">Whether the sky cube map is drawn behind the map (the water still reflects it).</param>
     /// <param name="sweep">Whether the textures this frame did not use are let go; false for the views of a cube map
     /// (<c>TerrainViewGpu.SkyCube</c>), which share their textures.</param>
     public void Render(MapDocument document, Matrix4x4 viewProjection, Func<string, TextureSource?> findTexture, IReadOnlyList<BrushPreview>? brushes = null, Vector3 brushColor = default, (ObjectRenderer Renderer, ObjectFrame Frame)? objects = null,
         (IReadOnlySet<int>? Hidden, IReadOnlySet<int>? Highlighted, Vector3 Color)? decals = null, TerrainOverlays? overlays = null,
-        Func<string, TextureSource?>? findCube = null, Vector3 eye = default, bool showDecals = true, bool sweep = true, SketchFrame? sketch = null)
+        Func<string, TextureSource?>? findCube = null, Vector3 eye = default, bool showDecals = true, bool sweep = true, SketchFrame? sketch = null, bool drawSky = true)
     {
         _hidden = decals?.Hidden;
         _highlighted = decals?.Highlighted;
@@ -287,7 +288,7 @@ internal sealed unsafe class TerrainRenderer : IDisposable
         _gl.Disable(EnableCap.CullFace);
         uint skyCube = findCube is null ? 0 : _textures.GetCube(findCube(document.Sky.Cubemap), 0);
         SkyDrawn = skyCube != 0;
-        if (skyCube != 0)
+        if (skyCube != 0 && drawSky)
         {
             using (Performance.Measure("3d.draw-sky"))
             {
