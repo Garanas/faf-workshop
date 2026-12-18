@@ -221,6 +221,36 @@ namespace FAForever.MapEditor.App.Tests
         });
 
         [TestMethod]
+        public Task TheStateShowsThePreviewPageDialogWhileItIsOpenWithItsChoices() => HeadlessApp.Run(async () =>
+        {
+            (MainWindow window, MainViewModel model, AutomationServer automation) = await Open();
+            await Send(automation, "run", new JsonObject { ["id"] = "snapshot.add" });
+            await Send(automation, "run", new JsonObject { ["id"] = "snapshot.add" });
+            Assert.IsNull((await Send(automation, "state"))["dialog"], "nothing is open");
+
+            await Send(automation, "run", new JsonObject { ["id"] = "generate.previewPage", ["dialog"] = true });
+            model.PreviewDialog.TransparentBackground = true;
+            model.PreviewDialog.MaxSize = 8192;
+            model.PreviewDialog.Snapshots[1].IsChosen = false;
+
+            JsonObject dialog = (await Send(automation, "state"))["dialog"]!.AsObject();
+            Assert.AreEqual("previewPage", dialog["kind"]!.GetValue<string>());
+            Assert.AreEqual(2, dialog["snapshots"]!.AsArray().Count);
+            Assert.IsTrue(dialog["snapshots"]![0]!["chosen"]!.GetValue<bool>());
+            Assert.IsFalse(dialog["snapshots"]![1]!["chosen"]!.GetValue<bool>());
+            Assert.AreEqual(1, dialog["chosenCount"]!.GetValue<int>());
+            Assert.AreEqual("transparent", dialog["background"]!.GetValue<string>());
+            Assert.AreEqual(8192, dialog["maxSize"]!.GetValue<int>());
+            Assert.IsTrue(dialog["include"]!["water"]!.GetValue<bool>());
+            Assert.AreEqual(model.PreviewDialog.Estimate, dialog["estimate"]!.GetValue<string>());
+
+            await model.PreviewDialog.GenerateAsync();
+            Assert.AreEqual("Choose the folder the page goes into", (await Send(automation, "state"))["dialog"]!["error"]!.GetValue<string>(), "the error line shows");
+            model.ClosePage();
+            window.Close();
+        });
+
+        [TestMethod]
         public void ThePictureOfAPartIsCutInPixelsAtAnyRenderScaling()
         {
             Rect part = new Rect(100, 50, 200, 80);

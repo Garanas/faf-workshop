@@ -94,7 +94,9 @@ public sealed class UiLocator(MainWindow window, MainViewModel model)
         // the question over the window: its card, without the scrim over the rest
         "dialog" => model.Question.IsOpen
             ? Descendant<QuestionDialog>().GetVisualDescendants().OfType<Border>().FirstOrDefault(border => border.Name == "Dialog") ?? (Control)Descendant<QuestionDialog>()
-            : throw new InvalidOperationException("No question shows over the window"),
+            : model.PreviewDialog.IsOpen
+                ? Descendant<Views.PreviewPageDialog>()
+                : throw new InvalidOperationException("No question or dialog shows over the window"),
         _ => throw new ArgumentException($"There is no part '{part}': {string.Join(", ", Parts)}"),
     };
 

@@ -712,7 +712,7 @@ public sealed partial class AutomationServer(MainWindow window, MainViewModel mo
             ["handles"] = DescribeHandles(),
             ["hover"] = model.Selection.Hovered?.ToString(),
             ["plugins"] = model.Plugins.Describe(),
-            ["dialog"] = model.Question.Describe(),
+            ["dialog"] = DialogState(),
             ["popups"] = PopupsState(),
             ["overlays"] = OverlaysState(),
             ["paletteResults"] = PaletteState(),
