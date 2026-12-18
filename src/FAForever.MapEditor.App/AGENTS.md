@@ -483,7 +483,8 @@ workspace, point `FAF_MAP_EDITOR_SETTINGS` at another settings file.
     decals use them; they are decoded on a pool thread (`GameTextures`, from the map's own files
     or the workspace's assets) and uploaded with the next frame. A texture whose source changes
     (a project file read again, an asset a tool saves: the view watches `assets/`) is loaded
-    again; the old one shows until then. Textures no draw used are deleted.
+    again; the old one shows until then. Textures no draw used for a minute are deleted
+    (`GpuTextureCache.KeepUnused`), so zooming in and out does not decode them again.
   - Decals keep the map's order (which lies on top) and are drawn instanced: a run of decals with
     the same texture and size class is one draw (Seton's Clutch: 2230 decals, 48 textures, 523
     draws). A decal's position is its corner, and it turns around that corner. Normal decals
@@ -533,7 +534,9 @@ workspace, point `FAF_MAP_EDITOR_SETTINGS` at another settings file.
     eye), the first level whose cutoff reaches it, a cutoff of 0 or less at every depth, a level
     without a cutoff up to 1000 ogrids. The game fades the last level out past its cutoff
     (`ren_MeshDissolve`, its default unknown) and hides it beyond; the editor keeps drawing its
-    last level. Archsimkats Valley (8304 props, 98 units): 5.2 million triangles at the first
+    last level. While a level's albedo is still being decoded, the nearest level whose albedo is
+    on the card is drawn in its place (`ObjectRenderer.LevelWithTexture`), so a model changing
+    level never shows white. Archsimkats Valley (8304 props, 98 units): 5.2 million triangles at the first
     level, 65 000 to 160 000 with the levels, about 1 ms a frame for the objects
     (`3d.arrange-objects` 0.5 ms on average when the camera moves).
   - Placement and shading: a prop's model is turned by its three axes (`RotationX/Y/Z` as the rows

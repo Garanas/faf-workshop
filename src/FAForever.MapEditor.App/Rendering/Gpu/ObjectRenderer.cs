@@ -305,9 +305,9 @@ internal sealed unsafe class ObjectRenderer : IDisposable
             else if (model is not null)
             {
                 int level = Math.Min(run.Lod, model.Lods.Length - 1);
+                (level, texture) = LevelWithTexture(model, level);
                 ObjectModels.Lod lod = model.Lods[level];
                 mesh = MeshOf(model, level);
-                texture = lod.AlphaTest is float cut ? _textures.GetCutOut(lod.Albedo, _white, cut) : _textures.Get(lod.Albedo, _white);
                 alphaTest = lod.AlphaTest ?? -1;
                 _model.Set("uColor", 1, 1, 1);
                 _model.Set("uShading", lod.Shader switch
@@ -344,6 +344,33 @@ internal sealed unsafe class ObjectRenderer : IDisposable
             draws++;
         }
         return (drawn, draws, missing);
+    }
+
+    /// <summary>
+    /// The level to draw and its albedo: the level asked for once its texture is on the card. Until
+    /// then (it is decoded on the pool, a few frames) the nearest level whose texture is there, its
+    /// mesh with it, so a model that changes level as the camera moves keeps its colours rather
+    /// than turning white; the fallback only when no level of the model has its texture yet.
+    /// </summary>
+    private (int Level, uint Texture) LevelWithTexture(ObjectModels.Model model, int level)
+    {
+        ObjectModels.Lod wanted = model.Lods[level];
+        uint texture = wanted.AlphaTest is float cut ? _textures.GetCutOut(wanted.Albedo, _white, cut) : _textures.Get(wanted.Albedo, _white);
+        if (texture != _white || wanted.Albedo is null)
+        {
+            return (level, texture);
+        }
+        for (int distance = 1; distance < model.Lods.Length; distance++)
+        {
+            foreach (int other in (ReadOnlySpan<int>)[level - distance, level + distance])
+            {
+                if (other >= 0 && other < model.Lods.Length && _textures.Peek(model.Lods[other].Albedo) is uint ready and not 0)
+                {
+                    return (other, ready);
+                }
+            }
+        }
+        return (level, texture);
     }
 
     /// <summary>

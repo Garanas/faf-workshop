@@ -17,11 +17,21 @@ internal sealed class GpuTextureCache(GL gl, Action loaded) : IDisposable
         public uint Id;
         public object? Version;
         public object? Loading;
-        public bool Used;
+
+        // when a draw last asked for it (Environment.TickCount64, milliseconds)
+        public long LastUsed;
 
         // a cube map: the source is a strip of six faces (CubeMaps), uploaded as a cube
         public bool Cube;
     }
+
+    /// <summary>
+    /// How long a texture no draw asks for stays on the card, in milliseconds. Zooming in and out
+    /// switches models between levels of detail with textures of their own, and decals in and out of
+    /// their cut-off: a texture deleted at once would be decoded again on the way back, the
+    /// fallback showing meanwhile.
+    /// </summary>
+    public const long KeepUnused = 60_000;
 
     private readonly Dictionary<string, Entry> _entries = new Dictionary<string, Entry>(StringComparer.Ordinal);
     private readonly ConcurrentQueue<(string Key, object Version, DecodedTexture? Image, string? Error)> _done = new();
@@ -61,6 +71,20 @@ internal sealed class GpuTextureCache(GL gl, Action loaded) : IDisposable
     /// </summary>
     public uint GetCube(TextureSource? source, uint fallback) => Get(source, fallback, cube: true);
 
+    /// <summary>
+    /// The texture of <paramref name="source"/> when it is on the card, else 0, without starting
+    /// to load it. One that is there counts as used, so the sweep keeps it.
+    /// </summary>
+    public uint Peek(TextureSource? source)
+    {
+        if (source is null || !_entries.TryGetValue(source.Key, out Entry? entry) || entry.Id == 0)
+        {
+            return 0;
+        }
+        entry.LastUsed = Environment.TickCount64;
+        return entry.Id;
+    }
+
     private uint Get(TextureSource? source, uint fallback, bool cube, float? cutOut = null)
     {
         if (source is null)
@@ -72,7 +96,7 @@ internal sealed class GpuTextureCache(GL gl, Action loaded) : IDisposable
             entry = new Entry { Cube = cube };
             _entries[source.Key] = entry;
         }
-        entry.Used = true;
+        entry.LastUsed = Environment.TickCount64;
         if (!Equals(entry.Version, source.Version) && !Equals(entry.Loading, source.Version))
         {
             entry.Loading = source.Version;
@@ -136,13 +160,14 @@ internal sealed class GpuTextureCache(GL gl, Action loaded) : IDisposable
     }
 
     /// <summary>
-    /// Deletes the textures no draw asked for since the last call.
+    /// Deletes the textures no draw asked for within <see cref="KeepUnused"/>.
     /// </summary>
     public void Sweep()
     {
+        long now = Environment.TickCount64;
         foreach ((string key, Entry entry) in _entries.ToList())
         {
-            if (!entry.Used && entry.Loading is null)
+            if (now - entry.LastUsed > KeepUnused && entry.Loading is null)
             {
                 if (entry.Id != 0)
                 {
@@ -150,7 +175,6 @@ internal sealed class GpuTextureCache(GL gl, Action loaded) : IDisposable
                 }
                 _entries.Remove(key);
             }
-            entry.Used = false;
         }
     }
 
