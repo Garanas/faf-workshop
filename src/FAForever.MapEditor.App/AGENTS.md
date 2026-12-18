@@ -1478,12 +1478,29 @@ distance, a yaw and pitch, a field of view and a frame. The App makes it a thing
   selection presets. Only the generic select tools take them (Map mode's Select and the Plugins mode),
   so the Markers, Props, Decals and Units tools never pick a camera by accident.
 - **Overlay** `snapshots` (on by default): `MainViewModel.ShowSnapshots` shows, picks and isolates them.
-- **Top view** (`HeightmapView.Snapshots.cs`): the footprint outline (dashed; solid when selected) and a
-  camera symbol at the pivot pointing along the yaw. **3D view** (`TerrainViewGpu.Snapshots.cs`): a camera
-  at the eye, the four edges of the view down to the ground outline and a ray to the pivot, as tool
-  shapes of fixed screen size; the eye and the pivot can be picked. While the 3D camera equals the
-  snapshot's (`MainViewModel.LookedSnapshot`, computed, not stored) the frame shows as dark bars
-  (`ToolInk.Letterbox`, token `MapSnapshotBarsBrush`).
+- **Top view** (`HeightmapView.Snapshots.cs`): a camera symbol at the eye's place on the ground (constant
+  size on screen), pointing along the yaw; a dashed line to the pivot, which is a ring (what a click
+  picks and a drag moves, Q2); the footprint clipped to the map (`SnapshotGeometry.ClipToMap`): dashed
+  outline when unselected, filled and in the selection's colour when selected. A snapshot whose eye lies
+  outside the map has its symbol at the map's nearest edge point and a small arrow beside it pointing at
+  the real eye, so it stays visible however small the map. **3D view** (`TerrainViewGpu.Snapshots.cs`):
+  a camera body at the eye and a short pyramid: the frame as a rectangle with the snapshot's aspect and
+  orientation, `FrameReach` (0.3) of the distance to the pivot in front of the eye, its four edges back
+  to the eye and a triangle on its top edge; a dashed line to the pivot; and, faint, the footprint
+  clipped to the map. Nothing runs to the ground or the horizon, so a tilted camera adds no long lines.
+  All are tool shapes of fixed screen size; the eye and the pivot can be picked. Unselected snapshots
+  use `ToolInk.SnapshotQuiet` (token `MapSnapshotQuietBrush`) and their footprint
+  `ToolInk.SnapshotFootprint` (`MapSnapshotFootprintBrush`), selected ones `ToolInk.Selection`.
+- **Looking through** (`MainViewModel.LookedSnapshot`, computed, not stored): while the 3D camera equals
+  the snapshot's, the frame shows as dark bars (`ToolInk.Letterbox`, token `MapSnapshotBarsBrush`) and the
+  view uses the snapshot's field of view (`EditorCamera.ViewFieldOfView`, 60 otherwise; the 3D view calls
+  `MainViewModel.SyncLookFieldOfView` every frame, so it is 60 again as soon as the camera moves or
+  another map opens). A view narrower than the frame widens the vertical field of view so that the
+  frame's whole width shows, which makes the bars (or the view's edges) the picture's edges exactly.
+  Automation's `state.snapshots.viewFieldOfView` reads it.
+- **Known trap**: in this test editor a spawn marker's label (`DrawText` in `MarkerLayer.Render`) left
+  everything the top view draws after the markers invisible; hide the markers overlay
+  (`run view.overlay.markers --args '{"on":false}'`) to check the top view's snapshots.
 - **Inspector**: `SnapshotSelection` (name, pitch, distance, field of view, frame, portrait) and the
   buttons Look through and Update from the 3D view.
 - **Automation**: `state.snapshots` (items with the pivot's and camera's pixels in both views, `shown`,
